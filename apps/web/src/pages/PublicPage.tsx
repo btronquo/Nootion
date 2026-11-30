@@ -1,6 +1,6 @@
 import { Link, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { CellValue, DatabaseProperty, PageSummary, RelatedRow } from "@nootion/shared";
+import type { CellValue, CoverCredit, DatabaseProperty, PageSummary, RelatedRow } from "@nootion/shared";
 import { api } from "../lib/api";
 import { buildTree, pageTitle, type TreeNode } from "../lib/tree";
 import type { JSONContent } from "@tiptap/core";
@@ -22,7 +22,7 @@ export function PublicPage() {
   const currentId = pageId ?? site.data?.root.id;
   const page = useQuery({
     queryKey: ["public", token, currentId],
-    queryFn: async () => (await api<{ page: PageSummary & { updatedAt: string; content: JSONContent | null; row: PublicRow | null; fullWidth: boolean; cover: string | null; coverPosition: number; description?: string } }>(`/public/${token}/pages/${currentId}`)).page,
+    queryFn: async () => (await api<{ page: PageSummary & { updatedAt: string; content: JSONContent | null; row: PublicRow | null; fullWidth: boolean; cover: string | null; coverPosition: number; coverCredit?: CoverCredit | null; description?: string } }>(`/public/${token}/pages/${currentId}`)).page,
     enabled: !!currentId,
   });
 
@@ -45,7 +45,7 @@ export function PublicPage() {
 
   const content = (
     <>
-        {page.data?.cover && <CoverBanner cover={page.data.cover} position={page.data.coverPosition} />}
+        {page.data?.cover && <CoverBanner cover={page.data.cover} position={page.data.coverPosition} credit={page.data.coverCredit} />}
         <div className={`mx-auto px-5 pb-24 ${page.data?.cover ? "pt-6" : "pt-8 sm:pt-16"} sm:px-12 ${page.data?.fullWidth ? "max-w-none sm:px-24" : page.data?.kind === "database" ? "max-w-6xl" : "max-w-3xl"}`}>
           {page.data && (
             <>

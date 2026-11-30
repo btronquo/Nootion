@@ -5,6 +5,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- Searching photo libraries for page covers: "Change cover" gets an Openverse tab (free licences, no key needed,
+  on by default) and, once an administrator saves a key in Administration › Cover images, Unsplash and Pexels tabs.
+  Searches go through the server, so the keys never reach browsers, and answers are kept an hour. The photographer
+  is credited at the bottom of the cover, with links (and the licence, for Openverse). Licences that forbid
+  commercial use are left out unless an administrator allows them.
+- A cover chosen from Openverse or Pexels, or pasted as a link, is copied into the page's files: it shows offline
+  (desktop app, offline mode) and doesn't break if the photo disappears. Unsplash photos stay links, as Unsplash's
+  API rules require, and Unsplash is told when one is used.
+
+### Changed
+
+- The file of a cover that is removed or replaced is deleted when nothing else shows it (the page's content or
+  history, another page's cover), so that covers tried and dropped don't fill the storage.
+
 ## [4.3.1] - 2026-11-28
 
 ### Added

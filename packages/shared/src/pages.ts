@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { WorkspaceRole } from "./workspaces.js";
+import { coverCreditSchema, type CoverCredit } from "./covers.js";
 
 /**
  * Access level on a page, from lowest to highest.
@@ -55,6 +56,8 @@ export interface PageDetail extends PageSummary {
   fullWidth: boolean;
   cover: string | null;
   coverPosition: number;
+  /** The photographer of a cover found in a photo library. */
+  coverCredit: CoverCredit | null;
   createdAt: string;
   updatedAt: string;
   /** The reader's own home page. */
@@ -158,6 +161,8 @@ export const updatePageInput = z.object({
   fullWidth: z.boolean().optional(),
   cover: coverSchema.optional(),
   coverPosition: z.number().int().min(0).max(100).optional(),
+  /** Goes with `cover`: a cover changed without it has no credit. */
+  coverCredit: coverCreditSchema.optional(),
   /** Pages only: offered as a template when starting an empty page. */
   template: z.boolean().optional(),
   /** Locks or unlocks the content (for a database: its columns and views). */

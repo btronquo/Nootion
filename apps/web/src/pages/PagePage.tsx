@@ -21,7 +21,7 @@ import {
   Star,
   Trash2,
 } from "lucide-react";
-import { atLeast, t, type PageDetail, type PageSummary } from "@nootion/shared";
+import { atLeast, t, type CoverCredit, type PageDetail, type PageSummary } from "@nootion/shared";
 import { api } from "../lib/api";
 import { sendOrQueue } from "../lib/offline";
 import { keys, usePage, useRefreshPages, useWorkspacePages } from "../lib/queries";
@@ -141,6 +141,7 @@ function PageView({ page }: { page: PageDetail }) {
     fullWidth?: boolean;
     cover?: string | null;
     coverPosition?: number;
+    coverCredit?: CoverCredit | null;
     template?: boolean;
     locked?: boolean;
   }) {
@@ -257,7 +258,9 @@ function PageView({ page }: { page: PageDetail }) {
         </div>
       </header>
 
-      {page.cover && <PageCover pageId={page.id} cover={page.cover} position={page.coverPosition} editable={canEdit} onChange={save} />}
+      {page.cover && (
+        <PageCover pageId={page.id} cover={page.cover} position={page.coverPosition} credit={page.coverCredit} editable={canEdit} onChange={save} />
+      )}
       <div
         className={`mx-auto px-5 pb-24 ${page.cover ? "pt-6" : "pt-8 sm:pt-16"} sm:px-12 ${page.fullWidth ? "max-w-none sm:px-24" : page.kind === "database" ? "max-w-6xl" : "max-w-3xl"}`}
       >

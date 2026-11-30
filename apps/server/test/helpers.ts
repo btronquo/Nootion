@@ -9,7 +9,7 @@ import { openDb } from "../src/db/index.js";
 export async function makeApp(
   prepare?: (dataDir: string) => void,
   env: Record<string, string> = {},
-  extra: Pick<Parameters<typeof buildApp>[0], "pushSender" | "mailSender"> = {},
+  extra: Pick<Parameters<typeof buildApp>[0], "pushSender" | "mailSender" | "coverEndpoints"> = {},
 ): Promise<FastifyInstance> {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "nootion-test-"));
   prepare?.(dataDir);

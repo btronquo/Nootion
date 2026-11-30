@@ -1,3 +1,4 @@
+import type { CoverCredit } from "@nootion/shared";
 /**
  * Sync of a space between two Nootions: the desktop app's local server and a Nootion server.
  *
@@ -71,6 +72,8 @@ export interface SyncPage {
   locked?: boolean;
   /** Absent from peers older than database descriptions. */
   description?: string;
+  /** Travels with `cover` (same clock). Absent from peers older than cover search. */
+  coverCredit?: CoverCredit | null;
   fieldClock: Record<string, number>;
   /** The Yjs document, base64. */
   content: string | null;
@@ -199,6 +202,7 @@ const toSyncPage = (r: typeof pages.$inferSelect): SyncPage => ({
   fullWidth: r.fullWidth,
   cover: r.cover,
   coverPosition: r.coverPosition,
+  coverCredit: r.coverCredit ?? null,
   position: r.position,
   createdBy: r.createdBy,
   createdAt: r.createdAt.getTime(),
@@ -408,7 +412,12 @@ function knownUser(db: Db, id: string | null): string | null {
 export function mergePage(
   local: SyncPage,
   incoming: SyncPage,
-): { fields: Partial<Record<PageField, unknown>>; props: Record<string, unknown> | null; fieldClock: Record<string, number> } | null {
+): {
+  fields: Partial<Record<PageField, unknown>>;
+  props: Record<string, unknown> | null;
+  fieldClock: Record<string, number>;
+  coverCredit?: CoverCredit | null;
+} | null {
   const clock = { ...local.fieldClock };
   const fields: Partial<Record<PageField, unknown>> = {};
   let changed = false;
@@ -441,7 +450,12 @@ export function mergePage(
     propsChanged = true;
   }
   if (!changed) return null;
-  return { fields, props: propsChanged ? props : (local.props ?? null), fieldClock: clock };
+  // The credit has no clock of its own: it comes with the cover that won. An older peer sends none: a new cover of
+  // theirs has no credit, the same cover keeps its own.
+  const coverWon = (incoming.fieldClock.cover ?? 0) > (local.fieldClock.cover ?? 0);
+  const credit = incoming.coverCredit !== undefined ? incoming.coverCredit : incoming.cover === local.cover ? (local.coverCredit ?? null) : null;
+  const creditChanged = coverWon && JSON.stringify(credit ?? null) !== JSON.stringify(local.coverCredit ?? null);
+  return { fields, props: propsChanged ? props : (local.props ?? null), fieldClock: clock, ...(creditChanged ? { coverCredit: credit } : {}) };
 }
 
 /** Merges two Yjs states. Returns the merged state, or null when `incoming` brings nothing new. */
@@ -625,6 +639,7 @@ export async function applyChanges(
                   fullWidth: p.fullWidth,
                   cover: p.cover,
                   coverPosition: p.coverPosition,
+                  coverCredit: p.coverCredit ?? null,
                   position: p.position,
                   createdBy: knownUser(db, p.createdBy),
                   createdAt: new Date(p.createdAt),
@@ -653,6 +668,7 @@ export async function applyChanges(
               if ("icon" in f) set.icon = f.icon as string | null;
               if ("fullWidth" in f) set.fullWidth = f.fullWidth as boolean;
               if ("cover" in f) set.cover = f.cover as string | null;
+              if ("coverCredit" in merged) set.coverCredit = merged.coverCredit ?? null;
               if ("coverPosition" in f) set.coverPosition = f.coverPosition as number;
               if ("position" in f) set.position = f.position as number;
               if ("deletedAt" in f) set.deletedAt = date(f.deletedAt as number | null);
