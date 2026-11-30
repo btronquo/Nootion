@@ -46,7 +46,7 @@ export function CoverCreditLine({ credit, className = "" }: { credit: CoverCredi
   const link = "underline decoration-white/40 underline-offset-2 hover:decoration-white";
   const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
   return (
-    <div data-cover-credit className={`max-w-[calc(100%-1rem)] truncate rounded bg-black/45 px-1.5 py-0.5 text-[11px] leading-4 text-white/90 ${className}`}>
+    <div data-cover-credit className={`min-w-0 max-w-[calc(100%-1rem)] truncate rounded bg-black/45 px-1.5 py-0.5 text-[11px] leading-4 text-white/90 ${className}`}>
       {t("cover.photoBy")}{" "}
       {credit.authorUrl ? (
         <a href={credit.authorUrl} {...ext} className={link}>
@@ -137,7 +137,6 @@ export function PageCover({
           onPointerUp={() => (drag.current = null)}
         />
       )}
-      {credit && moving === null && <CoverCreditLine credit={credit} className="absolute bottom-2 left-2 opacity-70 transition group-hover:opacity-100" />}
       {editable && moving !== null && (
         <>
           <span className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-sm font-medium text-white drop-shadow">
@@ -159,16 +158,22 @@ export function PageCover({
           </div>
         </>
       )}
-      {editable && moving === null && (
-        <div className="absolute bottom-2 right-2 flex gap-1 opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100 touch:opacity-100">
-          <button className={btn} onClick={(e) => setPicker(e.currentTarget)}>
-            {t("cover.change")}
-          </button>
-          {!gradient && (
-            <button className={btn} onClick={() => setMoving(position)}>
-              {t("cover.reposition")}
-            </button>
+      {moving === null && (editable || credit) && (
+        // The credit sits in the bottom right corner, barely visible until the cover is hovered; the buttons appear left of it.
+        <div className="absolute bottom-2 right-2 flex max-w-[calc(100%-1rem)] items-center justify-end gap-1">
+          {editable && (
+            <div className="flex shrink-0 gap-1 opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100 touch:opacity-100">
+              <button className={btn} onClick={(e) => setPicker(e.currentTarget)}>
+                {t("cover.change")}
+              </button>
+              {!gradient && (
+                <button className={btn} onClick={() => setMoving(position)}>
+                  {t("cover.reposition")}
+                </button>
+              )}
+            </div>
           )}
+          {credit && <CoverCreditLine credit={credit} className="opacity-40 transition hover:opacity-100 group-hover:opacity-90" />}
         </div>
       )}
       {picker && <CoverPicker anchor={picker} pageId={pageId} hasCover onClose={() => setPicker(null)} onChange={onChange} />}
@@ -417,7 +422,7 @@ export function CoverBanner({ cover, position, credit }: { cover: string; positi
   return (
     <div className={`group ${BANNER}`}>
       <CoverFill cover={cover} position={position} />
-      {credit && <CoverCreditLine credit={credit} className="absolute bottom-2 left-2 opacity-70 transition group-hover:opacity-100" />}
+      {credit && <CoverCreditLine credit={credit} className="absolute bottom-2 right-2 opacity-40 transition hover:opacity-100 group-hover:opacity-90" />}
     </div>
   );
 }
