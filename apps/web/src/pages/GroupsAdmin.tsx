@@ -59,7 +59,7 @@ export function GroupsAdmin() {
         </Button>
       </form>
       <ErrorText error={create.error} />
-      {groups.data && !groups.data.length && <p className="text-sm text-neutral-500">{t("group.none")}</p>}
+      {groups.data && !groups.data.length && <p className="text-sm text-neutral-500">{t("group.empty")}</p>}
       {!!groups.data?.length && (
         <ul className="divide-y divide-neutral-200 rounded-lg border border-neutral-200 text-sm dark:divide-neutral-800 dark:border-neutral-800">
           {groups.data.map((g) => (

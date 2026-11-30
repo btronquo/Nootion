@@ -551,6 +551,7 @@ export const en = {
   "group.create": "Create the group",
   "group.delete": "Delete the group",
   "group.description": "Description (optional)",
+  "group.empty": "No groups yet. Create one above.",
   "group.label": "Groups",
   "group.memberCount": { one: "{count} member", other: "{count} members" },
   "group.mention": "Group: tells its {count} members",

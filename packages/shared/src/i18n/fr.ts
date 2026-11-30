@@ -553,6 +553,7 @@ export const fr: Messages = {
   "group.create": "Créer le groupe",
   "group.delete": "Supprimer le groupe",
   "group.description": "Description (facultative)",
+  "group.empty": "Aucun groupe pour l'instant. Créez-en un ci-dessus.",
   "group.label": "Groupes",
   "group.memberCount": { one: "{count} membre", other: "{count} membres" },
   "group.mention": "Groupe : prévient ses {count} membres",
