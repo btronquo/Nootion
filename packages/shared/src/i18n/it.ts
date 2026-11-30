@@ -556,6 +556,7 @@ export const it: Catalogue = {
   "group.create": "Crea il gruppo",
   "group.delete": "Elimina il gruppo",
   "group.description": "Descrizione (facoltativa)",
+  "group.empty": "Ancora nessun gruppo. Creane uno qui sopra.",
   "group.label": "Gruppi",
   "group.memberCount": { one: "{count} membro", other: "{count} membri" },
   "group.mention": "Gruppo: avvisa i suoi {count} membri",
