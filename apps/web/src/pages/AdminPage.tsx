@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   DatabaseBackup,
+  ImageIcon,
   KeyRound,
   Mail,
   Palette,
@@ -28,6 +29,7 @@ import { MailAdmin } from "./MailAdmin";
 import { SsoAdmin } from "./SsoAdmin";
 import { SecurityAdmin } from "./SecurityAdmin";
 import { BrandingAdmin } from "./BrandingAdmin";
+import { CoverSearchAdmin } from "./CoverSearchAdmin";
 import { GuestsAdmin } from "./GuestsAdmin";
 import { GroupsAdmin } from "./GroupsAdmin";
 import { AuditLogAdmin } from "./AuditLogAdmin";
@@ -45,6 +47,7 @@ const SECTIONS: { id: string; icon: LucideIcon; label: () => string }[] = [
   { id: "mail", icon: Mail, label: () => t("admin.nav.mail") },
   { id: "sso", icon: KeyRound, label: () => t("admin.nav.sso") },
   { id: "branding", icon: Palette, label: () => t("admin.nav.branding") },
+  { id: "covers", icon: ImageIcon, label: () => t("admin.nav.covers") },
   { id: "security", icon: ShieldCheck, label: () => t("admin.nav.security") },
   { id: "activity", icon: ScrollText, label: () => t("admin.nav.activity") },
   { id: "plugins", icon: Puzzle, label: () => t("admin.nav.plugins") },
@@ -387,6 +390,10 @@ export function AdminPage() {
 
           <AdminCard id="branding">
             <BrandingAdmin />
+          </AdminCard>
+
+          <AdminCard id="covers">
+            <CoverSearchAdmin />
           </AdminCard>
 
           <AdminCard id="security">

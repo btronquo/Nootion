@@ -100,6 +100,25 @@ You can only check the to-dos of pages you may edit; the others show a box you c
 of pages in the trash are not listed. The home page has a **Tasks** widget with the first to-dos (the dated ones
 first) and a link to the whole list; add it to any page with *Tasks* in the "/" menu.
 
+## Page covers from photo libraries
+
+*Add a cover* (or *Change cover*) opens the gallery (gradients, an upload, a link) and one tab per photo library the
+server offers. Type a few words, press Enter, and click a photo: it becomes the cover, with its photographer credited
+at the bottom ("Photo: Jane Doe · CC BY 2.0 · Openverse"), as each library requires.
+
+- **Openverse** (photos under free licences) works without any setting. Photos whose licence forbids commercial use
+  are left out, unless an administrator allows them.
+- **Unsplash** and **Pexels** appear once an administrator saves a key of their own in *Administration › Cover
+  images* (free keys, created on unsplash.com/developers and pexels.com/api). Searches go through the server: the
+  keys never reach browsers.
+- Photos from Openverse and Pexels, and pasted links, are **copied into the page's files**: the cover shows without a
+  connection (desktop app, offline mode). Unsplash photos stay links, because Unsplash's API rules ask to show them
+  from its servers: they need a connection.
+- When a cover is removed or replaced, its file is deleted unless the page's content, its history or another page
+  still shows it.
+
+![The cover picker searching Openverse](screenshots/cover-search.png)
+
 ## Locking a page or a database
 
 A reference page (a procedure, a contract, a checklist used by everyone) can be changed by accident. Lock it: in the

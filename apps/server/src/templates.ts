@@ -120,6 +120,7 @@ export async function copyTree(
             fullWidth: p.fullWidth,
             cover: remap(p.cover),
             coverPosition: p.coverPosition,
+            coverCredit: p.coverCredit,
             position: isRoot ? target.position : p.position,
             createdBy: target.userId,
             contentState: encoded?.state ?? null,
@@ -185,6 +186,7 @@ export async function copyTree(
             icon: into.icon ?? root.icon,
             cover: into.cover ?? remap(root.cover),
             coverPosition: into.cover ? undefined : root.coverPosition,
+            coverCredit: into.cover ? undefined : root.coverCredit,
             fullWidth: root.fullWidth,
             updatedAt: new Date(),
           })
