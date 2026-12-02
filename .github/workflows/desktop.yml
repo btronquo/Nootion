@@ -110,7 +110,7 @@ jobs:
             echo "APPLE_TEAM_ID=$team"
             if [ -n "$APPLE_ID" ]; then echo "APPLE_ID=$APPLE_ID"; echo "APPLE_PASSWORD=$APPLE_PASSWORD"; fi
           } >> "$GITHUB_ENV"
-      - uses: tauri-apps/tauri-action@v0
+      - uses: tauri-apps/tauri-action@v1
         id: tauri
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
