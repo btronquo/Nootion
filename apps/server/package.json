@@ -33,7 +33,7 @@
     "node-html-parser": "9.0.7",
     "nodemailer": "^10.6.1",
     "qrcode": "1.5.4",
-    "web-push": "^3.6.7",
+    "web-push": "^4.0.0",
     "ws": "^8.23.0",
     "yauzl": "^3.4.0",
     "yazl": "^3.3.1",
