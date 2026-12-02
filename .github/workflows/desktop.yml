@@ -129,7 +129,7 @@ jobs:
       # request on SignPath; other builds use the test policy. Signed, they replace the unsigned files.
       - if: matrix.platform == 'windows-latest' && vars.SIGNPATH_ORGANIZATION_ID != ''
         id: unsigned
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: nootion-windows-unsigned
           path: |
@@ -155,14 +155,14 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release upload "${{ github.ref_name }}" signed/nsis/*.exe signed/msi/*.msi --clobber --repo "${{ github.repository }}"
       - if: matrix.platform == 'windows-latest' && vars.SIGNPATH_ORGANIZATION_ID != '' && !startsWith(github.ref, 'refs/tags/')
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: nootion-desktop-windows-signed
           path: signed/
           if-no-files-found: error
       # Without a tag ("Run workflow"), the installers are kept as the run's artifacts instead of a release.
       - if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: nootion-desktop-${{ matrix.platform }}
           path: apps/desktop/src-tauri/target/**/release/bundle/
