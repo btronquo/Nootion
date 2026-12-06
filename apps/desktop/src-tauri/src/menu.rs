@@ -5,7 +5,8 @@ use std::sync::Mutex;
 use tauri::menu::{Menu, MenuEvent, MenuItem, MenuItemKind, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Manager, Wry};
 
-use crate::{french, show_launcher, MAIN};
+use crate::i18n::tr;
+use crate::{show_launcher, MAIN};
 
 static ZOOM: Mutex<f64> = Mutex::new(1.0);
 
@@ -20,57 +21,77 @@ const QUIT: &str = "quit";
 /// Items that only make sense while a server is open.
 const SERVER_ITEMS: [&str; 2] = [SWITCH, RELOAD];
 
-fn tr(fr: &'static str, en: &'static str) -> &'static str {
-    if french() {
-        fr
-    } else {
-        en
-    }
-}
-
 pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
-    let switch = MenuItem::with_id(app, SWITCH, tr("Changer de serveur…", "Switch server…"), false, Some("CmdOrCtrl+Shift+O"))?;
-    let reload = MenuItem::with_id(app, RELOAD, tr("Recharger", "Reload"), false, Some("CmdOrCtrl+R"))?;
-    let zoom_in = MenuItem::with_id(app, ZOOM_IN, tr("Zoom avant", "Zoom in"), true, Some("CmdOrCtrl+="))?;
-    let zoom_out = MenuItem::with_id(app, ZOOM_OUT, tr("Zoom arrière", "Zoom out"), true, Some("CmdOrCtrl+-"))?;
-    let zoom_reset = MenuItem::with_id(app, ZOOM_RESET, tr("Taille réelle", "Actual size"), true, Some("CmdOrCtrl+0"))?;
+    let switch = MenuItem::with_id(
+        app,
+        SWITCH,
+        tr(["Switch server…", "Changer de serveur…", "Server wechseln…", "Cambiar de servidor…", "Cambia server…"]),
+        false,
+        Some("CmdOrCtrl+Shift+O"),
+    )?;
+    let reload =
+        MenuItem::with_id(app, RELOAD, tr(["Reload", "Recharger", "Neu laden", "Recargar", "Ricarica"]), false, Some("CmdOrCtrl+R"))?;
+    let zoom_in =
+        MenuItem::with_id(app, ZOOM_IN, tr(["Zoom in", "Zoom avant", "Vergrößern", "Ampliar", "Ingrandisci"]), true, Some("CmdOrCtrl+="))?;
+    let zoom_out =
+        MenuItem::with_id(app, ZOOM_OUT, tr(["Zoom out", "Zoom arrière", "Verkleinern", "Reducir", "Riduci"]), true, Some("CmdOrCtrl+-"))?;
+    let zoom_reset = MenuItem::with_id(
+        app,
+        ZOOM_RESET,
+        tr(["Actual size", "Taille réelle", "Originalgröße", "Tamaño real", "Dimensioni reali"]),
+        true,
+        Some("CmdOrCtrl+0"),
+    )?;
 
     let app_menu = Submenu::with_items(
         app,
         "Nootion",
         true,
         &[
-            &PredefinedMenuItem::about(app, Some(tr("À propos de Nootion", "About Nootion")), None)?,
+            &PredefinedMenuItem::about(
+                app,
+                Some(tr(["About Nootion", "À propos de Nootion", "Über Nootion", "Acerca de Nootion", "Informazioni su Nootion"])),
+                None,
+            )?,
             &PredefinedMenuItem::separator(app)?,
             &switch,
             &PredefinedMenuItem::separator(app)?,
             #[cfg(target_os = "macos")]
-            &PredefinedMenuItem::hide(app, None)?,
+            &PredefinedMenuItem::hide(
+                app,
+                Some(tr(["Hide Nootion", "Masquer Nootion", "Nootion ausblenden", "Ocultar Nootion", "Nascondi Nootion"])),
+            )?,
             #[cfg(target_os = "macos")]
-            &PredefinedMenuItem::hide_others(app, None)?,
+            &PredefinedMenuItem::hide_others(
+                app,
+                Some(tr(["Hide Others", "Masquer les autres", "Andere ausblenden", "Ocultar otros", "Nascondi altre"])),
+            )?,
             #[cfg(target_os = "macos")]
             &PredefinedMenuItem::separator(app)?,
             // Not the predefined item: it does nothing on Linux, and quitting must stop the local server.
-            &MenuItem::with_id(app, QUIT, tr("Quitter", "Quit"), true, Some("CmdOrCtrl+Q"))?,
+            &MenuItem::with_id(app, QUIT, tr(["Quit", "Quitter", "Beenden", "Salir", "Esci"]), true, Some("CmdOrCtrl+Q"))?,
         ],
     )?;
     let edit = Submenu::with_items(
         app,
-        tr("Édition", "Edit"),
+        tr(["Edit", "Édition", "Bearbeiten", "Edición", "Modifica"]),
         true,
         &[
-            &PredefinedMenuItem::undo(app, None)?,
-            &PredefinedMenuItem::redo(app, None)?,
+            &PredefinedMenuItem::undo(app, Some(tr(["Undo", "Annuler", "Rückgängig", "Deshacer", "Annulla"])))?,
+            &PredefinedMenuItem::redo(app, Some(tr(["Redo", "Rétablir", "Wiederholen", "Rehacer", "Ripeti"])))?,
             &PredefinedMenuItem::separator(app)?,
-            &PredefinedMenuItem::cut(app, None)?,
-            &PredefinedMenuItem::copy(app, None)?,
-            &PredefinedMenuItem::paste(app, None)?,
-            &PredefinedMenuItem::select_all(app, None)?,
+            &PredefinedMenuItem::cut(app, Some(tr(["Cut", "Couper", "Ausschneiden", "Cortar", "Taglia"])))?,
+            &PredefinedMenuItem::copy(app, Some(tr(["Copy", "Copier", "Kopieren", "Copiar", "Copia"])))?,
+            &PredefinedMenuItem::paste(app, Some(tr(["Paste", "Coller", "Einfügen", "Pegar", "Incolla"])))?,
+            &PredefinedMenuItem::select_all(
+                app,
+                Some(tr(["Select All", "Tout sélectionner", "Alles auswählen", "Seleccionar todo", "Seleziona tutto"])),
+            )?,
         ],
     )?;
     let view = Submenu::with_items(
         app,
-        tr("Affichage", "View"),
+        tr(["View", "Affichage", "Ansicht", "Ver", "Vista"]),
         true,
         &[
             &reload,
@@ -79,16 +100,34 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
             &zoom_out,
             &zoom_reset,
             &PredefinedMenuItem::separator(app)?,
-            &PredefinedMenuItem::fullscreen(app, None)?,
+            &PredefinedMenuItem::fullscreen(
+                app,
+                Some(tr(["Toggle Full Screen", "Plein écran", "Vollbild", "Pantalla completa", "Schermo intero"])),
+            )?,
             #[cfg(debug_assertions)]
-            &MenuItem::with_id(app, DEVTOOLS, tr("Outils de développement", "Developer tools"), true, Some("CmdOrCtrl+Alt+I"))?,
+            &MenuItem::with_id(
+                app,
+                DEVTOOLS,
+                tr([
+                    "Developer tools",
+                    "Outils de développement",
+                    "Entwicklertools",
+                    "Herramientas de desarrollo",
+                    "Strumenti per sviluppatori",
+                ]),
+                true,
+                Some("CmdOrCtrl+Alt+I"),
+            )?,
         ],
     )?;
     let window = Submenu::with_items(
         app,
-        tr("Fenêtre", "Window"),
+        tr(["Window", "Fenêtre", "Fenster", "Ventana", "Finestra"]),
         true,
-        &[&PredefinedMenuItem::minimize(app, None)?, &PredefinedMenuItem::maximize(app, None)?],
+        &[
+            &PredefinedMenuItem::minimize(app, Some(tr(["Minimize", "Réduire", "Minimieren", "Minimizar", "Riduci a icona"])))?,
+            &PredefinedMenuItem::maximize(app, Some(tr(["Maximize", "Agrandir", "Maximieren", "Maximizar", "Massimizza"])))?,
+        ],
     )?;
     Menu::with_items(app, &[&app_menu, &edit, &view, &window])
 }

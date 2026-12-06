@@ -5,6 +5,7 @@
 //! Pages loaded from a server get no access to the app's commands (see `capabilities/default.json`).
 //! "On this computer" runs that same server in the background, with its data in the app's folder (`local.rs`).
 
+mod i18n;
 mod local;
 mod menu;
 mod probe;
@@ -28,11 +29,6 @@ pub(crate) const MAIN: &str = "main";
 /// `Profiles::last` when the local space was opened last.
 const LOCAL: &str = "local";
 
-/// Whether the interface should speak French (menus, launcher).
-pub(crate) fn french() -> bool {
-    sys_locale::get_locale().is_some_and(|l| l.to_lowercase().starts_with("fr"))
-}
-
 fn save(state: &AppState, profiles: &Profiles) -> Result<(), String> {
     state.store.save(profiles)
 }
@@ -42,7 +38,8 @@ fn save(state: &AppState, profiles: &Profiles) -> Result<(), String> {
 struct LauncherState {
     profiles: Vec<Profile>,
     last: Option<String>,
-    french: bool,
+    /// The launcher's language: "en", "fr", "de", "es" or "it".
+    lang: &'static str,
     version: &'static str,
     /// Whether this build ships the local server.
     local_available: bool,
@@ -54,7 +51,7 @@ fn launcher_state(app: AppHandle, state: State<'_, AppState>) -> LauncherState {
     LauncherState {
         profiles: p.sorted(),
         last: p.last.clone(),
-        french: french(),
+        lang: i18n::lang().code(),
         version: env!("NOOTION_DESKTOP_VERSION"),
         local_available: local::available(&app),
     }
@@ -75,7 +72,13 @@ async fn open_local(
         p.last = Some(LOCAL.into());
         save(&state, &p)?;
     }
-    let _ = window.set_title(if french() { "Sur cet ordinateur · Nootion" } else { "On this computer · Nootion" });
+    let _ = window.set_title(i18n::tr([
+        "On this computer · Nootion",
+        "Sur cet ordinateur · Nootion",
+        "Auf diesem Computer · Nootion",
+        "En este ordenador · Nootion",
+        "Su questo computer · Nootion",
+    ]));
     window.navigate(Url::parse(&url).map_err(|e| e.to_string())?).map_err(|e| e.to_string())
 }
 

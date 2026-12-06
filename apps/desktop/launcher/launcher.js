@@ -82,10 +82,135 @@ const TEXT = {
     err_save_failed: "The server answers, but it couldn't be saved on this computer.",
     err_unknown: "Something unexpected went wrong.",
   },
+  de: {
+    tagline: "Öffne deinen Nootion-Server oder einen Bereich auf diesem Computer.",
+    yourServers: "Deine Server",
+    addServer: "Server hinzufügen",
+    editServer: "Server bearbeiten",
+    address: "Serveradresse",
+    name: "Name (optional)",
+    namePlaceholder: "Zuhause, Arbeit…",
+    connect: "Verbinden",
+    save: "Speichern",
+    connectAnyway: "Trotzdem verbinden",
+    cancel: "Abbrechen",
+    checking: "Server wird geprüft…",
+    opening: "Wird geöffnet…",
+    edit: "Bearbeiten",
+    remove: "Entfernen",
+    confirmRemove: "Entfernen?",
+    localTitle: "Auf diesem Computer",
+    localText: "Ein eigener Nootion-Bereich, auf diesem Computer gespeichert. Kein Server und keine Verbindung nötig.",
+    openLocal: "Öffnen",
+    startingLocal: "Wird gestartet…",
+    loading: "Wird geladen…",
+    connectingTo: "Verbindung mit {name}…",
+    startingLocalSpace: "Dein Bereich auf diesem Computer wird gestartet…",
+    slowHint: "Einen Moment noch…",
+    chooseAnother: "Anderen Server wählen",
+    err_local: "Der lokale Bereich konnte nicht starten. Details stehen in der Datei server.log im Ordner der App.",
+    version: "Nootion für den Computer {v}",
+    serverVersion: "Version {v}",
+    neverOpened: "nie geöffnet",
+    insecure: "Dieser Server verwendet kein HTTPS: Dein Passwort würde unverschlüsselt über das Netzwerk gesendet.",
+    err_invalid_url: "Diese Adresse ist ungültig. Beispiel: notes.example.org",
+    err_unreachable: "Dieser Server ist nicht erreichbar. Prüfe die Adresse und deine Verbindung.",
+    err_timeout: "Der Server antwortet nicht (Zeitüberschreitung).",
+    err_tls: "Das HTTPS-Zertifikat dieses Servers ist ungültig.",
+    err_not_nootion: "Unter dieser Adresse antwortet ein Server, aber es ist nicht Nootion.",
+    err_save_failed: "Der Server antwortet, konnte aber nicht auf diesem Computer gespeichert werden.",
+    err_unknown: "Ein unerwarteter Fehler ist aufgetreten.",
+  },
+  es: {
+    tagline: "Abre tu servidor Nootion o un espacio en este ordenador.",
+    yourServers: "Tus servidores",
+    addServer: "Añadir un servidor",
+    editServer: "Editar el servidor",
+    address: "Dirección del servidor",
+    name: "Nombre (opcional)",
+    namePlaceholder: "Casa, Trabajo…",
+    connect: "Conectar",
+    save: "Guardar",
+    connectAnyway: "Conectar de todos modos",
+    cancel: "Cancelar",
+    checking: "Comprobando el servidor…",
+    opening: "Abriendo…",
+    edit: "Editar",
+    remove: "Quitar",
+    confirmRemove: "¿Quitar?",
+    localTitle: "En este ordenador",
+    localText: "Un espacio Nootion solo para ti, guardado en este ordenador. Sin servidor ni conexión.",
+    openLocal: "Abrir",
+    startingLocal: "Iniciando…",
+    loading: "Cargando…",
+    connectingTo: "Conectando con {name}…",
+    startingLocalSpace: "Iniciando tu espacio en este ordenador…",
+    slowHint: "Un momento…",
+    chooseAnother: "Elegir otro servidor",
+    err_local: "El espacio local no ha podido iniciarse. Encontrarás los detalles en el archivo server.log de la carpeta de la aplicación.",
+    version: "Nootion para ordenador {v}",
+    serverVersion: "versión {v}",
+    neverOpened: "nunca abierto",
+    insecure: "Este servidor no usa HTTPS: tu contraseña viajaría sin cifrar por la red.",
+    err_invalid_url: "Esta dirección no es válida. Ejemplo: notes.example.org",
+    err_unreachable: "No se puede contactar con este servidor. Comprueba la dirección y tu conexión.",
+    err_timeout: "El servidor no responde (tiempo de espera agotado).",
+    err_tls: "El certificado HTTPS de este servidor no es válido.",
+    err_not_nootion: "Algo responde en esta dirección, pero no es Nootion.",
+    err_save_failed: "El servidor responde, pero no se ha podido guardar en este ordenador.",
+    err_unknown: "Se ha producido un error inesperado.",
+  },
+  it: {
+    tagline: "Apri il tuo server Nootion o uno spazio su questo computer.",
+    yourServers: "I tuoi server",
+    addServer: "Aggiungi un server",
+    editServer: "Modifica il server",
+    address: "Indirizzo del server",
+    name: "Nome (facoltativo)",
+    namePlaceholder: "Casa, Lavoro…",
+    connect: "Connetti",
+    save: "Salva",
+    connectAnyway: "Connetti comunque",
+    cancel: "Annulla",
+    checking: "Verifica del server…",
+    opening: "Apertura…",
+    edit: "Modifica",
+    remove: "Rimuovi",
+    confirmRemove: "Rimuovere?",
+    localTitle: "Su questo computer",
+    localText: "Uno spazio Nootion tutto tuo, conservato su questo computer. Nessun server né connessione necessari.",
+    openLocal: "Apri",
+    startingLocal: "Avvio…",
+    loading: "Caricamento…",
+    connectingTo: "Connessione a {name}…",
+    startingLocalSpace: "Avvio del tuo spazio su questo computer…",
+    slowHint: "Ancora un istante…",
+    chooseAnother: "Scegli un altro server",
+    err_local: "Lo spazio locale non si è avviato. I dettagli sono nel file server.log, nella cartella dell'applicazione.",
+    version: "Nootion per computer {v}",
+    serverVersion: "versione {v}",
+    neverOpened: "mai aperto",
+    insecure: "Questo server non usa HTTPS: la tua password viaggerebbe in chiaro sulla rete.",
+    err_invalid_url: "Questo indirizzo non è valido. Esempio: notes.example.org",
+    err_unreachable: "Impossibile raggiungere questo server. Controlla l'indirizzo e la connessione.",
+    err_timeout: "Il server non risponde (tempo scaduto).",
+    err_tls: "Il certificato HTTPS di questo server non è valido.",
+    err_not_nootion: "A questo indirizzo risponde qualcosa, ma non è Nootion.",
+    err_save_failed: "Il server risponde, ma non è stato possibile salvarlo su questo computer.",
+    err_unknown: "Si è verificato un errore imprevisto.",
+  },
+};
+
+/** "fr-FR" → "fr", or English when the launcher doesn't speak that language. */
+const pickLang = (code) => {
+  const short = String(code ?? "")
+    .toLowerCase()
+    .split(/[-_]/)[0];
+  return TEXT[short] ? short : "en";
 };
 
 // Until the app says which language to use, follow the system's, so the first words shown are right.
-let lang = navigator.language?.toLowerCase().startsWith("fr") ? "fr" : "en";
+let lang = pickLang(navigator.language);
 const t = (key, vars = {}) => (TEXT[lang][key] ?? key).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "");
 
 const $ = (id) => document.getElementById(id);
@@ -316,7 +441,7 @@ localBtn.addEventListener("click", openLocal);
 async function start() {
   showSplash(t("loading"));
   const state = await invoke("launcher_state");
-  lang = state.french ? "fr" : "en";
+  lang = pickLang(state.lang);
   translate();
   $("version").textContent = t("version", { v: state.version });
   $("local-section").hidden = !state.localAvailable;
