@@ -222,3 +222,87 @@ footer {
   text-align: center;
   font-size: 12px;
 }
+
+/* Loading screen, shown while the last server or the local space opens. */
+#splash {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 24px;
+  text-align: center;
+  /* Fades in only if loading takes a moment, so a quick start doesn't flash it. */
+  animation: splash-in 0.3s ease-out 0.15s both;
+}
+#splash[hidden] {
+  display: none;
+}
+#splash img {
+  border-radius: 12px;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.12);
+}
+#splash p {
+  font-size: 14px;
+  max-width: 360px;
+}
+#splash #splash-hint {
+  font-size: 13px;
+  margin-top: -10px;
+  animation: splash-in 0.4s ease-out both;
+}
+#splash button {
+  margin-top: 4px;
+  animation: splash-in 0.4s ease-out both;
+}
+/* An indeterminate progress bar: a short segment slides across the track. */
+.bar {
+  position: relative;
+  width: 160px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--border);
+  overflow: hidden;
+}
+.bar span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  border-radius: 3px;
+  background: var(--accent);
+  animation: bar-slide 1.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+@keyframes bar-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+@keyframes splash-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar span {
+    width: 100%;
+    animation: bar-pulse 1.6s ease-in-out infinite alternate;
+  }
+  @keyframes bar-pulse {
+    from {
+      opacity: 0.25;
+    }
+    to {
+      opacity: 0.8;
+    }
+  }
+}

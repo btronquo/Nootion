@@ -25,6 +25,11 @@ const TEXT = {
     localText: "Un espace Nootion rien qu'à vous, gardé sur cet ordinateur. Pas besoin de serveur ni de connexion.",
     openLocal: "Ouvrir",
     startingLocal: "Démarrage…",
+    loading: "Chargement…",
+    connectingTo: "Connexion à {name}…",
+    startingLocalSpace: "Démarrage de votre espace sur cet ordinateur…",
+    slowHint: "Encore un instant…",
+    chooseAnother: "Choisir un autre serveur",
     err_local: "L'espace local n'a pas pu démarrer. Détails dans le fichier server.log du dossier de l'application.",
     version: "Nootion pour ordinateur {v}",
     serverVersion: "version {v}",
@@ -59,6 +64,11 @@ const TEXT = {
     localText: "A Nootion space of your own, kept on this computer. No server or connection needed.",
     openLocal: "Open",
     startingLocal: "Starting…",
+    loading: "Loading…",
+    connectingTo: "Connecting to {name}…",
+    startingLocalSpace: "Starting your space on this computer…",
+    slowHint: "Just a moment…",
+    chooseAnother: "Choose another server",
     err_local: "The local space couldn't start. Details are in server.log, in the app's folder.",
     version: "Nootion for desktop {v}",
     serverVersion: "version {v}",
@@ -74,7 +84,8 @@ const TEXT = {
   },
 };
 
-let lang = "en";
+// Until the app says which language to use, follow the system's, so the first words shown are right.
+let lang = navigator.language?.toLowerCase().startsWith("fr") ? "fr" : "en";
 const t = (key, vars = {}) => (TEXT[lang][key] ?? key).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "");
 
 const $ = (id) => document.getElementById(id);
@@ -106,6 +117,39 @@ function errorText(e) {
   const code = typeof e === "object" && e && "code" in e ? e.code : "unknown";
   return TEXT[lang][`err_${code}`] ? t(`err_${code}`) : t("err_unknown");
 }
+
+const splash = $("splash");
+const splashHint = $("splash-hint");
+const splashCancel = $("splash-cancel");
+let splashTimers = [];
+
+/** Shows the loading screen. `cancellable` offers to go back to the picker if it takes long. */
+function showSplash(text, { cancellable = false } = {}) {
+  for (const id of splashTimers) clearTimeout(id);
+  $("splash-text").textContent = text;
+  splashHint.hidden = true;
+  splashCancel.hidden = true;
+  $("app").hidden = true;
+  splash.hidden = false;
+  splashTimers = [
+    setTimeout(() => {
+      splashHint.textContent = t("slowHint");
+      splashHint.hidden = false;
+    }, 4000),
+  ];
+  if (cancellable) splashTimers.push(setTimeout(() => (splashCancel.hidden = false), 8000));
+}
+
+/** Hides the loading screen and shows the picker. */
+function showPicker() {
+  for (const id of splashTimers) clearTimeout(id);
+  splashTimers = [];
+  splash.hidden = true;
+  $("app").hidden = false;
+}
+
+// The window is already loading the server: going to the picker stops that.
+splashCancel.addEventListener("click", () => location.replace("index.html?choose=1"));
 
 function busy(on, label) {
   connectBtn.disabled = on;
@@ -147,7 +191,7 @@ function render(state) {
     details.push(p.lastUsedAt ? formatDate(p.lastUsedAt) : t("neverOpened"));
     meta.textContent = details.join(" · ");
     open.append(name, meta);
-    open.addEventListener("click", () => openServer(p.id));
+    open.addEventListener("click", () => openServer(p.id, p.name));
 
     const edit = document.createElement("button");
     edit.className = "icon";
@@ -196,11 +240,13 @@ async function refresh() {
   return state;
 }
 
-async function openServer(id) {
+async function openServer(id, name) {
   busy(true, t("opening"));
+  if (name) showSplash(t("connectingTo", { name }), { cancellable: true });
   try {
     await invoke("open_server", { id });
   } catch (e) {
+    showPicker();
     busy(false);
     say(errorText(e), "error");
   }
@@ -229,7 +275,7 @@ form.addEventListener("submit", async (event) => {
       await refresh();
       return;
     }
-    await openServer(profile.id);
+    await openServer(profile.id, profile.name);
   } catch (e) {
     busy(false);
     say(errorText(e), "error");
@@ -251,6 +297,8 @@ async function openLocal() {
   localBtn.disabled = true;
   localBtn.textContent = t("startingLocal");
   localMessage.hidden = true;
+  // Not cancellable: the app opens the local space by itself once its server has started.
+  showSplash(t("startingLocalSpace"));
   try {
     await invoke("open_local");
   } catch (e) {
@@ -259,13 +307,14 @@ async function openLocal() {
     localBtn.textContent = t("openLocal");
     localMessage.textContent = t("err_local");
     localMessage.hidden = false;
-    $("app").hidden = false;
+    showPicker();
   }
 }
 
 localBtn.addEventListener("click", openLocal);
 
 async function start() {
+  showSplash(t("loading"));
   const state = await invoke("launcher_state");
   lang = state.french ? "fr" : "en";
   translate();
@@ -277,19 +326,22 @@ async function start() {
     await openLocal();
     return;
   }
-  if (!choose && state.last && state.profiles.some((p) => p.id === state.last)) {
+  const last = !choose && state.profiles.find((p) => p.id === state.last);
+  if (last) {
+    showSplash(t("connectingTo", { name: last.name }), { cancellable: true });
     try {
-      await invoke("open_server", { id: state.last });
+      await invoke("open_server", { id: last.id });
       return;
     } catch {
       // Fall through to the picker.
     }
   }
   render(state);
-  $("app").hidden = false;
+  showPicker();
   if (state.profiles.length === 0) urlInput.focus();
 }
 
 start().catch((e) => {
+  for (const id of splashTimers) clearTimeout(id);
   document.body.textContent = String(e);
 });
