@@ -27,6 +27,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   of its database beside it. (#81)
 - A mention copied and pasted (in the same page, another page or another tab) stays a mention of that page or row,
   imported ones included, instead of turning into a plain web link opening in a new tab. (#81)
+- Desktop app on Windows: nothing could be moved by dragging (blocks by their handle, pages in the sidebar, board
+  cards, calendar days, timeline bars, database rows, tabs). The window took every drag for itself, to receive
+  dropped files, and the page never got it. Files dragged from the Explorer now drop into the page, as in a
+  browser. (#80)
 
 ## [4.3.1] - 2026-11-28
 
