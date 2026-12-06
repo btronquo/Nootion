@@ -154,6 +154,10 @@ fn create_main_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .inner_size(1280.0, 840.0)
         .min_inner_size(400.0, 500.0)
         .center()
+        // On Windows, the webview's native drag and drop handler (made to receive dropped files) takes every drag,
+        // so the page's HTML5 drag and drop never starts: blocks, sidebar pages, board cards... could not be moved.
+        // Without it, dropped files reach the page as in a browser. Nothing here listens to Tauri's drop events.
+        .disable_drag_drop_handler()
         // Links that open a new tab (external links, files, "open in a new tab") go to the default browser.
         .on_new_window(move |url, _features| {
             if matches!(url.scheme(), "http" | "https" | "mailto") {
