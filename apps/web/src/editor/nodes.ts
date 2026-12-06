@@ -3,6 +3,7 @@ import { TextSelection } from "@tiptap/pm/state";
 import { Details } from "@tiptap/extension-details";
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import { PageLinkView } from "./PageLinkView";
+import { pageIdFromElement, titleFromElement } from "./pageLinks";
 import { DatabaseBlockView } from "../database/DatabaseBlockView";
 import { CalendarBlockView } from "../database/CalendarBlockView";
 import { DateMentionView } from "./DateMentionView";
@@ -116,16 +117,26 @@ export const PageLink = Node.create<{ live: boolean; hrefFor: (pageId: string) =
     return { live: true, hrefFor: (id: string) => `/page/${id}` };
   },
   addAttributes() {
-    return { pageId: { default: null }, title: { default: "" } };
+    // Read back from the HTML of a copy, so a pasted link (to a page or a database row) still leads to it.
+    return {
+      pageId: { default: null, parseHTML: pageIdFromElement },
+      title: { default: "", parseHTML: titleFromElement },
+    };
   },
   parseHTML() {
-    return [{ tag: "a[data-page-link]" }];
+    // Ahead of the link mark (same tag, `a[href]`), which would otherwise turn a pasted mention into a plain web link.
+    return [{ tag: "a[data-page-link]", priority: 60 }];
   },
   renderHTML({ node }) {
     const { pageId, title } = node.attrs;
     return [
       "a",
-      { "data-page-link": pageId ?? "", class: `page-link${pageId ? "" : " page-link-private"}`, href: pageId ? this.options.hrefFor(pageId) : undefined },
+      {
+        "data-page-link": pageId ?? "",
+        "data-title": title ?? "",
+        class: `page-link${pageId ? "" : " page-link-private"}`,
+        href: pageId ? this.options.hrefFor(pageId) : undefined,
+      },
       `📄 ${title || t("common.untitled")}`,
     ];
   },
