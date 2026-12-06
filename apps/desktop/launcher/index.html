@@ -8,6 +8,15 @@
     <script type="module" src="launcher.js"></script>
   </head>
   <body>
+    <!-- Shown while the app opens the last server or the local space, so the window isn't blank. -->
+    <div id="splash" role="status" aria-live="polite">
+      <img src="logo.svg" alt="" width="56" height="56" />
+      <div class="bar" aria-hidden="true"><span></span></div>
+      <p id="splash-text" class="muted"></p>
+      <p id="splash-hint" class="muted" hidden></p>
+      <button type="button" id="splash-cancel" class="secondary" hidden data-t="chooseAnother"></button>
+    </div>
+
     <main id="app" hidden>
       <header>
         <img src="logo.svg" alt="" width="48" height="48" />
