@@ -45,11 +45,12 @@ import {
   RefreshCw,
   Users,
 } from "lucide-react";
-import { currentLocale, parseNaturalDate, pluginNodeName, type ClientPluginInfo, type GroupSummary, type PageSummary, type UserDirectoryEntry } from "@nootion/shared";
+import { currentLocale, parseNaturalDate, pluginNodeName, type ClientPluginInfo, type GroupSummary, type PageSummary, type SearchResult, type UserDirectoryEntry } from "@nootion/shared";
 import { formatMentionDate } from "../lib/reminders";
 import { api } from "../lib/api";
 import { pageTitle } from "../lib/tree";
 import { item } from "./suggestion";
+import { mentionRows } from "./pageLinks";
 import { Avatar } from "../components/Avatar";
 import { insertFiles, insertUploaded, pickFiles } from "./upload";
 import { fileSources } from "../plugins/registry";
@@ -63,6 +64,8 @@ export interface CommandContext {
   onPageCreated: () => void;
   /** Pages the user can link to, for "@". */
   linkablePages: () => PageSummary[];
+  /** Database rows whose title has the words typed after "@" (rows are not in the page trees). */
+  searchRows?: (query: string) => Promise<SearchResult[]>;
   /** Installed plugins: enabled ones add their blocks to the "/" menu. */
   plugins: ClientPluginInfo[];
   /** The user editing, who receives the reminders they set. */
@@ -304,17 +307,21 @@ export function slashItems(ctx: CommandContext, omit: ReadonlySet<string> = new 
 
 /** "@": pages to link to, and dates written in words ("@tomorrow 9am", "@rappel vendredi"). */
 export function mentionItems(ctx: CommandContext) {
-  return ({ query }: { query: string }) => {
+  return async ({ query }: { query: string }) => {
     const q = norm(query);
-    const pages = ctx
-      .linkablePages()
-      .filter((p) => p.id !== ctx.pageId && norm(pageTitle(p.title)).includes(q))
-      .slice(0, 12)
-      .map((p) =>
-        item(pageTitle(p.title), "", pageIcon(p.icon) ?? <FileText size={16} />, (e, r) =>
-          e.chain().focus().deleteRange(r).insertPageLink({ pageId: p.id, title: p.title }).run(),
-        ),
-      );
+    const linkable = ctx.linkablePages().filter((p) => p.id !== ctx.pageId && norm(pageTitle(p.title)).includes(q));
+    const pages = linkable.slice(0, 12).map((p) =>
+      item(pageTitle(p.title), "", pageIcon(p.icon) ?? <FileText size={16} />, (e, r) =>
+        e.chain().focus().deleteRange(r).insertPageLink({ pageId: p.id, title: p.title }).run(),
+      ),
+    );
+    // Database rows are found by the server (they can be many); their database is named beside them.
+    const found = q.trim() && ctx.searchRows ? await ctx.searchRows(query).catch(() => []) : [];
+    const rows = mentionRows(found, query, new Set([ctx.pageId, ...linkable.map((p) => p.id)])).map((r) =>
+      item(pageTitle(r.title), r.path.at(-1) ?? t("editor.row"), pageIcon(r.icon) ?? <FileText size={16} />, (e, r2) =>
+        e.chain().focus().deleteRange(r2).insertPageLink({ pageId: r.id, title: r.title }).run(),
+      ),
+    );
     const date = (text: string) => {
       const found = parseNaturalDate(text, new Date(), currentLocale() === "en" ? "mdy" : "dmy");
       if (!found) return [];
@@ -348,6 +355,6 @@ export function mentionItems(ctx: CommandContext) {
         ),
       );
     // A date typed comes first; with nothing typed yet, today's date comes after the pages.
-    return q.trim() ? [...date(query), ...people, ...groups, ...pages] : [...people, ...groups, ...pages, ...date("today")];
+    return q.trim() ? [...date(query), ...people, ...groups, ...pages, ...rows] : [...people, ...groups, ...pages, ...date("today")];
   };
 }

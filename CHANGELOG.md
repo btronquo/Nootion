@@ -21,6 +21,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - The file of a cover that is removed or replaced is deleted when nothing else shows it (the page's content or
   history, another page's cover), so that covers tried and dropped don't fill the storage.
 
+### Fixed
+
+- Database rows can be mentioned like pages: typing "@" and a few words of a row's title offers it, with the name
+  of its database beside it. (#81)
+- A mention copied and pasted (in the same page, another page or another tab) stays a mention of that page or row,
+  imported ones included, instead of turning into a plain web link opening in a new tab. (#81)
+
 ## [4.3.1] - 2026-11-28
 
 ### Added
