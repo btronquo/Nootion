@@ -12,7 +12,7 @@ import { atLeast, t, type ClientPluginInfo, type PageSummary, type SyncedBlockIn
 import { api, ApiError } from "../lib/api";
 import { PAGE_DB_PREFIX } from "../lib/offline";
 import { useSession } from "../lib/session";
-import { keys, useRefreshPages } from "../lib/queries";
+import { keys, searchRowsToMention, useRefreshPages } from "../lib/queries";
 import { pageTitle } from "../lib/tree";
 import { pageIcon } from "../lib/icons";
 import { useIsTouch } from "../lib/mobile";
@@ -223,6 +223,7 @@ function InnerEditor({
       people: () => qc.getQueryData<UserDirectoryEntry[]>(keys.users) ?? [],
       groups: () => qc.getQueryData<GroupSummary[]>(keys.groups) ?? [],
       onPageCreated: () => void refreshPages(),
+      searchRows: (query) => searchRowsToMention(qc, query),
       linkablePages: () => {
         const seen = new Map<string, PageSummary>();
         for (const [, data] of qc.getQueriesData<PageSummary[]>({ queryKey: ["pages"] })) data?.forEach((p) => seen.set(p.id, p));

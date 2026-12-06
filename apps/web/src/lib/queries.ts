@@ -1,5 +1,5 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { GroupSummary, PageDetail, PageSummary, UserDirectoryEntry, WorkspaceSummary } from "@nootion/shared";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import type { GroupSummary, PageDetail, PageSummary, SearchResult, UserDirectoryEntry, WorkspaceSummary } from "@nootion/shared";
 import { api } from "./api";
 import { useOfflineQueue, withQueuedPage, withQueuedPages } from "./offline";
 
@@ -12,6 +12,14 @@ export const keys = {
   groups: ["groups"] as const,
   favorites: ["favorites"] as const,
 };
+
+/** Database rows found by their title, for "@" (kept a little while, as the same words come back while typing). */
+export const searchRowsToMention = (qc: QueryClient, query: string) =>
+  qc.fetchQuery({
+    queryKey: ["mention-rows", query.trim().toLowerCase()],
+    queryFn: async () => (await api<{ results: SearchResult[] }>(`/search?kind=row&limit=20&q=${encodeURIComponent(query.trim())}`)).results,
+    staleTime: 15_000,
+  });
 
 export function useWorkspaces() {
   return useQuery({ queryKey: keys.workspaces, queryFn: async () => (await api<{ workspaces: WorkspaceSummary[] }>("/workspaces")).workspaces });

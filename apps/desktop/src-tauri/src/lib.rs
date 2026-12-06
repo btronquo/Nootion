@@ -5,6 +5,7 @@
 //! Pages loaded from a server get no access to the app's commands (see `capabilities/default.json`).
 //! "On this computer" runs that same server in the background, with its data in the app's folder (`local.rs`).
 
+mod i18n;
 mod local;
 mod menu;
 mod probe;
@@ -28,11 +29,6 @@ pub(crate) const MAIN: &str = "main";
 /// `Profiles::last` when the local space was opened last.
 const LOCAL: &str = "local";
 
-/// Whether the interface should speak French (menus, launcher).
-pub(crate) fn french() -> bool {
-    sys_locale::get_locale().is_some_and(|l| l.to_lowercase().starts_with("fr"))
-}
-
 fn save(state: &AppState, profiles: &Profiles) -> Result<(), String> {
     state.store.save(profiles)
 }
@@ -42,7 +38,8 @@ fn save(state: &AppState, profiles: &Profiles) -> Result<(), String> {
 struct LauncherState {
     profiles: Vec<Profile>,
     last: Option<String>,
-    french: bool,
+    /// The launcher's language: "en", "fr", "de", "es" or "it".
+    lang: &'static str,
     version: &'static str,
     /// Whether this build ships the local server.
     local_available: bool,
@@ -54,7 +51,7 @@ fn launcher_state(app: AppHandle, state: State<'_, AppState>) -> LauncherState {
     LauncherState {
         profiles: p.sorted(),
         last: p.last.clone(),
-        french: french(),
+        lang: i18n::lang().code(),
         version: env!("NOOTION_DESKTOP_VERSION"),
         local_available: local::available(&app),
     }
@@ -75,7 +72,13 @@ async fn open_local(
         p.last = Some(LOCAL.into());
         save(&state, &p)?;
     }
-    let _ = window.set_title(if french() { "Sur cet ordinateur · Nootion" } else { "On this computer · Nootion" });
+    let _ = window.set_title(i18n::tr([
+        "On this computer · Nootion",
+        "Sur cet ordinateur · Nootion",
+        "Auf diesem Computer · Nootion",
+        "En este ordenador · Nootion",
+        "Su questo computer · Nootion",
+    ]));
     window.navigate(Url::parse(&url).map_err(|e| e.to_string())?).map_err(|e| e.to_string())
 }
 
@@ -151,6 +154,10 @@ fn create_main_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .inner_size(1280.0, 840.0)
         .min_inner_size(400.0, 500.0)
         .center()
+        // On Windows, the webview's native drag and drop handler (made to receive dropped files) takes every drag,
+        // so the page's HTML5 drag and drop never starts: blocks, sidebar pages, board cards... could not be moved.
+        // Without it, dropped files reach the page as in a browser. Nothing here listens to Tauri's drop events.
+        .disable_drag_drop_handler()
         // Links that open a new tab (external links, files, "open in a new tab") go to the default browser.
         .on_new_window(move |url, _features| {
             if matches!(url.scheme(), "http" | "https" | "mailto") {

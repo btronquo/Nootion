@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, isNull, lte } from "drizzle-orm";
-import webpush from "web-push";
+import { generateVAPIDKeys, sendNotification } from "web-push";
 import { appName, atLeast, type EmailKind, type Reminder } from "@nootion/shared";
 import type { Db } from "./db/index.js";
 import { pages, pushSubscriptions, reminders } from "./db/schema.js";
@@ -123,7 +123,7 @@ export function vapidKeys(dataDir: string): { publicKey: string; privateKey: str
   try {
     return JSON.parse(fs.readFileSync(file, "utf8"));
   } catch {
-    const keys = webpush.generateVAPIDKeys();
+    const keys = generateVAPIDKeys();
     fs.mkdirSync(dataDir, { recursive: true });
     fs.writeFileSync(file, JSON.stringify(keys), { mode: 0o600 });
     return keys;
@@ -156,7 +156,7 @@ export function createNotifier(
     const keys = vapidKeys(opts.dataDir);
     // Push services want a way to reach the server's owner: its https address, or a placeholder address.
     const subject = opts.appUrl.startsWith("https://") ? opts.appUrl : `mailto:nootion@${new URL(opts.appUrl).hostname || "localhost"}`;
-    return (send = (sub, payload) => webpush.sendNotification(sub, payload, { vapidDetails: { subject, ...keys }, TTL: 3600 }));
+    return (send = (sub, payload) => sendNotification(sub, payload, { vapidDetails: { subject, ...keys }, TTL: 3600 }));
   };
 
   /** Sends a notification to every device of a user. */

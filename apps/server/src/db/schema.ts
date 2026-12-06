@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { blob, index, type AnySQLiteColumn, integer, primaryKey, sqliteTable, sqliteView, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import type { CoverCredit } from "@nootion/shared";
 
 const createdAt = () =>
   integer("created_at", { mode: "timestamp_ms" })
@@ -178,6 +179,8 @@ export const pages = sqliteTable(
     cover: text("cover"),
     /** Vertical position of the cover image, from 0 (top) to 100 (bottom). */
     coverPosition: integer("cover_position").notNull().default(50),
+    /** The photographer of a cover found in a photo library (CoverCredit); null otherwise. */
+    coverCredit: text("cover_credit", { mode: "json" }).$type<CoverCredit>(),
     // Fractional-free ordering: siblings are sorted by position, then creation time.
     position: integer("position").notNull().default(0),
     createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
@@ -830,6 +833,19 @@ export const customIcons = sqliteTable("custom_icons", {
 });
 
 /** How the server sends e-mail (one row, "default"): SMTP or Resend. */
+/** Searching photo libraries for page covers (one row, "default"). */
+export const coverSearchSettings = sqliteTable("cover_search_settings", {
+  id: text("id").primaryKey(),
+  // { openverse, allowNonCommercial }.
+  config: text("config", { mode: "json" }).notNull(),
+  // API keys of Unsplash and Pexels, encrypted with APP_SECRET.
+  unsplashKey: text("unsplash_key"),
+  pexelsKey: text("pexels_key"),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+});
+
 export const mailSettings = sqliteTable("mail_settings", {
   id: text("id").primaryKey(),
   // MailSettingsInput, without the password or key.

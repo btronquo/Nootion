@@ -50,6 +50,7 @@ import { toMarkdown } from "../markdown.js";
 import { fromAutomation, rowSnapshot } from "../automations.js";
 import { checkContent, parseMarkdown } from "../markdown-in.js";
 import { assertUnlocked, lockedError } from "../locks.js";
+import { releaseCoverFile } from "../covers.js";
 import { canReadSynced, inlineSyncedBlocks } from "../synced-blocks.js";
 import { audit, personTarget } from "../audit.js";
 
@@ -325,12 +326,16 @@ export const pageRoutes: FastifyPluginAsync = async (app) => {
     }
     // A row's title is one of its database's columns: automations may watch it.
     const rowBefore = current.kind === "row" && current.parentId && input.title !== undefined ? rowSnapshot(db, current.parentId, current.id) : null;
+    // A credit goes with its cover: a cover changed without one has none.
+    const set = input.cover !== undefined ? { ...input, coverCredit: input.coverCredit ?? null } : { ...input, coverCredit: undefined };
     const page = db
       .update(pages)
-      .set({ ...input, updatedAt: new Date(), updatedBy: user.id })
+      .set({ ...set, updatedAt: new Date(), updatedBy: user.id })
       .where(eq(pages.id, req.params.id))
       .returning(pageMeta)
       .get();
+    // The file of a cover tried and dropped doesn't stay in the storage.
+    if (input.cover !== undefined && current.cover !== page.cover) await releaseCoverFile(db, app.config.dataDir, page.id, current.cover, page.cover);
     // Open editors of the page reconnect, and open it read-only (or editable again).
     if (input.locked !== undefined && input.locked !== current.locked) app.collab.closeConnections(page.id);
     // A template's dates remind nobody; they come back when it is a page again.

@@ -7,7 +7,7 @@ const CACHE = "nootion-shell-v1";
 // Cleared by the app at sign-out and when another account signs in.
 const API_CACHE = "nootion-api";
 // Downloads, answers that depend on what is typed, and the live event stream are never kept.
-const NOT_KEPT = /^\/api\/(health|events|search|auth\/(?!me$)|admin\/backup|import\/)|\/export(\/|$|\?)/;
+const NOT_KEPT = /^\/api\/(health|events|search|covers\/search|auth\/(?!me$)|admin\/backup|import\/)|\/export(\/|$|\?)/;
 
 self.addEventListener("install", () => self.skipWaiting());
 

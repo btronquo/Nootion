@@ -15,7 +15,7 @@ import { Bold, Code, Italic, Link as LinkIcon, MessageSquarePlus, Strikethrough,
 import type { GroupSummary, PageDetail, PageSummary, UserDirectoryEntry } from "@nootion/shared";
 import { markSaved } from "../lib/saved";
 import { useSession } from "../lib/session";
-import { keys, useGroups, useRefreshPages, useUserDirectory } from "../lib/queries";
+import { keys, searchRowsToMention, useGroups, useRefreshPages, useUserDirectory } from "../lib/queries";
 import { baseExtensions } from "./extensions";
 import { createSuggestionExtension } from "./suggestion";
 import { mentionItems, slashItems, type CommandContext } from "./commands";
@@ -202,6 +202,7 @@ function CollabEditor({
       people: () => qc.getQueryData<UserDirectoryEntry[]>(keys.users) ?? [],
       groups: () => qc.getQueryData<GroupSummary[]>(keys.groups) ?? [],
       onPageCreated: () => void refreshPages(),
+      searchRows: (query) => searchRowsToMention(qc, query),
       linkablePages: () => {
         const seen = new Map<string, PageSummary>();
         for (const [, data] of qc.getQueriesData<PageSummary[]>({ queryKey: ["pages"] })) data?.forEach((p) => seen.set(p.id, p));
