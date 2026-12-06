@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [4.4.0] - 2026-12-06
+
 ### Added
 
 - Searching photo libraries for page covers: "Change cover" gets an Openverse tab (free licences, no key needed,
@@ -15,11 +17,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - A cover chosen from Openverse or Pexels, or pasted as a link, is copied into the page's files: it shows offline
   (desktop app, offline mode) and doesn't break if the photo disappears. Unsplash photos stay links, as Unsplash's
   API rules require, and Unsplash is told when one is used.
+- Desktop app: a loading screen while the app opens (the logo, a progress bar and what it is doing, in light and
+  dark), instead of a blank window. After a few seconds it says to wait a moment, and when a server is slow to answer
+  it offers to choose another one.
+- Desktop app: the launcher, its loading screen, the menus and the window title are translated into German, Spanish
+  and Italian. They follow the system's language among the five of the web app, English otherwise.
 
 ### Changed
 
 - The file of a cover that is removed or replaced is deleted when nothing else shows it (the page's content or
   history, another page's cover), so that covers tried and dropped don't fill the storage.
+- web-push 4 for reminder notifications, and cross-spawn 7.1 or later everywhere (a critical advisory,
+  GHSA-ghv9-86vm-4v8m, flagged the version the lockfile had). Other dependencies and CI actions are up to date.
 
 ### Fixed
 
@@ -31,6 +40,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   cards, calendar days, timeline bars, database rows, tabs). The window took every drag for itself, to receive
   dropped files, and the page never got it. Files dragged from the Explorer now drop into the page, as in a
   browser. (#80)
+- Administration › Groups said « No {name} » when there was no group yet. It now says that there is no group yet, in
+  every language.
 
 ## [4.3.1] - 2026-11-28
 
@@ -820,6 +831,7 @@ First public version.
 - Markdown (.zip), CSV and JSON export, CSV import, full backup download.
 - Single Docker image (amd64 and arm64), data in `/data`, migrations applied at startup.
 
+[4.4.0]: ../../releases/tag/v4.4.0
 [4.3.1]: ../../releases/tag/v4.3.1
 [4.3.0]: ../../releases/tag/v4.3.0
 [4.2.0]: ../../releases/tag/v4.2.0
