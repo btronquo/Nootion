@@ -87,14 +87,17 @@ export type PageMeta = Omit<PageRow, "contentState" | "contentJson" | "contentTe
  * synced block is a hidden page, shown only where the block is.
  */
 export const inTree = <T extends { kind: string }>(p: T) => p.kind !== "row" && p.kind !== "block";
+/** The same, with database rows. */
+export const inTreeOrRow = <T extends { kind: string }>(p: T) => p.kind !== "block";
 
 export function getPageMeta(db: DbLike, id: string): PageMeta | undefined {
   return db.select(pageMeta).from(pages).where(eq(pages.id, id)).get();
 }
 
-export function listWorkspacePages(db: Db, workspaceId: string): PageMeta[] {
+/** The live pages of a space that page trees list; with `rows`, its database rows too. */
+export function listWorkspacePages(db: Db, workspaceId: string, opts: { rows?: boolean } = {}): PageMeta[] {
   const rows = db.select(pageMeta).from(pages).where(eq(pages.workspaceId, workspaceId)).all();
-  return sortPages(withoutTrashed(rows)).filter(inTree);
+  return sortPages(withoutTrashed(rows)).filter(opts.rows ? inTreeOrRow : inTree);
 }
 
 /** All live descendants of a page (not including the page itself). */

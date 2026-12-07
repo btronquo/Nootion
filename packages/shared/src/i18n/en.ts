@@ -1224,6 +1224,7 @@ export const en = {
   "graph.help":
     "Each dot is a page; lines are links and mentions between pages (dotted: subpages). Hover a dot to see its links, click it to open the page, scroll to zoom and drag to move.",
   "graph.orphans": "Pages without links",
+  "graph.rows": "Database rows",
   "graph.title": "Graph",
   "group.checked": "Checked",
   "group.none": "No {name}",

@@ -27,14 +27,26 @@ type Link = SimulationLinkDatum<Node> & { kind: "child" | "link" };
 
 const radius = (n: Node) => 5 + Math.sqrt(n.degree) * 2.5;
 
+/** Colour of a database row's dot, apart from pages and databases. */
+const ROW_COLOR = { light: "#d08a2e", dark: "#e3a857" };
+
 /** Every page as a dot, and the links between them, as in Obsidian. A click opens the page. */
 export function GraphPage() {
-  const graph = useQuery({ queryKey: ["graph"], queryFn: () => api<PageGraph>("/pages/graph") });
+  const [rows, setRows] = useState(false);
+  const graph = useQuery({
+    queryKey: ["graph", rows],
+    queryFn: () => api<PageGraph>(rows ? "/pages/graph?rows=1" : "/pages/graph"),
+    // Ticking the box keeps the graph on screen until the one with rows is there.
+    placeholderData: (previous) => previous,
+  });
   const [children, setChildren] = useState(true);
   const [orphans, setOrphans] = useState(true);
   const data = useMemo(() => {
     if (!graph.data) return null;
-    const links = graph.data.links.filter((l) => children || l.kind === "link");
+    const kinds = new Map(graph.data.nodes.map((n) => [n.id, n.kind]));
+    // A row's line to its database stays without subpages: it is what places the row.
+    const ofDatabase = (l: PageGraph["links"][number]) => kinds.get(l.target) === "row" && kinds.get(l.source) === "database";
+    const links = graph.data.links.filter((l) => children || l.kind === "link" || ofDatabase(l));
     const degree = new Map<string, number>();
     for (const l of links) for (const id of [l.source, l.target]) degree.set(id, (degree.get(id) ?? 0) + 1);
     const nodes: Node[] = graph.data.nodes.filter((n) => orphans || degree.has(n.id)).map((n) => ({ ...n, degree: degree.get(n.id) ?? 0 }));
@@ -52,6 +64,12 @@ export function GraphPage() {
         <label className="flex items-center gap-1.5 text-sm text-neutral-600 dark:text-neutral-300">
           <input type="checkbox" className="h-4 w-4 accent-blue-600" checked={orphans} onChange={(e) => setOrphans(e.target.checked)} />
           {t("graph.orphans")}
+        </label>
+        <label className="flex items-center gap-1.5 text-sm text-neutral-600 dark:text-neutral-300">
+          <input type="checkbox" className="h-4 w-4 accent-blue-600" checked={rows} onChange={(e) => setRows(e.target.checked)} data-graph-rows />
+          {/* The colour of their dots, as a legend. */}
+          <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-[#d08a2e] dark:bg-[#e3a857]" />
+          {t("graph.rows")}
         </label>
       </div>
       <p className="px-5 pb-2 text-xs text-neutral-500 sm:px-8">{t("graph.help")}</p>
@@ -196,7 +214,8 @@ function GraphCanvas({ nodes, links }: { nodes: Node[]; links: Link[] }) {
         ctx.beginPath();
         ctx.arc(n.x!, n.y!, r, 0, Math.PI * 2);
         ctx.globalAlpha = st.a;
-        ctx.fillStyle = n.kind === "database" ? (d ? "#7aa7d9" : "#5b8fc7") : d ? "#a3a3a3" : "#8a8a8a";
+        ctx.fillStyle =
+          n.kind === "database" ? (d ? "#7aa7d9" : "#5b8fc7") : n.kind === "row" ? (d ? ROW_COLOR.dark : ROW_COLOR.light) : d ? "#a3a3a3" : "#8a8a8a";
         ctx.fill();
         if (st.h > 0) {
           ctx.globalAlpha = st.a * st.h;

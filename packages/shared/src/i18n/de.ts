@@ -1235,6 +1235,7 @@ export const de: Catalogue = {
   "graph.help":
     "Jeder Punkt ist eine Seite; Linien sind Links und Erwähnungen zwischen Seiten (gepunktet: Unterseiten). Fahre über einen Punkt, um seine Links zu sehen, klicke darauf, um die Seite zu öffnen, scrolle zum Zoomen und ziehe zum Verschieben.",
   "graph.orphans": "Seiten ohne Links",
+  "graph.rows": "Datenbankzeilen",
   "graph.title": "Graph",
   "group.checked": "Angehakt",
   "group.none": "Ohne {name}",
