@@ -67,7 +67,8 @@ export class PrivateAddressError extends Error {
 }
 
 export interface OutboundOptions {
-  method?: "GET" | "POST";
+  /** GET by default; any method, WebDAV ones (PROPFIND, REPORT…) included. */
+  method?: string;
   headers?: Record<string, string>;
   body?: string;
   timeoutMs?: number;

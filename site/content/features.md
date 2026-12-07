@@ -85,7 +85,7 @@ See [Single sign-on](../../docs/SSO.md) and [Securing your instance](../../docs/
 ![The AI assistant's chat beside a page, answering a question about it](../../docs/screenshots/ai-chat-page.png)
 
 - **Plugins**: editor blocks, column types, API routes, scheduled tasks and formula functions. Nootion ships with
-  Embeds, Nextcloud, Google Calendar, Ratings, Test management, Map and an AI assistant.
+  Embeds, Nextcloud, Google Calendar, CalDAV calendars, Ratings, Test management, Map and an AI assistant.
 - **AI assistant** (off by default): summarise, translate, improve or ask about a selection, with your own key or a
   model on your network. Nothing is sent without a click.
 - **REST API** with personal tokens, and a built-in **MCP server** for AI agents.

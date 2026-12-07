@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- "CalDAV calendar" plugin (`/caldav`): syncs a database with a calendar of any CalDAV server (Radicale, Nextcloud,
+  Baïkal, iCloud, Fastmail, Infomaniak, Synology…), both ways, like the Google Calendar plugin. Each person connects
+  their own account (an app password where the service asks for one); the administrator can set one server for
+  everyone, which may be on the local network (Radicale next to Nootion…). Changing an event from Nootion keeps its
+  place, alarms and guests. See docs/CALDAV.md.
+- Plugins: `net.request` accepts any HTTP method, WebDAV ones (`PROPFIND`, `REPORT`…) included.
+
 ## [4.4.0] - 2026-12-06
 
 ### Added

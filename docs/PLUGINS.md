@@ -117,13 +117,26 @@ What `activate` receives:
 | `connectedAccount({ describe, disconnect })` | lists the user's account on another service in **My account › Connected services**: `describe(userId)` returns what to show ("ada@gmail.com") or null when not connected, `disconnect(userId)` forgets and revokes it. |
 | `redirect(url)` | return it from a route to send the browser elsewhere (a sign-in page of another service…) |
 | `appUrl` | Nootion's address (`APP_URL`), e.g. to build an OAuth redirect address |
-| `net.request(url, options)` | an http(s) request to an address **a user typed** (a link to preview, a webhook): it refuses the server's own network and throws, unless `allowPrivate: true`. Options: `method` (`GET`, `POST`), `headers`, `body`, `timeoutMs`, `maxRedirects` (0 by default, each hop is checked), `maxBytes` (how much of the answer is read, 0 by default), `stream` (hands the answer over as it arrives, in `stream`, instead of reading it; `timeoutMs` then counts until the headers, and `idleMs` of silence ends it, 60 s by default). Resolves with `{ status, ok, url, headers, body, stream }` (`body` is a Buffer). Use it instead of `fetch` for such addresses. |
+| `net.request(url, options)` | an http(s) request to an address **a user typed** (a link to preview, a webhook): it refuses the server's own network and throws, unless `allowPrivate: true`. Options: `method` (`GET` by default, `POST`, `PUT`, `DELETE`, or a WebDAV method such as `PROPFIND`), `headers`, `body`, `timeoutMs`, `maxRedirects` (0 by default, each hop is checked), `maxBytes` (how much of the answer is read, 0 by default), `stream` (hands the answer over as it arrives, in `stream`, instead of reading it; `timeoutMs` then counts until the headers, and `idleMs` of silence ends it, 60 s by default). Resolves with `{ status, ok, url, headers, body, stream }` (`body` is a Buffer). Use it instead of `fetch` for such addresses. |
 | `net.isPrivateAddress(ip)` | whether an IP address is local (loopback, private ranges, link-local, IPv4 inside IPv6…) |
 | `binary(data, contentType)` | return it from a route to send a file instead of JSON. PNG, JPEG, GIF, WebP and AVIF images are shown in the browser; anything else is downloaded. |
 | `stream(data, contentType)` | return it from a route to send text as it is written (a model's answer): `data` is a stream or an async generator of strings, `contentType` is `text/plain; charset=utf-8` by default. Each chunk reaches the browser at once; when the browser goes away, the stream is destroyed (a generator's `finally` runs). Read it in the browser with `nootion.fetch`. |
 | `markdown(text)` | page blocks, as the editor keeps them, from Markdown (headings, lists, to-dos, quotes, code, tables, links): to put text written elsewhere in a page. |
 
 A plugin must never send a user data they couldn't see themselves.
+
+### Example: syncing with another service
+
+The **CalDAV calendar** plugin ([`apps/server/plugins/caldav`](../apps/server/plugins/caldav)) shows how a plugin
+links each person's account on another service to Nootion, and keeps both in step:
+
+- the account (server address, login, password) is kept with `userSecrets.set(user.id, …)`, and listed in
+  **My account › Connected services** with `connectedAccount`;
+- requests to an address the person typed go through `net.request` (here with WebDAV methods), with
+  `allowPrivate` only when the administrator chose so in a `boolean` setting;
+- the rows are read and written with `request(userId, …)`, so the person's rights apply;
+- what links rows to events is kept in a JSON file of `dataDir`, and `every(60_000, …)` runs the sync;
+- tests run it against a small fake server: [`apps/server/test/caldav.test.ts`](../apps/server/test/caldav.test.ts).
 
 ### Trust
 
