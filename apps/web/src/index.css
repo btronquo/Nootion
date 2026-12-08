@@ -194,6 +194,24 @@ body {
   animation: nt-fade-in var(--nt-dur-fast) ease-out backwards;
 }
 
+/* Board cards being dragged: the card follows the pointer lifted (tilted a little, with a deeper shadow), and a
+   dashed place opens between the cards where it would land; the others glide aside (see lib/flip.ts). */
+@keyframes nt-slot-open {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+.nt-board-slot {
+  animation: nt-slot-open var(--nt-dur-base) var(--nt-ease-out) backwards;
+}
+.nt-board-lifted {
+  transform: rotate(2deg);
+  box-shadow:
+    0 14px 28px -10px rgb(0 0 0 / 0.35),
+    0 2px 6px rgb(0 0 0 / 0.12);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nt-backdrop,
   .nt-dialog,
@@ -207,9 +225,13 @@ body {
   .nt-skeleton,
   .nt-skeleton-bar,
   .nt-dropcursor,
+  .nt-board-slot,
   .nt-backdrop[data-closing],
   [data-closing] .nt-dialog {
     animation: none;
+  }
+  .nt-board-lifted {
+    transform: none;
   }
   :root {
     --nt-dur-fast: 0ms;

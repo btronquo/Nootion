@@ -7,6 +7,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- Boards: dragging a card is animated. The card follows the pointer lifted (tilted, with a deeper shadow), a dashed
+  place opens where it would land and the other cards glide aside to make room, and it settles softly once dropped,
+  or glides back if the drag is cancelled. A card can now also be dropped between two cards, in its column or another
+  one, when the view has no sort. Nothing moves when the system asks to reduce motion.
 - "CalDAV calendar" plugin (`/caldav`): syncs a database with a calendar of any CalDAV server (Radicale, Nextcloud,
   Baïkal, iCloud, Fastmail, Infomaniak, Synology…), both ways, like the Google Calendar plugin. Each person connects
   their own account (an app password where the service asks for one); the administrator can set one server for
