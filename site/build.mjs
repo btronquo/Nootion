@@ -59,6 +59,7 @@ const SECTIONS = [
       { slug: "plugins", file: "docs/PLUGINS.md", nav: "Writing plugins" },
       { slug: "nextcloud", file: "docs/NEXTCLOUD.md", nav: "Nextcloud" },
       { slug: "google-calendar", file: "docs/GOOGLE_CALENDAR.md", nav: "Google Calendar" },
+      { slug: "caldav", file: "docs/CALDAV.md", nav: "CalDAV calendars" },
       { slug: "qa", file: "docs/QA.md", nav: "Test management" },
       { slug: "map", file: "docs/MAP.md", nav: "Map" },
     ],

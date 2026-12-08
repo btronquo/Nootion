@@ -13,7 +13,8 @@ Everything Nootion does today, by theme. Each guide of the documentation goes in
 - **Synced blocks**: the same content in several pages, edited from any of them.
 - **Equations** in LaTeX, in a line or as a block, and **Mermaid diagrams** drawn as you type.
 - **Code blocks** coloured for about 35 languages, a **drawing block** with a full-screen whiteboard.
-- **Page history** with authors and highlighted changes, backlinks, a graph of the links between pages.
+- **Page history** with authors and highlighted changes, backlinks, a graph of the links between pages (and, if you
+  wish, between database rows).
 - **Tabs** to keep several pages open, **quick capture** (Ctrl+Alt+N) to drop a note in your inbox.
 - **Lock** a page against accidental edits, **print** or save it as PDF.
 
@@ -85,12 +86,13 @@ See [Single sign-on](../../docs/SSO.md) and [Securing your instance](../../docs/
 ![The AI assistant's chat beside a page, answering a question about it](../../docs/screenshots/ai-chat-page.png)
 
 - **Plugins**: editor blocks, column types, API routes, scheduled tasks and formula functions. Nootion ships with
-  Embeds, Nextcloud, Google Calendar, CalDAV calendars, Ratings, Test management, Map and an AI assistant.
+  Embeds, Nextcloud, Google Calendar, CalDAV calendars, Ratings, Test management, Map and an AI assistant. Others
+  install from a .zip in Administration › Plugins, with no restart.
 - **AI assistant** (off by default): summarise, translate, improve or ask about a selection, with your own key or a
   model on your network. Nothing is sent without a click.
 - **REST API** with personal tokens, and a built-in **MCP server** for AI agents.
 
-See [Writing plugins](../../docs/PLUGINS.md), [AI assistant](../../docs/AI_ASSISTANT.md), [REST API](../../docs/API.md)
+See [Writing plugins](../../docs/PLUGINS.md), [CalDAV calendars](../../docs/CALDAV.md), [AI assistant](../../docs/AI_ASSISTANT.md), [REST API](../../docs/API.md)
 and [MCP server](../../docs/MCP.md).
 
 ## For administrators

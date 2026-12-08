@@ -183,7 +183,8 @@ on a phone, offline use and imports.
   to file later.
 - Page history: versions kept automatically with their authors, changes highlighted, any version restored.
 - Backlinks: each page lists the pages that mention it.
-- Page graph: the pages of your spaces and the links between them, as a map to explore.
+- Page graph: the pages of your spaces and the links between them, as a map to explore, with the rows of your
+  databases too if you wish (tied to their database, and to each other by their relations).
 - "Full width" option per page.
 - Tabs of open pages, as in a web browser (optional, in My account › Appearance): Ctrl+click or middle-click a link to
   open it in a new tab, pin tabs, drag them to reorder, close the others or those on the right. Remembered on the
@@ -258,7 +259,9 @@ on a phone, offline use and imports.
 - Built-in MCP server: connect Claude (as a custom connector) or another AI agent to search, read and write your
   pages and databases, within the spaces you choose, with every change it makes logged. See [docs/MCP.md](docs/MCP.md).
 - Plugins: editor blocks, database column types, API routes, scheduled tasks and formula functions, turned on and
-  set up in the administration. See [docs/PLUGINS.md](docs/PLUGINS.md) to write your own. Nootion ships with:
+  set up in the administration. Install one by sending its .zip in Administration › Plugins, with no restart, or copy
+  its folder into the plugins folder and click "Look for new plugins" (the desktop app opens that folder from its
+  Nootion menu). See [docs/PLUGINS.md](docs/PLUGINS.md) to write your own. Nootion ships with:
   - "Embeds" (`/embed`: YouTube, Vimeo, Spotify, Google Maps, Figma, link previews);
   - "Nextcloud": each person connects their account, then copies files into pages and "File" columns, or links to
     them ([docs/NEXTCLOUD.md](docs/NEXTCLOUD.md));
@@ -301,7 +304,8 @@ on a phone, offline use and imports.
 
 - For Windows, macOS and Linux: connect to one or more Nootion servers, or keep a space on the computer with no
   server at all. Spaces of a server can be synced to the computer, to work on them without a connection; changes
-  from both sides are merged. See [docs/DESKTOP.md](docs/DESKTOP.md).
+  from both sides are merged. Plugins of the space on the computer are installed from a .zip or from the folder that
+  Nootion › Open plugins folder opens. See [docs/DESKTOP.md](docs/DESKTOP.md).
 
 ### Hosting
 
