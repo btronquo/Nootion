@@ -21,6 +21,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   hand, without restarting. The page shows where that folder is.
 - Desktop app: the menu Nootion › Open plugins folder opens the folder of the "On this computer" plugins.
 
+### Fixed
+
+- Database tables: a long link in a URL, e-mail or phone column no longer spills over the next columns; it is cut
+  with an ellipsis inside its cell, stays clickable, and shows in full on hover (#90).
+
 ## [4.4.0] - 2026-12-06
 
 ### Added

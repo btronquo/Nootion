@@ -51,6 +51,13 @@ export interface CellProps {
   rowHref?: (id: string) => string;
 }
 
+/**
+ * A one-line value that must stay inside its cell: an inline-block (an inline `<a>` ignores
+ * `overflow`, so a long link spilled over the next columns), at most as wide as the cell,
+ * cut with an ellipsis. Only the text is clickable, not the empty space after it.
+ */
+const CLIP = "inline-block max-w-full truncate align-top";
+const LINK = "text-blue-600 underline dark:text-blue-400";
 const EMPTY = <span className="text-neutral-300 dark:text-neutral-600">{t("cell.empty")}</span>;
 
 /** Displays a cell and edits it in place, with an editor suited to the column type. */
@@ -141,7 +148,7 @@ function Display(props: CellProps) {
   if (value === null || value === undefined || value === "" || (Array.isArray(value) && value.length === 0)) return variant === "panel" ? EMPTY : null;
   switch (prop.type) {
     case "title":
-      return <span className="font-medium">{String(value)}</span>;
+      return <span className="font-medium [overflow-wrap:anywhere]">{String(value)}</span>;
     case "checkbox":
       return <span>{value ? "☑" : "☐"}</span>;
     case "percent":
@@ -155,11 +162,13 @@ function Display(props: CellProps) {
     case "phone": {
       const href = phoneHref(String(value));
       return href ? (
-        <a href={href} onClick={(e) => e.stopPropagation()} className="truncate text-blue-600 underline dark:text-blue-400">
+        <a href={href} title={String(value)} onClick={(e) => e.stopPropagation()} className={`${CLIP} ${LINK}`}>
           {String(value)}
         </a>
       ) : (
-        <span className="truncate">{String(value)}</span>
+        <span title={String(value)} className={CLIP}>
+          {String(value)}
+        </span>
       );
     }
     case "date":
@@ -169,16 +178,21 @@ function Display(props: CellProps) {
       return <span className="text-neutral-500">{formatDateString(value as string)}</span>;
     case "url": {
       const href = linkHref(String(value));
-      if (!href) return <span className="truncate">{String(value)}</span>;
+      if (!href)
+        return (
+          <span title={String(value)} className={CLIP}>
+            {String(value)}
+          </span>
+        );
       return (
-        <a href={href} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="truncate text-blue-600 underline dark:text-blue-400">
+        <a href={href} title={String(value)} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className={`${CLIP} ${LINK}`}>
           {String(value)}
         </a>
       );
     }
     case "email":
       return (
-        <a href={`mailto:${value}`} onClick={(e) => e.stopPropagation()} className="truncate text-blue-600 underline dark:text-blue-400">
+        <a href={`mailto:${value}`} title={String(value)} onClick={(e) => e.stopPropagation()} className={`${CLIP} ${LINK}`}>
           {String(value)}
         </a>
       );
@@ -277,7 +291,11 @@ function Display(props: CellProps) {
         </div>
       );
     default:
-      return <span className="block truncate">{String(value)}</span>;
+      return (
+        <span title={String(value)} className="block truncate">
+          {String(value)}
+        </span>
+      );
   }
 }
 
