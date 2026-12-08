@@ -1,4 +1,4 @@
-﻿# Changelog
+# Changelog
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and version numbers follow
 [Semantic Versioning](https://semver.org/).
@@ -20,6 +20,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - "Look for new plugins" in Administration › Plugins reads the plugins folder again, for plugins copied or removed by
   hand, without restarting. The page shows where that folder is.
 - Desktop app: the menu Nootion › Open plugins folder opens the folder of the "On this computer" plugins.
+- Graph: a "Database rows" box, off by default, adds the rows of the databases as orange dots, each tied to its
+  database by a dotted line. Subpages of a row hang from it, mentions of a row link to it, and a relation cell links
+  the two rows it joins. The API gives them with `GET /api/pages/graph?rows=1`.
 
 ### Fixed
 

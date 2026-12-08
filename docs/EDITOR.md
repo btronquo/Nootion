@@ -183,6 +183,21 @@ kept up to date everywhere. Editing it in any page changes it in all of them, li
 - The import from other tools keeps synced blocks synced: the original and its copies become one synced block. A copy
   whose original was left out of the import becomes the original.
 
+## Page graph
+
+The **Graph** page (in the sidebar, or from the command palette) shows the pages of your spaces as dots, with a line
+for each link or mention between them and a dotted line from a page to its subpages. Hover a dot to see its links,
+click it to open the page, scroll to zoom and drag to move. Three boxes above it choose what it shows:
+
+- **Subpages**: the dotted lines between a page and its subpages.
+- **Pages without links**: the pages that nothing links to and that link to nothing.
+- **Database rows** (off by default): the rows of your databases, as orange dots. Each row is tied to its database by
+  a dotted line, which stays when subpages are hidden; the subpages of a row hang from it, mentions of a row link to
+  it, and a relation cell links the two rows it joins.
+
+The graph only shows the pages and rows you can open. The [API](API.md) gives the same graph with
+`GET /api/pages/graph` (`?rows=1` for the rows).
+
 ## Command palette (Ctrl+K)
 
 **Ctrl+K** (⌘K on a Mac), or *Search* in the sidebar, opens one box for both finding pages and doing things.
