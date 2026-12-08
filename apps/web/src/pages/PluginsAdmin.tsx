@@ -1,15 +1,30 @@
 import { useId, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, CircleAlert, CircleCheck, Search, X } from "lucide-react";
+import { ChevronRight, CircleAlert, CircleCheck, FolderOpen, PackagePlus, RefreshCw, Search, Trash2, X } from "lucide-react";
 import { t, type AdminPluginInfo, type PluginSetting } from "@nootion/shared";
-import { api } from "../lib/api";
+import { api, ApiError } from "../lib/api";
+import { pickFiles } from "../editor/upload";
 import { Button, ErrorText, Rich } from "../components/ui";
+
+interface AdminPluginList {
+  plugins: AdminPluginInfo[];
+  broken: { dir: string; error: string }[];
+  /** Whether plugins can be installed and removed from here (PLUGIN_INSTALL). */
+  canInstall: boolean;
+  /** Where plugins added by the administrator live, on the server. */
+  folder: string | null;
+  /** Nootion runs in the desktop app, on this computer. */
+  desktop: boolean;
+}
 
 type Values = Record<string, string | number | boolean | null>;
 
 /** Lowercase, without accents, so that "integration" finds "Intégrations". */
 function fold(text: string) {
-  return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  return text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
 }
 
 function matches(p: AdminPluginInfo, query: string) {
@@ -26,17 +41,53 @@ export function PluginsAdmin({ only, except }: { only?: string[]; except?: strin
   const [query, setQuery] = useState("");
   const list = useQuery({
     queryKey: ["admin", "plugins"],
-    queryFn: () => api<{ plugins: AdminPluginInfo[]; broken: { dir: string; error: string }[] }>("/admin/plugins"),
+    queryFn: () => api<AdminPluginList>("/admin/plugins"),
   });
+  // Pages load the blocks and code of plugins: they need the new list.
+  const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ["admin", "plugins"] }), qc.invalidateQueries({ queryKey: ["plugins"] })]);
   const update = useMutation({
     mutationFn: ({ id, ...body }: { id: string; enabled?: boolean; values?: Values }) => api(`/admin/plugins/${id}`, { method: "PATCH", body }),
-    // Pages load the blocks and code of plugins: they need the new list.
-    onSettled: () => Promise.all([qc.invalidateQueries({ queryKey: ["admin", "plugins"] }), qc.invalidateQueries({ queryKey: ["plugins"] })]),
+    onSettled: refresh,
   });
-  const plugins = useMemo(
-    () => (list.data?.plugins ?? []).filter((p) => (!only || only.includes(p.id)) && !except?.includes(p.id)),
-    [list.data, only, except],
-  );
+  // The setup assistant shows a few plugins only: installing them is for the Administration page.
+  const manage = !only && !except;
+  const canInstall = manage && !!list.data?.canInstall;
+  const [notice, setNotice] = useState<string | null>(null);
+  const install = useMutation({
+    mutationFn: async (file: File) => {
+      const form = new FormData();
+      form.append("file", file);
+      const res = await fetch("/api/admin/plugins/install", { method: "POST", body: form, credentials: "same-origin" });
+      const data = await res.json();
+      if (!res.ok) throw new ApiError(res.status, data.error, data.message);
+      return data as { plugin: AdminPluginInfo; updated: boolean };
+    },
+    onMutate: () => setNotice(null),
+    onSuccess: ({ plugin, updated }) => {
+      setQuery("");
+      setNotice(t(updated ? "plugins.updated" : "plugins.installed", { name: plugin.name, version: plugin.version }));
+    },
+    onSettled: refresh,
+  });
+  const rescan = useMutation({
+    mutationFn: () => api<{ added: string[]; updated: string[]; removed: string[] }>("/admin/plugins/rescan", { method: "POST" }),
+    onMutate: () => setNotice(null),
+    onSuccess: ({ added, updated, removed }) =>
+      setNotice(
+        added.length + updated.length + removed.length
+          ? t("plugins.rescanDone", { added: added.length, updated: updated.length, removed: removed.length })
+          : t("plugins.rescanNone"),
+      ),
+    onSettled: refresh,
+  });
+  const uninstall = useMutation({
+    mutationFn: (p: AdminPluginInfo) => api(`/admin/plugins/${p.id}`, { method: "DELETE" }),
+    onMutate: () => setNotice(null),
+    onSuccess: (_, p) => setNotice(t("plugins.uninstalled", { name: p.name })),
+    onSettled: refresh,
+  });
+  const busy = install.isPending || rescan.isPending || uninstall.isPending;
+  const plugins = useMemo(() => (list.data?.plugins ?? []).filter((p) => (!only || only.includes(p.id)) && !except?.includes(p.id)), [list.data, only, except]);
   const shown = useMemo(() => plugins.filter((p) => matches(p, query)), [plugins, query]);
 
   return (
@@ -45,6 +96,46 @@ export function PluginsAdmin({ only, except }: { only?: string[]; except?: strin
       <p className="mb-3 text-sm text-neutral-500">
         <Rich text={t("plugins.help")} />
       </p>
+      {manage && list.data && (
+        <div className="mb-4 rounded-lg border border-dashed border-neutral-300 p-3 dark:border-neutral-700" data-plugin-install>
+          {canInstall && <p className="mb-2 text-sm text-neutral-500">{t("plugins.installHelp")}</p>}
+          {!list.data.canInstall && <p className="mb-2 text-sm text-neutral-500">{t("plugins.installOff")}</p>}
+          <div className="flex flex-wrap items-center gap-2">
+            {canInstall && (
+              <Button
+                type="button"
+                disabled={busy}
+                onClick={async () => {
+                  const [file] = await pickFiles(".zip,application/zip,application/x-zip-compressed");
+                  if (file) install.mutate(file);
+                }}
+              >
+                <PackagePlus size={16} aria-hidden />
+                {install.isPending ? t("plugins.installing") : t("plugins.install")}
+              </Button>
+            )}
+            <Button type="button" variant="ghost" disabled={busy} onClick={() => rescan.mutate()}>
+              <RefreshCw size={16} className={rescan.isPending ? "animate-spin" : ""} aria-hidden />
+              {t("plugins.rescan")}
+            </Button>
+          </div>
+          {list.data.folder && (
+            <p className="mt-2 flex items-start gap-1.5 text-xs text-neutral-500">
+              <FolderOpen size={14} className="mt-px shrink-0" aria-hidden />
+              <span className="min-w-0">
+                <span className="break-all">{t("plugins.folder", { folder: list.data.folder })}</span>
+                {list.data.desktop && <> {t("plugins.folderDesktop")}</>}
+              </span>
+            </p>
+          )}
+          {notice && (
+            <p role="status" className="mt-2 text-sm text-green-700 dark:text-green-500">
+              {notice}
+            </p>
+          )}
+          <ErrorText error={install.error ?? rescan.error ?? uninstall.error} />
+        </div>
+      )}
       <ErrorText error={update.error} />
       {plugins.length > 1 && (
         <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -79,7 +170,13 @@ export function PluginsAdmin({ only, except }: { only?: string[]; except?: strin
       {shown.length > 0 && (
         <ul className="divide-y divide-neutral-200 overflow-hidden rounded-lg border border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800">
           {shown.map((p) => (
-            <PluginRow key={p.id} plugin={p} pending={update.isPending} onUpdate={(body) => update.mutateAsync({ id: p.id, ...body })} />
+            <PluginRow
+              key={p.id}
+              plugin={p}
+              pending={update.isPending || busy}
+              onUpdate={(body) => update.mutateAsync({ id: p.id, ...body })}
+              onUninstall={canInstall && !p.builtin ? () => confirm(t("plugins.confirmUninstall", { name: p.name })) && uninstall.mutate(p) : undefined}
+            />
           ))}
         </ul>
       )}
@@ -109,10 +206,13 @@ function PluginRow({
   plugin: p,
   pending,
   onUpdate,
+  onUninstall,
 }: {
   plugin: AdminPluginInfo;
   pending: boolean;
   onUpdate: (body: { enabled?: boolean; values?: Values }) => Promise<unknown>;
+  /** Plugins added by the administrator can be removed. */
+  onUninstall?: () => void;
 }) {
   const panelId = useId();
   // A plugin that failed opens by itself, so the error is not missed.
@@ -190,6 +290,12 @@ function PluginRow({
               {saved && !dirty && <span className="text-sm text-green-600">{t("common.saved")}</span>}
             </div>
           </form>
+        )}
+        {onUninstall && (
+          <Button type="button" variant="danger" className="mt-3 -ml-3" disabled={pending} onClick={onUninstall}>
+            <Trash2 size={15} aria-hidden />
+            {t("plugins.uninstall")}
+          </Button>
         )}
       </div>
     </li>

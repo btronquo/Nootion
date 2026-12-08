@@ -90,6 +90,19 @@ pub fn available(app: &AppHandle) -> bool {
     server_dir(app).is_ok()
 }
 
+/// The local server's data folder (its DATA_DIR).
+fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    Ok(app.path().app_data_dir().map_err(|e| e.to_string())?.join("local").join("data"))
+}
+
+/// Where the local server reads the plugins added by hand or from Administration › Plugins (`<DATA_DIR>/plugins`),
+/// created if missing so that it can be opened before the first plugin.
+pub fn plugins_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    let dir = data_dir(app)?.join("plugins");
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    Ok(dir)
+}
+
 /// `\\?\C:\...` (Windows' "verbatim" form) as `C:\...`, and `\\?\UNC\server\share` as `\\server\share`.
 /// Windows hands out such paths (the app's folders, its resources), and Node can't start from one: it fails with
 /// "EISDIR: illegal operation on a directory, lstat 'C:'" before running a line. Other paths are left as they are.
@@ -138,8 +151,8 @@ impl Local {
     }
 
     fn spawn(&self, app: &AppHandle) -> Result<(u16, String), String> {
-        let base = app.path().app_data_dir().map_err(|e| e.to_string())?.join("local");
-        let data = base.join("data");
+        let data = data_dir(app)?;
+        let base = data.parent().map(Path::to_path_buf).ok_or("no data folder")?;
         fs::create_dir_all(&data).map_err(|e| e.to_string())?;
         let settings_path = base.join("settings.json");
         let mut settings = load_settings(&settings_path);

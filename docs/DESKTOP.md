@@ -62,6 +62,10 @@ background (`src/local.rs`):
   asks it for a one-time ticket with that token, then opens `/api/desktop/session?ticket=…`, which signs in to the
   computer's account (created at the first launch). See `apps/server/src/routes/desktop.ts`. The token never reaches
   the web view; a server started without it has none of these routes.
+- Plugins are read from `local/data/plugins`, as from `/data/plugins` on a server: install them from
+  Administration › Plugins (a .zip), or copy their folder there and click "Look for new plugins". The menu
+  **Nootion › Open plugins folder** (`src/menu.rs`) creates the folder if needed and opens it in the system's file
+  manager; it is greyed out in builds without the local server. See [PLUGINS.md](PLUGINS.md#installing-a-plugin).
 - Quitting asks the server to close its database (`/api/desktop/quit`); if the app crashes, the server notices that
   its parent is gone and stops within 5 seconds.
 

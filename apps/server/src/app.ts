@@ -437,6 +437,7 @@ export async function buildApp(opts: {
     maxUploadMb: opts.config.maxUploadMb,
     appUrl: opts.config.appUrl,
     onAttachment: () => extractor.wake(),
+    allowInstall: opts.config.pluginInstall !== false,
     inject: async (userId, method, apiPath, body) => {
       const res = await app.inject({
         method,
