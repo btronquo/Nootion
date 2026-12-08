@@ -361,6 +361,9 @@ export interface LibraryPage extends PageSummary {
 /** The pages and how they are linked, for the graph. */
 export interface PageGraph {
   nodes: { id: string; title: string; icon: string | null; kind: PageKind; workspaceId: string }[];
-  /** "child": a subpage of `source`; "link": `source` links to or mentions `target`. */
+  /**
+   * "child": a subpage of `source`, or a row of the database `source`; "link": `source` links to or mentions `target`,
+   * or a relation cell of the row `source` holds the row `target`.
+   */
   links: { source: string; target: string; kind: "child" | "link" }[];
 }

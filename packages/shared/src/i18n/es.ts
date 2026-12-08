@@ -1232,6 +1232,7 @@ export const es: Catalogue = {
   "graph.help":
     "Cada punto es una página; las líneas son enlaces y menciones entre páginas (punteadas: subpáginas). Pasa el ratón por un punto para ver sus enlaces, haz clic para abrir la página, desplaza para hacer zoom y arrastra para moverte.",
   "graph.orphans": "Páginas sin enlaces",
+  "graph.rows": "Filas de bases de datos",
   "graph.title": "Grafo",
   "group.checked": "Marcadas",
   "group.none": "Sin {name}",

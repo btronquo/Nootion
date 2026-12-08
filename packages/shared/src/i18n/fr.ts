@@ -1227,6 +1227,7 @@ export const fr: Messages = {
   "graph.help":
     "Chaque point est une page ; les traits sont les liens et mentions entre pages (en pointillés : les sous-pages). Survolez un point pour voir ses liens, cliquez pour ouvrir la page, faites défiler pour zoomer et glissez pour vous déplacer.",
   "graph.orphans": "Pages sans liens",
+  "graph.rows": "Lignes de base de données",
   "graph.title": "Graphe",
   "group.checked": "Coché",
   "group.none": "Sans {name}",
