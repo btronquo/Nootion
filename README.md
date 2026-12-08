@@ -264,6 +264,8 @@ on a phone, offline use and imports.
     them ([docs/NEXTCLOUD.md](docs/NEXTCLOUD.md));
   - "Google Calendar": syncs a database with a Google calendar, both ways, with the administrator's OAuth client or
     each person's own ([docs/GOOGLE_CALENDAR.md](docs/GOOGLE_CALENDAR.md));
+  - "CalDAV calendar": the same, both ways, with a calendar of any CalDAV server (Radicale, Nextcloud, Baïkal,
+    iCloud, Fastmail…), on your network or not ([docs/CALDAV.md](docs/CALDAV.md));
   - "Ratings": a column of one to five stars;
   - "Test management (QA)": test cases, runs and results as in TestRail, over several products at once
     ([docs/QA.md](docs/QA.md));
@@ -325,7 +327,7 @@ The guides below are also published, with a search, on [btronquo.github.io/Nooti
 | [Desktop app](docs/DESKTOP.md) | Windows, macOS and Linux, offline spaces |
 | [Single sign-on](docs/SSO.md) | OpenID Connect and SCIM |
 | [API](docs/API.md) and [MCP](docs/MCP.md) | REST API with tokens, and AI agents |
-| [Plugins](docs/PLUGINS.md) | Writing your own; [Nextcloud](docs/NEXTCLOUD.md), [Google Calendar](docs/GOOGLE_CALENDAR.md), [QA](docs/QA.md), [Map](docs/MAP.md) |
+| [Plugins](docs/PLUGINS.md) | Writing your own; [Nextcloud](docs/NEXTCLOUD.md), [Google Calendar](docs/GOOGLE_CALENDAR.md), [CalDAV](docs/CALDAV.md), [QA](docs/QA.md), [Map](docs/MAP.md) |
 | [Translating](docs/TRANSLATING.md) | Adding or finishing a language |
 | [Architecture](docs/ARCHITECTURE.md) | Finding your way in the code |
 

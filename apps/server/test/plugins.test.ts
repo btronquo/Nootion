@@ -71,6 +71,7 @@ describe("plugins", () => {
     const admin = (await boris.get("/api/admin/plugins")).json();
     expect(admin.plugins.map((p: { id: string; enabled: boolean; builtin: boolean }) => [p.id, p.enabled, p.builtin])).toEqual([
       ["assistant", false, true],
+      ["caldav", false, true],
       ["embed", true, true],
       ["google_calendar", false, true],
       ["map", false, true],
