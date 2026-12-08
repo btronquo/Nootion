@@ -30,6 +30,8 @@ export interface Config {
   trustProxy?: boolean | string;
   /** Sends a Content-Security-Policy with the interface. Off with CONTENT_SECURITY_POLICY=off. */
   contentSecurityPolicy?: boolean;
+  /** Lets administrators install and remove plugins (.zip) from the interface. Off with PLUGIN_INSTALL=off. */
+  pluginInstall?: boolean;
   /**
    * Set by the desktop app when it runs Nootion on the computer (NOOTION_DESKTOP_TOKEN, at least 32 characters): the
    * app signs its user in without a password (`routes/desktop.ts`). Never set on a server.
@@ -84,6 +86,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     updateCheckUrl: env.UPDATE_CHECK_URL ?? "https://api.github.com/repos/btronquo/Nootion/releases/latest",
     trustProxy: trustProxy(env.TRUST_PROXY),
     contentSecurityPolicy: !/^(off|false|no|0)$/i.test(env.CONTENT_SECURITY_POLICY?.trim() ?? ""),
+    pluginInstall: !/^(off|false|no|0)$/i.test(env.PLUGIN_INSTALL?.trim() ?? ""),
     notionApiUrl: (env.NOTION_API_URL ?? "https://api.notion.com").replace(/\/+$/, ""),
     desktop: desktopConfig(env),
     files: s3SettingsFromEnv(env),

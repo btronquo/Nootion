@@ -1,4 +1,4 @@
-# Changelog
+﻿# Changelog
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and version numbers follow
 [Semantic Versioning](https://semver.org/).
@@ -13,6 +13,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   everyone, which may be on the local network (Radicale next to Nootion…). Changing an event from Nootion keeps its
   place, alarms and guests. See docs/CALDAV.md.
 - Plugins: `net.request` accepts any HTTP method, WebDAV ones (`PROPFIND`, `REPORT`…) included.
+- Installing a plugin from Administration › Plugins: "Install a plugin (.zip)" unpacks the archive aside, checks it
+  (paths leaving its folder, links, size, manifest) and adds the plugin without restarting, off until turned on.
+  An archive of a plugin already installed updates it and keeps its settings. Plugins added this way can be
+  uninstalled from their row. `PLUGIN_INSTALL=off` turns this off.
+- "Look for new plugins" in Administration › Plugins reads the plugins folder again, for plugins copied or removed by
+  hand, without restarting. The page shows where that folder is.
+- Desktop app: the menu Nootion › Open plugins folder opens the folder of the "On this computer" plugins.
 
 ## [4.4.0] - 2026-12-06
 

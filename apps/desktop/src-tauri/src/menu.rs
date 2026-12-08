@@ -4,13 +4,15 @@ use std::sync::Mutex;
 
 use tauri::menu::{Menu, MenuEvent, MenuItem, MenuItemKind, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Manager, Wry};
+use tauri_plugin_opener::OpenerExt;
 
 use crate::i18n::tr;
-use crate::{show_launcher, MAIN};
+use crate::{local, show_launcher, MAIN};
 
 static ZOOM: Mutex<f64> = Mutex::new(1.0);
 
 const SWITCH: &str = "switch-server";
+const PLUGINS_FOLDER: &str = "plugins-folder";
 const RELOAD: &str = "reload";
 const ZOOM_IN: &str = "zoom-in";
 const ZOOM_OUT: &str = "zoom-out";
@@ -28,6 +30,20 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         tr(["Switch server…", "Changer de serveur…", "Server wechseln…", "Cambiar de servidor…", "Cambia server…"]),
         false,
         Some("CmdOrCtrl+Shift+O"),
+    )?;
+    // The plugins of "On this computer": they are files of this computer, unlike a server's.
+    let plugins_folder = MenuItem::with_id(
+        app,
+        PLUGINS_FOLDER,
+        tr([
+            "Open plugins folder",
+            "Ouvrir le dossier des plugins",
+            "Plugin-Ordner öffnen",
+            "Abrir la carpeta de plugins",
+            "Apri la cartella dei plugin",
+        ]),
+        local::available(app),
+        None::<&str>,
     )?;
     let reload =
         MenuItem::with_id(app, RELOAD, tr(["Reload", "Recharger", "Neu laden", "Recargar", "Ricarica"]), false, Some("CmdOrCtrl+R"))?;
@@ -55,6 +71,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
             )?,
             &PredefinedMenuItem::separator(app)?,
             &switch,
+            &plugins_folder,
             &PredefinedMenuItem::separator(app)?,
             #[cfg(target_os = "macos")]
             &PredefinedMenuItem::hide(
@@ -163,6 +180,11 @@ fn zoom(app: &AppHandle, f: impl FnOnce(f64) -> f64) {
 pub fn handle(app: &AppHandle, event: MenuEvent) {
     match event.id().as_ref() {
         SWITCH => show_launcher(app),
+        PLUGINS_FOLDER => {
+            if let Ok(dir) = local::plugins_dir(app) {
+                let _ = app.opener().open_path(dir.to_string_lossy(), None::<&str>);
+            }
+        }
         QUIT => app.exit(0),
         RELOAD => {
             if let Some(w) = app.get_webview_window(MAIN) {

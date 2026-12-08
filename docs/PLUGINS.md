@@ -10,9 +10,36 @@ The **Embeds** plugin that ships with Nootion is a complete example: [`apps/serv
 
 ## Installing a plugin
 
-1. Copy the plugin's folder to `/data/plugins/<id>/` (Nootion's data volume).
-2. Restart the container.
-3. Turn it on in **Administration › Plugins**. Turning it on or off, or changing a setting, needs no restart.
+**From the interface** (the simplest, on a server as in the desktop app):
+
+1. Zip the plugin's folder: `manifest.json` at the root of the archive, or in its only folder (as when you zip
+   `my_plugin/` itself).
+2. In **Administration › Plugins**, click **Install a plugin (.zip)** and pick the archive.
+3. Turn it on in the list. Nothing needs a restart: installing, turning on or off, or changing a setting.
+
+Installing an archive whose `id` is already installed **updates** that plugin: its folder is replaced (files the new
+version no longer has go), it keeps its settings, and it restarts if it was on. Pages already open load the new
+browser code once reloaded. A plugin added this way can be removed with **Uninstall** (in its row): its folder is
+deleted, its settings are kept in case it comes back. Plugins that ship with Nootion can only be turned off.
+
+What is checked before anything is written to the plugins folder: the archive is unpacked aside, and refused if it
+holds a path leaving its folder, a link or a special file, more than 2,000 files or more than 100 MB once unpacked
+(the archive itself is limited by `MAX_UPLOAD_MB`); then the manifest must be valid, and its `server` and `client`
+files present. Only administrators can install, update or uninstall, and each of these goes in the activity log.
+Installing from the interface can be turned off with `PLUGIN_INSTALL=off` (installing then means copying folders).
+
+**By hand:**
+
+1. Copy the plugin's folder to `/data/plugins/<id>/` (Nootion's data volume; the folder's path is written in
+   **Administration › Plugins**).
+2. Click **Look for new plugins** in **Administration › Plugins** (or restart Nootion). It also notices plugins
+   whose folder was removed, and restarts those whose `version` changed.
+3. Turn it on in the list.
+
+**In the desktop app, "On this computer"**, plugins live in the local server's data folder:
+`%APPDATA%\app.nootion.desktop\local\data\plugins` on Windows, `~/Library/Application Support/app.nootion.desktop/local/data/plugins`
+on macOS, `~/.local/share/app.nootion.desktop/local/data/plugins` on Linux. The menu **Nootion › Open plugins folder**
+opens it. Connected to a server, the desktop app shows that server's plugins: install them on the server.
 
 ## Structure
 
