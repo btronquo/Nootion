@@ -26,6 +26,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- Databases inside a page: dragging a board card to another column shows only that card under the pointer, no longer
+  the whole database, and no longer selects the database block. The same goes for calendar entries and table rows.
 - Database tables: a long link in a URL, e-mail or phone column no longer spills over the next columns; it is cut
   with an ellipsis inside its cell, stays clickable, and shows in full on hover (#90).
 
