@@ -1,6 +1,7 @@
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { useOpenRow } from "../components/RowPeek";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarPlus, Rss, Settings2, Trash2 } from "lucide-react";
 import {
@@ -59,7 +60,7 @@ export function CalendarBlockView({ node, updateAttributes, editor, extension }:
   const mode: CalendarMode = editable ? (node.attrs.mode === "week" ? "week" : "month") : localMode;
   const setSources = (next: CalendarSource[]) => updateAttributes({ sources: next });
 
-  const navigate = useNavigate();
+  const openRow = useOpenRow();
   const qc = useQueryClient();
   const { loaded, hidden } = useSourceDatabases(sources, token);
 
@@ -95,7 +96,7 @@ export function CalendarBlockView({ node, updateAttributes, editor, extension }:
       body: { values: { [prop.id]: { start: day, end: null } } },
     });
     await qc.invalidateQueries({ queryKey: dbKey(data.id) });
-    navigate(`/page/${row.id}`);
+    openRow(`/page/${row.id}`);
   };
 
   const onMove = async (entry: CalendarEntry, from: string, to: string) => {

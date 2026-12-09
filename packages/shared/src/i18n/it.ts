@@ -826,6 +826,7 @@ export const it: Catalogue = {
   "database.defaultTitle": "Nome",
   "database.notFound": "Database non trovato o non condiviso.",
   "database.openFull": "Apri come pagina intera",
+  "database.closePeek": "Chiudi il pannello laterale",
   "linkedView.name": "Vista collegata",
   "linkedView.choose": "Quale database deve mostrare questa vista?",
   "linkedView.search": "Cerca database…",

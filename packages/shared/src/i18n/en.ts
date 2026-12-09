@@ -821,6 +821,7 @@ export const en = {
   "database.defaultTitle": "Name",
   "database.notFound": "Database not found or not shared.",
   "database.openFull": "Open as full page",
+  "database.closePeek": "Close the side panel",
   "linkedView.name": "Linked view",
   "linkedView.choose": "Which database should this view show?",
   "linkedView.search": "Search databases…",

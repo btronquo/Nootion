@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Copy, CornerDownRight, ExternalLink, Link2, Maximize2, SmilePlus, Star, Trash2 } from "lucide-react";
 import { intlLocale, subItemProps, t, type DatabaseData, type DatabaseRow } from "@nootion/shared";
@@ -11,6 +10,7 @@ import { Popover } from "./Popover";
 import { toElement, type MenuAnchor } from "../components/PageMenu";
 import { IconPanel, remember } from "../components/IconPicker";
 import type { useDatabaseActions } from "./hooks";
+import { useOpenRow } from "../components/RowPeek";
 
 type Actions = ReturnType<typeof useDatabaseActions>;
 
@@ -52,7 +52,7 @@ export function RowMenu({
   /** After the rows were trashed or duplicated (to clear the selection). */
   onDone?: () => void;
 }) {
-  const navigate = useNavigate();
+  const openRow = useOpenRow();
   const qc = useQueryClient();
   const favorites = useFavorites();
   const [query, setQuery] = useState("");
@@ -95,7 +95,7 @@ export function RowMenu({
     });
     if (editable) entries.push({ key: "icon", icon: <SmilePlus size={15} />, label: t("rowMenu.editIcon"), run: () => setPicking(true) });
     entries.push(
-      { key: "open", section: "", icon: <Maximize2 size={15} />, label: t("common.open"), run: close(() => navigate(rowHref(row))) },
+      { key: "open", section: "", icon: <Maximize2 size={15} />, label: t("common.open"), run: close(() => openRow(rowHref(row))) },
       { key: "tab", icon: <ExternalLink size={15} />, label: t("page.openNewTab"), run: close(() => void window.open(rowHref(row), "_blank", "noopener")) },
       { key: "link", section: "", icon: <Link2 size={15} />, label: t("page.copyLink"), run: close(() => copyText(`${location.origin}${rowHref(row)}`)) },
     );

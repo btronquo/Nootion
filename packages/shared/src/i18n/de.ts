@@ -829,6 +829,7 @@ export const de: Catalogue = {
   "database.defaultTitle": "Name",
   "database.notFound": "Datenbank nicht gefunden oder nicht geteilt.",
   "database.openFull": "Als ganze Seite öffnen",
+  "database.closePeek": "Seitenleiste schließen",
   "linkedView.name": "Verknüpfte Ansicht",
   "linkedView.choose": "Welche Datenbank soll diese Ansicht zeigen?",
   "linkedView.search": "Datenbanken suchen…",

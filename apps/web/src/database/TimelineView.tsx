@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { calendarDateProp, dependencyProps, daysBetween, intlLocale, localDay, rowDays, shiftDate, t, type DatabaseRow, type DateValue } from "@nootion/shared";
 import { RowTitle, type MoreViewProps } from "./MoreViews";
 import { ShowMoreRows, useShownRows } from "./progressive";
+import { useOpenRow } from "../components/RowPeek";
 
 type Scale = "day" | "week" | "month";
 
@@ -26,7 +26,7 @@ type Drag = { rowId: string; kind: "move" | "start" | "end"; x: number; delta: n
  */
 export function TimelineView(props: MoreViewProps) {
   const { data, actions, view, rows: allRows, editable, rowHref } = props;
-  const navigate = useNavigate();
+  const openRow = useOpenRow();
   // A line per row: thousands of rows are shown a batch at a time.
   const { limit, more } = useShownRows(`${data.id}|${view.id}`);
   const rows = allRows.length > limit ? allRows.slice(0, limit) : allRows;
@@ -113,7 +113,7 @@ export function TimelineView(props: MoreViewProps) {
     setDrag(null);
     if (!d) return;
     if (d.moved) save(row, d);
-    else if (d.kind === "move") navigate(rowHref(row));
+    else if (d.kind === "move") openRow(rowHref(row));
   };
 
   /** Bar position while dragging. */
@@ -219,7 +219,7 @@ export function TimelineView(props: MoreViewProps) {
                 style={{ height: ROW_HEIGHT }}
                 data-row={row.id}
               >
-                <button onClick={() => navigate(rowHref(row))} className={`${titleCol} text-left hover:underline`} title={row.title || t("common.untitled")}>
+                <button onClick={() => openRow(rowHref(row))} className={`${titleCol} text-left hover:underline`} title={row.title || t("common.untitled")}>
                   <RowTitle row={row} />
                 </button>
                 <div
@@ -253,7 +253,7 @@ export function TimelineView(props: MoreViewProps) {
                       onPointerDown={(e) => startDrag(e, row, "move")}
                       onPointerMove={onPointerMove}
                       onPointerUp={() => onPointerUp(row)}
-                      onClick={(e) => !editableDates && (e.stopPropagation(), navigate(rowHref(row)))}
+                      onClick={(e) => !editableDates && (e.stopPropagation(), openRow(rowHref(row)))}
                       className={`group absolute top-1 flex items-center overflow-hidden rounded-md border border-blue-300 bg-blue-100 px-1.5 text-xs text-blue-900 shadow-sm select-none dark:border-blue-700 dark:bg-blue-900/60 dark:text-blue-100 ${editableDates ? "cursor-grab touch-none active:cursor-grabbing" : "cursor-pointer"} ${drag?.rowId === row.id ? "ring-2 ring-blue-400" : ""}`}
                       style={{ left: x(start), width: barWidth, height: ROW_HEIGHT - 8 }}
                     >

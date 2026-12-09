@@ -2,6 +2,7 @@ import { Fragment, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronDown, ChevronRight, GripVertical, Maximize2, Plus, Trash2 } from "lucide-react";
 import { SkeletonLines } from "../components/Skeleton";
+import { plainClick, useOpenRow } from "../components/RowPeek";
 import {
   applyView,
   nestRows,
@@ -150,6 +151,7 @@ export function TableView({
 }: ViewProps & { view: DatabaseViewInfo | undefined; ctx: ViewContext; rows: DatabaseRow[] }) {
   const editable = !!actions && (data.role === "editor" || data.role === "full");
   const structure = editable && !data.locked;
+  const openRow = useOpenRow();
   const groupProp = data.properties.find((p) => p.id === view?.config.groupBy && canGroupBy(p.type));
   // Empty groups are left out of tables (boards show them, to drop cards in).
   const groups = useMemo(() => (groupProp ? groupRows(groupProp, rows, ctx).filter((g) => g.rows.length) : null), [groupProp, rows, ctx]);
@@ -430,6 +432,13 @@ export function TableView({
                   {c.prop.type === "title" && (
                     <Link
                       to={rowHref(row)}
+                      // Beside the page; Ctrl, Cmd or the middle button still open it as a page, in a new tab.
+                      onClick={(e) => {
+                        if (!plainClick(e)) return;
+                        e.preventDefault();
+                        openRow(rowHref(row));
+                      }}
+                      data-row-open
                       title={t("common.open")}
                       aria-label={t("table.openRow", { title: row.title || t("common.untitled") })}
                       className="absolute right-1 top-1.5 z-[5] flex items-center gap-1 rounded border border-neutral-200 bg-white px-1.5 py-0.5 text-xs text-neutral-500 opacity-0 hover:bg-neutral-100 group-hover:opacity-100 dark:border-neutral-700 dark:bg-neutral-900"

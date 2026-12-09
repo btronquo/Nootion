@@ -1,5 +1,4 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import {
   calendarDateProp,
@@ -16,6 +15,7 @@ import {
 } from "@nootion/shared";
 import { RowTitle, useAddRow, type MoreViewProps } from "./MoreViews";
 import { OPTION_CLASSES } from "./format";
+import { useOpenRow } from "../components/RowPeek";
 
 /** First day of the week in the user's language (1 = Monday, as getDay() counts, 0 = Sunday). */
 function weekStart(): number {
@@ -106,7 +106,7 @@ export function CalendarGrid({
   /** Extra buttons, at the start of the toolbar. */
   tools?: ReactNode;
 }) {
-  const navigate = useNavigate();
+  const openRow = useOpenRow();
   const today = localDay(new Date());
   const [anchor, setAnchor] = useState(today);
   const [over, setOver] = useState<string | null>(null);
@@ -218,7 +218,7 @@ export function CalendarGrid({
                       e.dataTransfer.setData(DRAG, `${entry.key}|${day}`);
                       e.dataTransfer.effectAllowed = "move";
                     }}
-                    onClick={() => navigate(entry.href)}
+                    onClick={() => openRow(entry.href)}
                     title={[entry.row.title || t("common.untitled"), entry.hint].filter(Boolean).join(" · ")}
                     data-row={entry.row.id}
                     className={`cursor-pointer truncate rounded px-1 py-0.5 text-[11px] leading-tight shadow-sm hover:brightness-95 sm:text-xs ${isFirst ? "" : "-ml-1 rounded-l-none border-l-0 sm:-ml-1.5"} ${isLast ? "" : "-mr-1 rounded-r-none border-r-0 sm:-mr-1.5"} ${
