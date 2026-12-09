@@ -7,6 +7,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- Colour themes: everyone can make their own in My account › Themes, from a background, a text colour and an accent,
+  on a light or dark base; borders, hovers, grey text and the shades of the accent all come from them. Six ready-made
+  themes to start from (Sepia, Mint, Lavender, Midnight, Forest, Plum), and the whole page shows the theme while it is
+  being changed. Themes are saved on the account; the one in use is chosen on each device and applies at once on the
+  next visit. A theme is exported as a small `.nootion-theme.json` file and imported from one, to share it with
+  other people. Printing stays on white paper.
 - Databases: a row opens in a side panel, beside the page, instead of leaving it: from "Open" in a table, a card of a
   board, gallery or list, the calendar, the timeline or the row menu, in a database's page as in a view inside a
   page. The panel shows the row's icon, title, properties and content, all editable, slides in from the right and

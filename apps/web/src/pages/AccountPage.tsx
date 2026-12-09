@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   Sparkles,
   Sun,
+  SwatchBook,
   Trash2,
   UserRound,
 } from "lucide-react";
@@ -34,7 +35,7 @@ import {
 } from "@nootion/shared";
 import { api, ApiError } from "../lib/api";
 import { useSession } from "../lib/session";
-import { getTheme, setTheme, type ThemeChoice } from "../lib/theme";
+import { getTheme, setTheme, useColorTheme, type ThemeChoice } from "../lib/theme";
 import { setTabsEnabled, useTabs } from "../lib/tabs";
 import { pickFiles } from "../editor/upload";
 import { Avatar } from "../components/Avatar";
@@ -46,6 +47,7 @@ import { startTour } from "../lib/onboarding";
 import { FileImportSection } from "../components/FileImport";
 import { AgentActivityList, ApiTokens, McpConnect } from "../components/ApiTokens";
 import { ConnectedServices, useConnectedServices } from "../components/ConnectedServices";
+import { ColorThemes } from "../components/ColorThemes";
 import { clearOfflineData } from "../lib/offline";
 import { useRefreshPages, useWorkspaces } from "../lib/queries";
 import { workspaceName } from "../lib/labels";
@@ -60,6 +62,7 @@ const SECTIONS: (NavSection & { memberOnly?: boolean })[] = [
   { id: "passkeys", icon: Fingerprint, label: () => t("account.nav.passkeys") },
   { id: "language", icon: Languages, label: () => t("account.nav.language") },
   { id: "appearance", icon: Palette, label: () => t("account.nav.appearance") },
+  { id: "themes", icon: SwatchBook, label: () => t("account.nav.themes") },
   { id: "email", icon: Mail, label: () => t("account.nav.emails") },
   // A guest has no space to import into, and no tokens nor connected apps.
   { id: "import", icon: Import, label: () => t("account.nav.import"), memberOnly: true },
@@ -106,6 +109,9 @@ export function AccountPage() {
           </Section>
           <LanguageSection user={user} />
           <ThemeSection />
+          <Section title={t("themes.title")} id="themes">
+            <ColorThemes />
+          </Section>
           <EmailPrefsSection />
           {/* A guest has no space to import into, and no tokens nor connected apps. */}
           {user.role !== "guest" && (
@@ -568,6 +574,8 @@ function LanguageSection({ user }: { user: PublicUser }) {
 
 function ThemeSection() {
   const [theme, setChoice] = useState(getTheme());
+  // A colour theme in use sets light or dark itself: none of the three is chosen then.
+  const colorTheme = useColorTheme();
   const tabs = useTabs();
   return (
     <Section title={t("account.appearance")} id="appearance">
@@ -576,19 +584,19 @@ function ThemeSection() {
           <button
             key={th.value}
             role="radio"
-            aria-checked={theme === th.value}
+            aria-checked={!colorTheme && theme === th.value}
             onClick={() => {
               setTheme(th.value);
               setChoice(th.value);
             }}
-            className={`flex flex-col items-center gap-1.5 rounded-lg border px-3 py-3 text-sm ${theme === th.value ? "border-blue-500 ring-2 ring-blue-500/30" : "border-neutral-200 hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-800/60"}`}
+            className={`flex flex-col items-center gap-1.5 rounded-lg border px-3 py-3 text-sm ${!colorTheme && theme === th.value ? "border-blue-500 ring-2 ring-blue-500/30" : "border-neutral-200 hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-800/60"}`}
           >
             {th.icon}
             {th.label()}
           </button>
         ))}
       </div>
-      <p className="mt-2 text-xs text-neutral-500">{t("account.themeHelp")}</p>
+      <p className="mt-2 text-xs text-neutral-500">{colorTheme ? <Rich text={t("themes.inUse", { name: colorTheme.name })} /> : t("account.themeHelp")}</p>
       {/* The tab bar is only on wide screens. */}
       <label className="mt-5 hidden items-start gap-2 text-sm md:flex">
         <input

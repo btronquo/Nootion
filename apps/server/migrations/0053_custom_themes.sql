@@ -1,0 +1,1 @@
+ALTER TABLE `users` ADD `themes` text DEFAULT '[]' NOT NULL;
