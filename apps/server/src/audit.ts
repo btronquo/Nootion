@@ -81,7 +81,7 @@ export function personTarget(db: Db, userId: string): { type: "user"; id: string
 }
 
 /** A part of the settings, as the log names it ("server" for Administration › Security). */
-export const settingsTarget = (section: "server" | "mail" | "sso" | "backups" | "plugins" | "covers", id?: string) => ({
+export const settingsTarget = (section: "server" | "mail" | "sso" | "backups" | "plugins" | "covers" | "fonts", id?: string) => ({
   type: "settings" as const,
   id: id ?? section,
   label: id ? `${section}:${id}` : section,

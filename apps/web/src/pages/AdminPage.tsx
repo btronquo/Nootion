@@ -9,17 +9,14 @@ import {
   Puzzle,
   ScrollText,
   ShieldCheck,
+  Type,
   UserPlus,
   UserRound,
   Users,
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
-import {
-  t,
-  type PublicUser,
-  type MemberRole,
-} from "@nootion/shared";
+import { t, type PublicUser, type MemberRole } from "@nootion/shared";
 import { api } from "../lib/api";
 import { useSession } from "../lib/session";
 import { Button, ErrorText, Rich } from "../components/ui";
@@ -30,6 +27,7 @@ import { SsoAdmin } from "./SsoAdmin";
 import { SecurityAdmin } from "./SecurityAdmin";
 import { BrandingAdmin } from "./BrandingAdmin";
 import { CoverSearchAdmin } from "./CoverSearchAdmin";
+import { FontsAdmin } from "./FontsAdmin";
 import { GuestsAdmin } from "./GuestsAdmin";
 import { GroupsAdmin } from "./GroupsAdmin";
 import { AuditLogAdmin } from "./AuditLogAdmin";
@@ -48,6 +46,7 @@ const SECTIONS: { id: string; icon: LucideIcon; label: () => string }[] = [
   { id: "sso", icon: KeyRound, label: () => t("admin.nav.sso") },
   { id: "branding", icon: Palette, label: () => t("admin.nav.branding") },
   { id: "covers", icon: ImageIcon, label: () => t("admin.nav.covers") },
+  { id: "fonts", icon: Type, label: () => t("admin.nav.fonts") },
   { id: "security", icon: ShieldCheck, label: () => t("admin.nav.security") },
   { id: "activity", icon: ScrollText, label: () => t("admin.nav.activity") },
   { id: "plugins", icon: Puzzle, label: () => t("admin.nav.plugins") },
@@ -73,22 +72,14 @@ function useCurrentSection(content: React.RefObject<HTMLDivElement | null>) {
     const scroller = content.current?.closest("main") ?? null;
     const target: HTMLElement | Window = scroller ?? window;
     const update = () => {
-      const cards = [
-        ...(content.current?.querySelectorAll<HTMLElement>(
-          "[data-admin-section]",
-        ) ?? []),
-      ];
+      const cards = [...(content.current?.querySelectorAll<HTMLElement>("[data-admin-section]") ?? [])];
       if (!cards.length) return;
       const top = scroller ? scroller.getBoundingClientRect().top : 0;
       const atBottom = scroller
-        ? scroller.scrollTop + scroller.clientHeight >=
-          scroller.scrollHeight - 4
-        : window.innerHeight + window.scrollY >=
-          document.documentElement.scrollHeight - 4;
+        ? scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4
+        : window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
       let id = cards[0].dataset.adminSection!;
-      for (const c of cards)
-        if (c.getBoundingClientRect().top - top <= 140)
-          id = c.dataset.adminSection!;
+      for (const c of cards) if (c.getBoundingClientRect().top - top <= 140) id = c.dataset.adminSection!;
       setCurrent(atBottom ? cards[cards.length - 1].dataset.adminSection! : id);
     };
     update();
@@ -102,13 +93,7 @@ function useCurrentSection(content: React.RefObject<HTMLDivElement | null>) {
   return [current, setCurrent] as const;
 }
 
-function SectionNav({
-  current,
-  onPick,
-}: {
-  current: string;
-  onPick: (id: string) => void;
-}) {
+function SectionNav({ current, onPick }: { current: string; onPick: (id: string) => void }) {
   const tabs = useRef<HTMLElement>(null);
   // Keeps the current tab visible in the row of tabs (without scrolling the page).
   useEffect(() => {
@@ -116,26 +101,17 @@ function SectionNav({
     const tab = bar?.querySelector<HTMLElement>(`[href="#${current}"]`);
     if (!bar || !tab || !bar.offsetParent) return;
     const left = tab.offsetLeft - bar.offsetLeft;
-    if (
-      left < bar.scrollLeft ||
-      left + tab.offsetWidth > bar.scrollLeft + bar.clientWidth
-    )
-      bar.scrollTo({ left: left - 20, behavior: "smooth" });
+    if (left < bar.scrollLeft || left + tab.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollTo({ left: left - 20, behavior: "smooth" });
   }, [current]);
   const go = (id: string) => {
     onPick(id);
-    document
-      .getElementById(`admin-${id}`)
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById(`admin-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
     history.replaceState(null, "", `#${id}`);
   };
   return (
     <>
       {/* Wide screens: a menu that stays on the left. */}
-      <nav
-        aria-label={t("admin.nav.label")}
-        className="sticky top-16 hidden self-start lg:block"
-      >
+      <nav aria-label={t("admin.nav.label")} className="sticky top-16 hidden self-start lg:block">
         <ul className="space-y-0.5">
           {SECTIONS.map(({ id, icon: Icon, label }) => (
             <li key={id}>
@@ -209,20 +185,12 @@ export function AdminPage() {
   // A link to a section (/admin#sso) opens on it.
   useEffect(() => {
     const id = location.hash.slice(1);
-    if (SECTIONS.some((x) => x.id === id))
-      document
-        .getElementById(`admin-${id}`)
-        ?.scrollIntoView({ block: "start" });
+    if (SECTIONS.some((x) => x.id === id)) document.getElementById(`admin-${id}`)?.scrollIntoView({ block: "start" });
   }, []);
 
   const updateUser = useMutation({
-    mutationFn: ({
-      id,
-      patch,
-    }: {
-      id: string;
-      patch: { role?: MemberRole; disabled?: boolean };
-    }) => api(`/admin/users/${id}`, { method: "PATCH", body: patch }),
+    mutationFn: ({ id, patch }: { id: string; patch: { role?: MemberRole; disabled?: boolean } }) =>
+      api(`/admin/users/${id}`, { method: "PATCH", body: patch }),
     onSettled: () => qc.invalidateQueries({ queryKey: ["admin", "users"] }),
   });
   const resetTwoFactor = useMutation({
@@ -245,97 +213,82 @@ export function AdminPage() {
                 <table className="w-full text-sm">
                   <thead className="bg-neutral-50 text-left text-neutral-500 dark:bg-neutral-950">
                     <tr>
-                      <th className="px-3 py-2 font-medium">
-                        {t("auth.name")}
-                      </th>
-                      <th className="px-3 py-2 font-medium">
-                        {t("auth.email")}
-                      </th>
-                      <th className="px-3 py-2 font-medium">
-                        {t("admin.role")}
-                      </th>
-                      <th className="px-3 py-2 font-medium">
-                        {t("admin.status")}
-                      </th>
+                      <th className="px-3 py-2 font-medium">{t("auth.name")}</th>
+                      <th className="px-3 py-2 font-medium">{t("auth.email")}</th>
+                      <th className="px-3 py-2 font-medium">{t("admin.role")}</th>
+                      <th className="px-3 py-2 font-medium">{t("admin.status")}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {/* Guests have their own list, below. */}
-                    {users.data?.users.filter((u) => u.role !== "guest").map((u) => (
-                      <tr
-                        key={u.id}
-                        className="border-t border-neutral-200 dark:border-neutral-800"
-                      >
-                        <td className="px-3 py-2">
-                          {u.name}
-                          {u.twoFactor && (
-                            <span
-                              className="ml-2 rounded bg-green-100 px-1.5 py-0.5 text-xs text-green-800 dark:bg-green-900/40 dark:text-green-300"
-                              title={t("twoFactor.title")}
-                            >
-                              {t("twoFactor.badge")}
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-3 py-2 text-neutral-500">
-                          {u.email}
-                        </td>
-                        <td className="px-3 py-2">
-                          <select
-                            className="rounded border border-neutral-300 bg-transparent px-2 py-1 dark:border-neutral-700"
-                            value={u.role}
-                            onChange={(e) =>
-                              updateUser.mutate({
-                                id: u.id,
-                                patch: { role: e.target.value as MemberRole },
-                              })
-                            }
-                          >
-                            <option value="member">{t("admin.member")}</option>
-                            <option value="admin">{t("admin.admin")}</option>
-                          </select>
-                        </td>
-                        <td className="px-3 py-2">
-                          {u.id === me?.id ? (
-                            <span className="text-neutral-400">
-                              {t("common.you")}
-                            </span>
-                          ) : (
-                            <Button
-                              variant={u.disabled ? "ghost" : "danger"}
-                              onClick={() =>
+                    {users.data?.users
+                      .filter((u) => u.role !== "guest")
+                      .map((u) => (
+                        <tr key={u.id} className="border-t border-neutral-200 dark:border-neutral-800">
+                          <td className="px-3 py-2">
+                            {u.name}
+                            {u.twoFactor && (
+                              <span
+                                className="ml-2 rounded bg-green-100 px-1.5 py-0.5 text-xs text-green-800 dark:bg-green-900/40 dark:text-green-300"
+                                title={t("twoFactor.title")}
+                              >
+                                {t("twoFactor.badge")}
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-3 py-2 text-neutral-500">{u.email}</td>
+                          <td className="px-3 py-2">
+                            <select
+                              className="rounded border border-neutral-300 bg-transparent px-2 py-1 dark:border-neutral-700"
+                              value={u.role}
+                              onChange={(e) =>
                                 updateUser.mutate({
                                   id: u.id,
-                                  patch: { disabled: !u.disabled },
+                                  patch: { role: e.target.value as MemberRole },
                                 })
                               }
                             >
-                              {u.disabled
-                                ? t("admin.enable")
-                                : t("admin.disable")}
-                            </Button>
-                          )}
-                          {u.twoFactor && u.id !== me?.id && (
-                            <Button
-                              variant="ghost"
-                              className="ml-2"
-                              onClick={() => {
-                                if (
-                                  confirm(
-                                    t("twoFactor.adminResetConfirm", {
-                                      name: u.name,
-                                    }),
+                              <option value="member">{t("admin.member")}</option>
+                              <option value="admin">{t("admin.admin")}</option>
+                            </select>
+                          </td>
+                          <td className="px-3 py-2">
+                            {u.id === me?.id ? (
+                              <span className="text-neutral-400">{t("common.you")}</span>
+                            ) : (
+                              <Button
+                                variant={u.disabled ? "ghost" : "danger"}
+                                onClick={() =>
+                                  updateUser.mutate({
+                                    id: u.id,
+                                    patch: { disabled: !u.disabled },
+                                  })
+                                }
+                              >
+                                {u.disabled ? t("admin.enable") : t("admin.disable")}
+                              </Button>
+                            )}
+                            {u.twoFactor && u.id !== me?.id && (
+                              <Button
+                                variant="ghost"
+                                className="ml-2"
+                                onClick={() => {
+                                  if (
+                                    confirm(
+                                      t("twoFactor.adminResetConfirm", {
+                                        name: u.name,
+                                      }),
+                                    )
                                   )
-                                )
-                                  resetTwoFactor.mutate(u.id);
-                              }}
-                            >
-                              {t("twoFactor.adminReset")}
-                            </Button>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
+                                    resetTwoFactor.mutate(u.id);
+                                }}
+                              >
+                                {t("twoFactor.adminReset")}
+                              </Button>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
                   </tbody>
                 </table>
               </div>
@@ -356,9 +309,7 @@ export function AdminPage() {
 
           <AdminCard id="backups">
             <section>
-              <h2 className="mb-1 text-lg font-semibold">
-                {t("admin.backup")}
-              </h2>
+              <h2 className="mb-1 text-lg font-semibold">{t("admin.backup")}</h2>
               <p className="mb-3 text-sm text-neutral-500">
                 <Rich text={t("admin.backupHelp")} />
               </p>
@@ -394,6 +345,10 @@ export function AdminPage() {
 
           <AdminCard id="covers">
             <CoverSearchAdmin />
+          </AdminCard>
+
+          <AdminCard id="fonts">
+            <FontsAdmin />
           </AdminCard>
 
           <AdminCard id="security">
