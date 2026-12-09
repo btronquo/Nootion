@@ -1,0 +1,230 @@
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { ChevronsRight, ExternalLink, Maximize2 } from "lucide-react";
+import { atLeast, t, type PageDetail } from "@nootion/shared";
+import { sendOrQueue } from "../lib/offline";
+import { keys, usePage } from "../lib/queries";
+import { pageTitle } from "../lib/tree";
+import { usePageFontFamily } from "../lib/fonts";
+import { PageGlyph } from "../lib/icons";
+import { dbKey } from "../database/hooks";
+import { RowProperties } from "../database/RowProperties";
+import { PageEditor } from "../editor/PageEditor";
+import { Backlinks } from "./Backlinks";
+import { IconPicker } from "./IconPicker";
+import { useClosing } from "./ui";
+
+/** The address parameter that holds the row shown beside the page: "?peek=<row id>". */
+const PARAM = "peek";
+
+/** Set where rows may open beside the page (the signed-in app); elsewhere (public pages) they open as pages. */
+const PeekContext = createContext(false);
+export const PeekProvider = PeekContext.Provider;
+
+/** A plain click: one that a modifier or another button doesn't turn into "open in a new tab or window". */
+export function plainClick(e: { button: number; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }) {
+  return e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+}
+
+/**
+ * Opens a database row: beside the page, in a side panel, when the row is a page of the app ("/page/<id>"),
+ * otherwise by going to it.
+ */
+export function useOpenRow() {
+  const enabled = useContext(PeekContext);
+  const navigate = useNavigate();
+  const [, setSearch] = useSearchParams();
+  return useCallback(
+    (href: string) => {
+      const id = enabled ? /^\/page\/([^/?#]+)$/.exec(href)?.[1] : undefined;
+      if (!id) return navigate(href);
+      setSearch((p) => {
+        const next = new URLSearchParams(p);
+        next.set(PARAM, id);
+        return next;
+      });
+    },
+    [enabled, navigate, setSearch],
+  );
+}
+
+/** The row named in the address, in a panel on the right, over the page. */
+export function RowPeek() {
+  const [search, setSearch] = useSearchParams();
+  const id = search.get(PARAM);
+  // Keyed by the row: another row opened while one is shown slides in afresh.
+  return id ? (
+    <PeekPanel
+      key={id}
+      id={id}
+      onClose={() =>
+        // Only if it is still the one shown: another row may have been opened while this one slid out.
+        setSearch(
+          (p) => {
+            if (p.get(PARAM) !== id) return p;
+            const next = new URLSearchParams(p);
+            next.delete(PARAM);
+            return next;
+          },
+          { replace: true },
+        )
+      }
+    />
+  ) : null;
+}
+
+function PeekPanel({ id, onClose }: { id: string; onClose: () => void }) {
+  const { closing, close } = useClosing(onClose, 200);
+  const page = usePage(id);
+  const ref = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    // Escape closes, unless a menu, a popover or a dialog takes it first.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (document.querySelector(".nt-pop, [role='dialog'], .tippy-box")) return;
+      close();
+    };
+    // A click on the page beside closes it, as long as it isn't in a menu or a dialog over everything,
+    // or on a row being opened (that one takes its place).
+    const onDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target || !target.isConnected || ref.current?.contains(target)) return;
+      if (target.closest(".nt-pop, [role='dialog'], .tippy-box, [data-row-open], [data-peek-keep]")) return;
+      close();
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onDown);
+    };
+  }, [close]);
+
+  const data = page.data;
+  return (
+    <aside
+      ref={ref}
+      aria-label={data ? pageTitle(data.title) : t("common.loading")}
+      className="nt-panel-right fixed inset-y-0 right-0 z-40 flex w-full flex-col border-l border-neutral-200 bg-white shadow-2xl md:w-[min(720px,55vw)] dark:border-neutral-800 dark:bg-neutral-900"
+      data-closing={closing || undefined}
+      data-row-peek
+    >
+      <header className="flex items-center gap-1 px-3 py-2 text-neutral-500">
+        <button
+          type="button"
+          onClick={close}
+          title={t("database.closePeek")}
+          aria-label={t("database.closePeek")}
+          className="rounded p-1 hover:bg-neutral-100 hover:text-neutral-800 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
+          data-peek-close
+        >
+          <ChevronsRight size={18} />
+        </button>
+        <Link
+          to={`/page/${id}`}
+          title={t("database.openFull")}
+          aria-label={t("database.openFull")}
+          className="rounded p-1 hover:bg-neutral-100 hover:text-neutral-800 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
+          data-peek-full
+        >
+          <Maximize2 size={16} />
+        </Link>
+        <a
+          href={`/page/${id}`}
+          target="_blank"
+          rel="noopener"
+          title={t("page.openNewTab")}
+          aria-label={t("page.openNewTab")}
+          className="rounded p-1 hover:bg-neutral-100 hover:text-neutral-800 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
+        >
+          <ExternalLink size={16} />
+        </a>
+        {data && data.breadcrumb.length > 0 && (
+          <span className="ml-2 flex min-w-0 items-center gap-1 truncate text-sm">
+            <PageGlyph icon={data.breadcrumb[data.breadcrumb.length - 1]!.icon} kind="database" generic={false} />
+            <span className="truncate">{pageTitle(data.breadcrumb[data.breadcrumb.length - 1]!.title)}</span>
+          </span>
+        )}
+      </header>
+      <div className="nt-smooth-scroll min-h-0 flex-1 overflow-y-auto">
+        {page.isLoading ? (
+          <div className="nt-skeleton space-y-3 px-10 pt-10" role="status" aria-label={t("common.loading")}>
+            <div className="nt-skeleton-bar h-8 w-2/3 rounded" />
+            <div className="nt-skeleton-bar h-4 w-1/2 rounded" />
+            <div className="nt-skeleton-bar h-4 w-1/3 rounded" />
+          </div>
+        ) : data ? (
+          <PeekContent page={data} />
+        ) : (
+          <div className="px-10 pt-10 text-neutral-500">
+            <h2 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">{t("page.notFound")}</h2>
+            <p className="mt-2 text-sm">{t("page.notFoundHelp")}</p>
+          </div>
+        )}
+      </div>
+    </aside>
+  );
+}
+
+/** The row itself, as on its page: icon, title, properties, then its content. */
+function PeekContent({ page }: { page: PageDetail }) {
+  const qc = useQueryClient();
+  const canEdit = atLeast(page.role, "editor") && !page.locked;
+  const [title, setTitle] = useState(page.title);
+  const titleRef = useRef<HTMLTextAreaElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const saveTimer = useRef<number | undefined>(undefined);
+  const fontFamily = usePageFontFamily(page.font);
+
+  // The title can change elsewhere too (the table beside, someone else).
+  useEffect(() => setTitle(page.title), [page.title]);
+  useEffect(() => {
+    const el = titleRef.current;
+    if (el) {
+      el.style.height = "auto";
+      el.style.height = `${el.scrollHeight}px`;
+    }
+  }, [title]);
+  useEffect(() => () => window.clearTimeout(saveTimer.current), []);
+
+  async function save(patch: { title?: string; icon?: string | null }) {
+    await sendOrQueue(`/pages/${page.id}`, patch);
+    qc.setQueryData(keys.page(page.id), (old: PageDetail | undefined) => (old ? { ...old, ...patch } : old));
+    await qc.invalidateQueries({ queryKey: ["pages"] });
+    if (page.parentId) await qc.invalidateQueries({ queryKey: dbKey(page.parentId) });
+  }
+
+  return (
+    <div className="px-6 pb-24 pt-6 sm:px-12" style={{ fontFamily }} data-page-font={page.font ?? "default"}>
+      <IconPicker icon={page.icon} editable={canEdit} onChange={(icon) => save({ icon })} />
+      <textarea
+        ref={titleRef}
+        rows={1}
+        value={title}
+        readOnly={!canEdit}
+        onChange={(e) => {
+          const value = e.target.value;
+          setTitle(value);
+          window.clearTimeout(saveTimer.current);
+          saveTimer.current = window.setTimeout(() => save({ title: value }), 400);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            bodyRef.current?.querySelector<HTMLElement>(".nootion-content")?.focus();
+          }
+        }}
+        placeholder={t("common.untitled")}
+        aria-label={t("page.titleLabel")}
+        className="w-full resize-none overflow-hidden bg-transparent text-3xl font-bold outline-none placeholder:text-neutral-300 dark:placeholder:text-neutral-600"
+      />
+      {page.kind === "row" && page.parentId && <RowProperties databaseId={page.parentId} rowId={page.id} locked={page.locked} />}
+      <div ref={bodyRef} className="mt-4">
+        <PageEditor page={page} canEdit={canEdit} />
+      </div>
+      <Backlinks pageId={page.id} />
+    </div>
+  );
+}

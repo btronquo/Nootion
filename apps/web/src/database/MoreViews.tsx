@@ -1,4 +1,3 @@
-import { useNavigate } from "react-router-dom";
 import { FileText, Plus } from "lucide-react";
 import {
   initialValues,
@@ -16,6 +15,7 @@ import { CoverFill } from "../components/PageCover";
 import { pageTitle } from "../lib/tree";
 import { pageIcon } from "../lib/icons";
 import { ShowMoreRows, useShownRows } from "./progressive";
+import { useOpenRow } from "../components/RowPeek";
 
 export interface MoreViewProps {
   data: DatabaseData;
@@ -79,11 +79,11 @@ export const RowTitle = ({ row }: { row: DatabaseRow }) => (
 
 /** Adds a row with the view's values (and any given ones), then opens it. */
 export function useAddRow({ actions, ctx, view, rowHref }: Pick<MoreViewProps, "actions" | "ctx" | "view" | "rowHref">) {
-  const navigate = useNavigate();
+  const openRow = useOpenRow();
   return async (values: Record<string, unknown> = {}) => {
     if (!actions) return;
     const { row } = await actions.addRow.mutateAsync({ ...initialValues(ctx, view.config), ...values } as Parameters<typeof actions.addRow.mutateAsync>[0]);
-    navigate(rowHref(row));
+    openRow(rowHref(row));
   };
 }
 
@@ -93,7 +93,7 @@ const newButton =
 /** One compact line per row, with its properties on the right. */
 export function ListView(props: MoreViewProps) {
   const { rows, editable, rowHref } = props;
-  const navigate = useNavigate();
+  const openRow = useOpenRow();
   const add = useAddRow(props);
   const { limit, more } = useShownRows(`${props.data.id}|${props.view.id}`);
   return (
@@ -102,7 +102,7 @@ export function ListView(props: MoreViewProps) {
         {rows.slice(0, limit).map((row) => (
           <li
             key={row.id}
-            onClick={(e) => !(e.target as HTMLElement).closest("a") && navigate(rowHref(row))}
+            onClick={(e) => !(e.target as HTMLElement).closest("a") && openRow(rowHref(row))}
             aria-label={row.title || t("common.untitled")}
             className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-0.5 rounded px-2 py-1.5 hover:bg-neutral-50 dark:hover:bg-neutral-800/60"
           >
@@ -135,7 +135,7 @@ const card =
 /** Cards in a grid, topped by the row's cover or first image, as in Notion. */
 export function GalleryView(props: MoreViewProps) {
   const { rows, editable, rowHref, view, fileUrl } = props;
-  const navigate = useNavigate();
+  const openRow = useOpenRow();
   const add = useAddRow(props);
   const preview = view.config.showPreview !== false;
   const size = view.config.cardSize ?? "medium";
@@ -155,7 +155,7 @@ export function GalleryView(props: MoreViewProps) {
       {rows.slice(0, limit).map((row) => (
         <article
           key={row.id}
-          onClick={(e) => !(e.target as HTMLElement).closest("a") && navigate(rowHref(row))}
+          onClick={(e) => !(e.target as HTMLElement).closest("a") && openRow(rowHref(row))}
           aria-label={row.title || t("common.untitled")}
           className={`${card} flex cursor-pointer flex-col hover:bg-neutral-50 dark:hover:bg-neutral-700/60`}
         >

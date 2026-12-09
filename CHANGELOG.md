@@ -7,6 +7,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- Databases: a row opens in a side panel, beside the page, instead of leaving it: from "Open" in a table, a card of a
+  board, gallery or list, the calendar, the timeline or the row menu, in a database's page as in a view inside a
+  page. The panel shows the row's icon, title, properties and content, all editable, slides in from the right and
+  closes with its » button, Escape or a click on the page beside. Its buttons open the row as a full page or in a new
+  tab, and Ctrl/Cmd-click on "Open" still opens it in a new tab. The address keeps the row shown (`?peek=`), so the
+  back button closes it. On phones, the panel takes the whole screen. Public pages keep opening rows as pages.
 - Fonts of pages: each page chooses its font from its menu (•••), with "Ag" tiles: Default, Sans, Serif, Mono and
   the fonts added by administrators. Administration › Fonts sets the default font of every page and adds fonts for
   the whole server: a font file (WOFF2, WOFF, TTF or OTF, up to 5 MB) or a font installed on the computers, by its
@@ -35,6 +41,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- Databases inside a page: the "Open" button of a table row (and the database's own links) showed blue and
+  underlined, like a link in the text; they are grey, as in the database's page.
 - Databases inside a page: dragging a board card to another column shows only that card under the pointer, no longer
   the whole database, and no longer selects the database block. The same goes for calendar entries and table rows.
 - Database tables: a long link in a URL, e-mail or phone column no longer spills over the next columns; it is cut

@@ -827,6 +827,7 @@ export const fr: Messages = {
   "database.defaultTitle": "Nom",
   "database.notFound": "Base de données introuvable ou non partagée.",
   "database.openFull": "Ouvrir en pleine page",
+  "database.closePeek": "Fermer le panneau latéral",
   "linkedView.name": "Vue liée",
   "linkedView.choose": "Quelle base cette vue doit-elle afficher ?",
   "linkedView.search": "Chercher une base…",

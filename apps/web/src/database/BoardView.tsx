@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { Plus } from "lucide-react";
 import {
   canGroupBy,
@@ -24,6 +23,7 @@ import { pageIcon } from "../lib/icons";
 import { ShowMoreRows } from "./progressive";
 import { usePrinting } from "../lib/print";
 import { flipRect, useFlip, type FlipLanding } from "../lib/flip";
+import { useOpenRow } from "../components/RowPeek";
 
 /** Cards shown at first in each column, and added each time it is scrolled to the bottom. */
 const CARDS_BATCH = 50;
@@ -61,7 +61,7 @@ export function BoardView({
   rows: DatabaseRow[];
   editable: boolean;
 }) {
-  const navigate = useNavigate();
+  const openRow = useOpenRow();
   const prop = boardGroupProp(data, view);
   const groups = useMemo(() => (prop ? groupRows(prop, rows, ctx) : []), [prop, rows, ctx]);
   /** The card being dragged: its row, its column, and its height (the room it takes where it would land). */
@@ -221,7 +221,7 @@ export function BoardView({
                 onDragEnd={() => settling === null && endDrag()}
                 onClick={(e) => {
                   // Links inside the card (relations, files) keep their own behaviour.
-                  if (!(e.target as HTMLElement).closest("a")) navigate(rowHref(item.row));
+                  if (!(e.target as HTMLElement).closest("a")) openRow(rowHref(item.row));
                 }}
                 aria-label={item.row.title || t("common.untitled")}
                 className={`cursor-pointer rounded-md border border-neutral-200 bg-white p-2 shadow-sm hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-800 dark:hover:bg-neutral-700/70 ${dragging?.rowId === item.row.id ? (lifted ? "hidden" : "opacity-50") : ""}`}
