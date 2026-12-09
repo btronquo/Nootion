@@ -7,6 +7,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- Fonts of pages: each page chooses its font from its menu (•••), with "Ag" tiles: Default, Sans, Serif, Mono and
+  the fonts added by administrators. Administration › Fonts sets the default font of every page and adds fonts for
+  the whole server: a font file (WOFF2, WOFF, TTF or OTF, up to 5 MB) or a font installed on the computers, by its
+  name. Public pages show the page's font too, and the desktop sync carries it. A page whose font is removed goes
+  back to the default one. Code keeps its monospaced font.
 - Boards: dragging a card is animated. The card follows the pointer lifted (tilted, with a deeper shadow), a dashed
   place opens where it would land and the other cards glide aside to make room, and it settles softly once dropped,
   or glides back if the drag is cancelled. A card can now also be dropped between two cards, in its column or another

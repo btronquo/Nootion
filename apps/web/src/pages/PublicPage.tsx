@@ -13,6 +13,7 @@ import { MobileBar, SidebarLayout } from "../components/SidebarLayout";
 import { CoverBanner } from "../components/PageCover";
 import { PageGlyph, pageIcon } from "../lib/icons";
 import { lockOf, PublicLock } from "./PublicLock";
+import { usePageFontFamily } from "../lib/fonts";
 
 /** Read-only view of a page published with a public link. Works without an account. */
 export function PublicPage() {
@@ -22,9 +23,25 @@ export function PublicPage() {
   const currentId = pageId ?? site.data?.root.id;
   const page = useQuery({
     queryKey: ["public", token, currentId],
-    queryFn: async () => (await api<{ page: PageSummary & { updatedAt: string; content: JSONContent | null; row: PublicRow | null; fullWidth: boolean; cover: string | null; coverPosition: number; coverCredit?: CoverCredit | null; description?: string } }>(`/public/${token}/pages/${currentId}`)).page,
+    queryFn: async () =>
+      (
+        await api<{
+          page: PageSummary & {
+            updatedAt: string;
+            content: JSONContent | null;
+            row: PublicRow | null;
+            fullWidth: boolean;
+            font?: string | null;
+            cover: string | null;
+            coverPosition: number;
+            coverCredit?: CoverCredit | null;
+            description?: string;
+          };
+        }>(`/public/${token}/pages/${currentId}`)
+      ).page,
     enabled: !!currentId,
   });
+  const fontFamily = usePageFontFamily(page.data?.font);
 
   if (site.isLoading) return null;
   const lock = lockOf(site.error);
@@ -45,31 +62,34 @@ export function PublicPage() {
 
   const content = (
     <>
-        {page.data?.cover && <CoverBanner cover={page.data.cover} position={page.data.coverPosition} credit={page.data.coverCredit} />}
-        <div className={`mx-auto px-5 pb-24 ${page.data?.cover ? "pt-6" : "pt-8 sm:pt-16"} sm:px-12 ${page.data?.fullWidth ? "max-w-none sm:px-24" : page.data?.kind === "database" ? "max-w-6xl" : "max-w-3xl"}`}>
-          {page.data && (
-            <>
-              {page.data.icon && <div className="mb-2 text-5xl">{pageIcon(page.data.icon)}</div>}
-              <h1 className="text-3xl font-bold sm:text-4xl">{pageTitle(page.data.title)}</h1>
-              {page.data.row && <PublicRowProperties row={page.data.row} token={token} rowId={page.data.id} />}
-              {page.data.kind === "database" && page.data.description && (
-                <p className="mt-2 whitespace-pre-wrap text-sm text-neutral-600 dark:text-neutral-300">{page.data.description}</p>
-              )}
-              {page.data.kind === "database" && (
-                <div className="mt-6">
-                  <PublicDatabase id={page.data.id} token={token} />
-                </div>
-              )}
-              {page.data.content && (
-                <div className="mt-6">
-                  <PublicContent content={page.data.content} token={token} />
-                </div>
-              )}
-            </>
-          )}
-          {page.isError && <p className="text-neutral-500">{t("page.notFound")}</p>}
-        </div>
-        <footer className="pb-8 text-center text-xs text-neutral-400">{t("public.footer")}</footer>
+      {page.data?.cover && <CoverBanner cover={page.data.cover} position={page.data.coverPosition} credit={page.data.coverCredit} />}
+      <div
+        className={`mx-auto px-5 pb-24 ${page.data?.cover ? "pt-6" : "pt-8 sm:pt-16"} sm:px-12 ${page.data?.fullWidth ? "max-w-none sm:px-24" : page.data?.kind === "database" ? "max-w-6xl" : "max-w-3xl"}`}
+        style={page.data && page.data.kind !== "database" ? { fontFamily } : undefined}
+      >
+        {page.data && (
+          <>
+            {page.data.icon && <div className="mb-2 text-5xl">{pageIcon(page.data.icon)}</div>}
+            <h1 className="text-3xl font-bold sm:text-4xl">{pageTitle(page.data.title)}</h1>
+            {page.data.row && <PublicRowProperties row={page.data.row} token={token} rowId={page.data.id} />}
+            {page.data.kind === "database" && page.data.description && (
+              <p className="mt-2 whitespace-pre-wrap text-sm text-neutral-600 dark:text-neutral-300">{page.data.description}</p>
+            )}
+            {page.data.kind === "database" && (
+              <div className="mt-6">
+                <PublicDatabase id={page.data.id} token={token} />
+              </div>
+            )}
+            {page.data.content && (
+              <div className="mt-6">
+                <PublicContent content={page.data.content} token={token} />
+              </div>
+            )}
+          </>
+        )}
+        {page.isError && <p className="text-neutral-500">{t("page.notFound")}</p>}
+      </div>
+      <footer className="pb-8 text-center text-xs text-neutral-400">{t("public.footer")}</footer>
     </>
   );
 

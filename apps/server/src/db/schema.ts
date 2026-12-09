@@ -53,19 +53,16 @@ export const users = sqliteTable(
 );
 
 /** A password checked, waiting for the second factor: the cookie that finishes the sign-in. */
-export const loginChallenges = sqliteTable(
-  "login_challenges",
-  {
-    tokenHash: text("token_hash").primaryKey(),
-    userId: text("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    // Wrong codes typed for it: past a few, the password has to be typed again.
-    attempts: integer("attempts").notNull().default(0),
-    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
-    createdAt: createdAt(),
-  },
-);
+export const loginChallenges = sqliteTable("login_challenges", {
+  tokenHash: text("token_hash").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  // Wrong codes typed for it: past a few, the password has to be typed again.
+  attempts: integer("attempts").notNull().default(0),
+  expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+  createdAt: createdAt(),
+});
 
 /** A passkey: a key pair kept by the person's device (or password manager), which signs them in on its own. */
 export const passkeys = sqliteTable(
@@ -175,6 +172,8 @@ export const pages = sqliteTable(
     // Databases only: a few lines shown under the title (a database page has rows, not free text).
     description: text("description").notNull().default(""),
     fullWidth: integer("full_width", { mode: "boolean" }).notNull().default(false),
+    /** The page's font ("sans", "serif", "mono" or a custom font of the server, see pageFontSchema); null follows the server's default. */
+    font: text("font"),
     /** Banner at the top of the page: an attachment, an image link or a built-in gradient (see coverSchema). */
     cover: text("cover"),
     /** Vertical position of the cover image, from 0 (top) to 100 (bottom). */

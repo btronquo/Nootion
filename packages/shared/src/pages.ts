@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { WorkspaceRole } from "./workspaces.js";
 import { coverCreditSchema, type CoverCredit } from "./covers.js";
+import { pageFontSchema } from "./fonts.js";
 
 /**
  * Access level on a page, from lowest to highest.
@@ -54,6 +55,8 @@ export interface PageDetail extends PageSummary {
   description: string;
   /** Content uses the whole window width instead of a centered column. */
   fullWidth: boolean;
+  /** The page's own font; null follows the server's default (see PageFonts). */
+  font: string | null;
   cover: string | null;
   coverPosition: number;
   /** The photographer of a cover found in a photo library. */
@@ -159,6 +162,8 @@ export const updatePageInput = z.object({
   /** Databases only: the few lines shown under the title. */
   description: z.string().max(DESCRIPTION_MAX).optional(),
   fullWidth: z.boolean().optional(),
+  /** The page's own font, or null to follow the server's default. */
+  font: pageFontSchema.optional(),
   cover: coverSchema.optional(),
   coverPosition: z.number().int().min(0).max(100).optional(),
   /** Goes with `cover`: a cover changed without it has no credit. */
@@ -334,7 +339,8 @@ export interface Backlink extends PageSummary {
 /** A page icon can be an emoji, or an image uploaded by someone ("icon:<id>"). */
 export const CUSTOM_ICON_PREFIX = "icon:";
 export const ICON_MAX_BYTES = 1024 * 1024;
-export const customIconId = (icon: string | null | undefined): string | null => (icon?.startsWith(CUSTOM_ICON_PREFIX) ? icon.slice(CUSTOM_ICON_PREFIX.length) : null);
+export const customIconId = (icon: string | null | undefined): string | null =>
+  icon?.startsWith(CUSTOM_ICON_PREFIX) ? icon.slice(CUSTOM_ICON_PREFIX.length) : null;
 export const customIconUrl = (id: string) => `/api/icons/${id}/image`;
 
 export interface CustomIcon {

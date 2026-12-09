@@ -119,6 +119,25 @@ at the bottom ("Photo: Jane Doe · CC BY 2.0 · Openverse"), as each library req
 
 ![The cover picker searching Openverse](screenshots/cover-search.png)
 
+## Fonts of pages
+
+The **⋯** menu of a page starts with its font: tiles showing "Ag" in each one. **Default** follows the server's font;
+**Sans**, **Serif** and **Mono** are built in, and the fonts added by administrators come after them. The choice is the
+page's own: everyone sees it, on public links too, and the desktop app keeps it. Code blocks keep their monospaced
+font. A database page keeps the interface's font.
+
+Administrators set the default font of every page, and add fonts, in *Administration › Fonts*:
+
+- **Import a font file**: WOFF2, WOFF, TTF or OTF, up to 5 MB. It is named after its file (rename it in the list).
+  One file per font: a variable font holds every weight, otherwise bold is drawn by the browser. Check that the
+  font's licence allows its use on a website. The files are kept in the data folder (`fonts/`) and in backups.
+- **A font installed on the computers** (Calibri, Aptos…): only its name. Readers who don't have it see Sans.
+
+When a font is removed, the pages that used it, and the server's default if it was this one, go back to the
+default font.
+
+![Choosing the font of a page](screenshots/page-fonts.png)
+
 ## Locking a page or a database
 
 A reference page (a procedure, a contract, a checklist used by everyone) can be changed by accident. Lock it: in the

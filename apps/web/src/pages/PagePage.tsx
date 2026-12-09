@@ -53,6 +53,8 @@ import { nextRunText, recurrenceText, RecurrenceDialog, useRecurrence } from "..
 import { PageGlyph, pageIcon } from "../lib/icons";
 import { DatabaseIntro } from "../components/DatabaseIntro";
 import { PageSkeleton } from "../components/Skeleton";
+import { FontTiles } from "../components/FontPicker";
+import { usePageFontFamily, usePageFonts } from "../lib/fonts";
 
 /** A page, by the id in the address (or the one given, for the home page). */
 export function PagePage({ id: given }: { id?: string }) {
@@ -139,6 +141,7 @@ function PageView({ page }: { page: PageDetail }) {
     icon?: string | null;
     description?: string;
     fullWidth?: boolean;
+    font?: string | null;
     cover?: string | null;
     coverPosition?: number;
     coverCredit?: CoverCredit | null;
@@ -167,6 +170,10 @@ function PageView({ page }: { page: PageDetail }) {
   }
 
   const toggleLock = () => save({ locked: !page.locked });
+  // Text pages have a font (theirs, or the server's default); a database keeps the interface's.
+  const hasFont = page.kind !== "database";
+  const fonts = usePageFonts();
+  const fontFamily = usePageFontFamily(page.font);
 
   usePalette(page, {
     canEdit: canWrite,
@@ -263,6 +270,8 @@ function PageView({ page }: { page: PageDetail }) {
       )}
       <div
         className={`mx-auto px-5 pb-24 ${page.cover ? "pt-6" : "pt-8 sm:pt-16"} sm:px-12 ${page.fullWidth ? "max-w-none sm:px-24" : page.kind === "database" ? "max-w-6xl" : "max-w-3xl"}`}
+        style={hasFont ? { fontFamily } : undefined}
+        data-page-font={hasFont ? (page.font ?? "default") : undefined}
       >
         <div className="flex flex-wrap items-end gap-1">
           {!page.home && <IconPicker icon={page.icon} editable={canEdit} onChange={(icon) => save({ icon })} />}
@@ -333,6 +342,12 @@ function PageView({ page }: { page: PageDetail }) {
 
       {menu && (
         <Popover anchor={menu} onClose={() => setMenu(null)} width={290}>
+          {canWrite && hasFont && (
+            <div className="border-b border-neutral-200 px-1 pb-2 mb-1 dark:border-neutral-800" data-page-font-menu>
+              <div className="px-1 pb-1.5 pt-0.5 text-xs font-medium text-neutral-500">{t("fonts.title")}</div>
+              <FontTiles value={page.font} fonts={fonts} withDefault onChange={(font) => save({ font })} />
+            </div>
+          )}
           {canWrite && !page.home && (
             <label
               className="flex cursor-pointer items-center justify-between gap-2 rounded px-2 py-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-800"
