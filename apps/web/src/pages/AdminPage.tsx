@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
+import { useLocation } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   DatabaseBackup,
@@ -33,7 +34,7 @@ import { AuditLogAdmin } from "./AuditLogAdmin";
 import { InviteAdmin } from "./InviteAdmin";
 import { SetupAssistantCard } from "./SetupAssistant";
 import { UpdateBanner, VersionLine } from "../components/UpdateNotice";
-import { SectionCard, SectionNav, useCurrentSection, type NavSection } from "../components/SectionNav";
+import { SectionCard, SectionNav, useCurrentSection, useScrollToHash, type NavSection } from "../components/SectionNav";
 
 /** The page's sections, in order: the menu on the left and the cards share these ids. */
 const SECTIONS: NavSection[] = [
@@ -67,10 +68,8 @@ export function AdminPage() {
   const content = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useCurrentSection(content, SECTIONS[0].id);
   // A link to a section (/admin#sso) opens on it.
-  useEffect(() => {
-    const id = location.hash.slice(1);
-    if (SECTIONS.some((x) => x.id === id)) document.getElementById(`admin-${id}`)?.scrollIntoView({ block: "start" });
-  }, []);
+  const { hash } = useLocation();
+  useScrollToHash(content, SECTIONS.some((x) => `#${x.id}` === hash) ? hash : "", "admin-");
 
   const updateUser = useMutation({
     mutationFn: ({ id, patch }: { id: string; patch: { role?: MemberRole; disabled?: boolean } }) =>

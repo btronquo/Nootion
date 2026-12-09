@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -49,7 +49,7 @@ import { ConnectedServices, useConnectedServices } from "../components/Connected
 import { clearOfflineData } from "../lib/offline";
 import { useRefreshPages, useWorkspaces } from "../lib/queries";
 import { workspaceName } from "../lib/labels";
-import { SectionCard, SectionNav, useCurrentSection, type NavSection } from "../components/SectionNav";
+import { SectionCard, SectionNav, useCurrentSection, useScrollToHash, type NavSection } from "../components/SectionNav";
 
 /** The page's sections, in order: the menu on the left and the cards share these ids (links like /account#import). */
 const SECTIONS: (NavSection & { memberOnly?: boolean })[] = [
@@ -77,9 +77,7 @@ export function AccountPage() {
   const content = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useCurrentSection(content, SECTIONS[0].id);
   // Links to a section (#import) open the page there.
-  useEffect(() => {
-    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
-  }, [hash]);
+  useScrollToHash(content, user ? hash : "");
   if (!user) return null;
   const sections = SECTIONS.filter((s) => !(s.memberOnly && user.role === "guest") && (s.id !== "services" || !!services.data?.length));
   return (

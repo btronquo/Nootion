@@ -52,6 +52,33 @@ export function useCurrentSection(content: RefObject<HTMLDivElement | null>, fir
   return [current, setCurrent] as const;
 }
 
+/** What the person does to move the page themselves: from then on, the page is left where they put it. */
+const TAKE_OVER = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+
+/**
+ * Opens the page on the section named in the address (#sso). The cards above it can grow while their data loads,
+ * which would push it down: it is put back in place each time, until the person scrolls or clicks, or a few seconds pass.
+ */
+export function useScrollToHash(content: RefObject<HTMLDivElement | null>, hash: string, prefix = "") {
+  useEffect(() => {
+    const id = hash.slice(1);
+    const box = content.current;
+    if (!id || !box) return;
+    const align = () => document.getElementById(`${prefix}${id}`)?.scrollIntoView({ block: "start" });
+    align();
+    const observer = new ResizeObserver(align);
+    observer.observe(box);
+    const stop = () => {
+      observer.disconnect();
+      window.clearTimeout(timer);
+      for (const e of TAKE_OVER) window.removeEventListener(e, stop, true);
+    };
+    const timer = window.setTimeout(stop, 5000);
+    for (const e of TAKE_OVER) window.addEventListener(e, stop, { capture: true, passive: true });
+    return stop;
+  }, [content, hash, prefix]);
+}
+
 /**
  * The menu of a settings page: on wide screens a list that stays on the left, on narrow screens a row of tabs that
  * stays at the top. Picking an entry scrolls to its card and puts its id in the address (#id).
