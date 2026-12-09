@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   DatabaseBackup,
@@ -14,7 +14,6 @@ import {
   UserRound,
   Users,
   UsersRound,
-  type LucideIcon,
 } from "lucide-react";
 import { t, type PublicUser, type MemberRole } from "@nootion/shared";
 import { api } from "../lib/api";
@@ -34,9 +33,10 @@ import { AuditLogAdmin } from "./AuditLogAdmin";
 import { InviteAdmin } from "./InviteAdmin";
 import { SetupAssistantCard } from "./SetupAssistant";
 import { UpdateBanner, VersionLine } from "../components/UpdateNotice";
+import { SectionCard, SectionNav, useCurrentSection, type NavSection } from "../components/SectionNav";
 
 /** The page's sections, in order: the menu on the left and the cards share these ids. */
-const SECTIONS: { id: string; icon: LucideIcon; label: () => string }[] = [
+const SECTIONS: NavSection[] = [
   { id: "users", icon: Users, label: () => t("admin.nav.users") },
   { id: "groups", icon: UsersRound, label: () => t("admin.nav.groups") },
   { id: "guests", icon: UserRound, label: () => t("admin.nav.guests") },
@@ -52,122 +52,6 @@ const SECTIONS: { id: string; icon: LucideIcon; label: () => string }[] = [
   { id: "plugins", icon: Puzzle, label: () => t("admin.nav.plugins") },
 ];
 
-/** One section of the page, drawn as a card so that sections don't run into each other. */
-function AdminCard({ id, children }: { id: string; children: ReactNode }) {
-  return (
-    <div
-      id={`admin-${id}`}
-      data-admin-section={id}
-      className="scroll-mt-28 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6 lg:scroll-mt-16 dark:border-neutral-800 dark:bg-neutral-900/40"
-    >
-      {children}
-    </div>
-  );
-}
-
-/** Follows which section is on screen while the page scrolls. */
-function useCurrentSection(content: React.RefObject<HTMLDivElement | null>) {
-  const [current, setCurrent] = useState(SECTIONS[0].id);
-  useEffect(() => {
-    const scroller = content.current?.closest("main") ?? null;
-    const target: HTMLElement | Window = scroller ?? window;
-    const update = () => {
-      const cards = [...(content.current?.querySelectorAll<HTMLElement>("[data-admin-section]") ?? [])];
-      if (!cards.length) return;
-      const top = scroller ? scroller.getBoundingClientRect().top : 0;
-      const atBottom = scroller
-        ? scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4
-        : window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
-      let id = cards[0].dataset.adminSection!;
-      for (const c of cards) if (c.getBoundingClientRect().top - top <= 140) id = c.dataset.adminSection!;
-      setCurrent(atBottom ? cards[cards.length - 1].dataset.adminSection! : id);
-    };
-    update();
-    target.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    return () => {
-      target.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
-    };
-  }, [content]);
-  return [current, setCurrent] as const;
-}
-
-function SectionNav({ current, onPick }: { current: string; onPick: (id: string) => void }) {
-  const tabs = useRef<HTMLElement>(null);
-  // Keeps the current tab visible in the row of tabs (without scrolling the page).
-  useEffect(() => {
-    const bar = tabs.current;
-    const tab = bar?.querySelector<HTMLElement>(`[href="#${current}"]`);
-    if (!bar || !tab || !bar.offsetParent) return;
-    const left = tab.offsetLeft - bar.offsetLeft;
-    if (left < bar.scrollLeft || left + tab.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollTo({ left: left - 20, behavior: "smooth" });
-  }, [current]);
-  const go = (id: string) => {
-    onPick(id);
-    document.getElementById(`admin-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
-    history.replaceState(null, "", `#${id}`);
-  };
-  return (
-    <>
-      {/* Wide screens: a menu that stays on the left. */}
-      <nav aria-label={t("admin.nav.label")} className="sticky top-16 hidden self-start lg:block">
-        <ul className="space-y-0.5">
-          {SECTIONS.map(({ id, icon: Icon, label }) => (
-            <li key={id}>
-              <a
-                href={`#${id}`}
-                aria-current={current === id ? "true" : undefined}
-                onClick={(e) => {
-                  e.preventDefault();
-                  go(id);
-                }}
-                className={`flex items-center gap-2.5 rounded-md px-3 py-1.5 text-sm transition-colors ${
-                  current === id
-                    ? "bg-neutral-100 font-medium text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100"
-                    : "text-neutral-500 hover:bg-neutral-50 hover:text-neutral-800 dark:hover:bg-neutral-900 dark:hover:text-neutral-200"
-                }`}
-              >
-                <Icon size={16} className="shrink-0" aria-hidden />
-                {label()}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      {/* Narrow screens: a row of tabs that stays at the top. */}
-      <nav
-        ref={tabs}
-        aria-label={t("admin.nav.label")}
-        className="sticky top-[49px] z-10 -mx-5 mb-4 overflow-x-auto border-b border-neutral-200 bg-white/90 px-5 py-2 backdrop-blur sm:-mx-8 sm:px-8 lg:hidden dark:border-neutral-800 dark:bg-neutral-950/90"
-      >
-        <ul className="flex w-max gap-1.5">
-          {SECTIONS.map(({ id, icon: Icon, label }) => (
-            <li key={id}>
-              <a
-                href={`#${id}`}
-                aria-current={current === id ? "true" : undefined}
-                onClick={(e) => {
-                  e.preventDefault();
-                  go(id);
-                }}
-                className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm whitespace-nowrap ${
-                  current === id
-                    ? "border-neutral-900 bg-neutral-900 text-white dark:border-white dark:bg-white dark:text-neutral-900"
-                    : "border-neutral-200 text-neutral-600 dark:border-neutral-700 dark:text-neutral-300"
-                }`}
-              >
-                <Icon size={14} aria-hidden />
-                {label()}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-    </>
-  );
-}
-
 export function AdminPage() {
   const { user: me } = useSession();
   const qc = useQueryClient();
@@ -181,7 +65,7 @@ export function AdminPage() {
     queryFn: async () => (await api<{ filesBucket: string | null }>("/admin/backups/schedule")).filesBucket,
   });
   const content = useRef<HTMLDivElement>(null);
-  const [current, setCurrent] = useCurrentSection(content);
+  const [current, setCurrent] = useCurrentSection(content, SECTIONS[0].id);
   // A link to a section (/admin#sso) opens on it.
   useEffect(() => {
     const id = location.hash.slice(1);
@@ -203,9 +87,9 @@ export function AdminPage() {
       <UpdateBanner />
       <SetupAssistantCard />
       <div className="lg:grid lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-10">
-        <SectionNav current={current} onPick={setCurrent} />
+        <SectionNav sections={SECTIONS} label={t("admin.nav.label")} prefix="admin-" current={current} onPick={setCurrent} />
         <div ref={content} className="space-y-6">
-          <AdminCard id="users">
+          <SectionCard id="users" prefix="admin-">
             <section>
               <h2 className="mb-3 text-lg font-semibold">{t("admin.users")}</h2>
               <ErrorText error={updateUser.error} />
@@ -293,21 +177,21 @@ export function AdminPage() {
                 </table>
               </div>
             </section>
-          </AdminCard>
+          </SectionCard>
 
-          <AdminCard id="groups">
+          <SectionCard id="groups" prefix="admin-">
             <GroupsAdmin />
-          </AdminCard>
+          </SectionCard>
 
-          <AdminCard id="guests">
+          <SectionCard id="guests" prefix="admin-">
             <GuestsAdmin />
-          </AdminCard>
+          </SectionCard>
 
-          <AdminCard id="invite">
+          <SectionCard id="invite" prefix="admin-">
             <InviteAdmin />
-          </AdminCard>
+          </SectionCard>
 
-          <AdminCard id="backups">
+          <SectionCard id="backups" prefix="admin-">
             <section>
               <h2 className="mb-1 text-lg font-semibold">{t("admin.backup")}</h2>
               <p className="mb-3 text-sm text-neutral-500">
@@ -329,39 +213,39 @@ export function AdminPage() {
             <div className="mt-6 border-t border-neutral-200 pt-6 dark:border-neutral-800">
               <BackupsAdmin />
             </div>
-          </AdminCard>
+          </SectionCard>
 
-          <AdminCard id="mail">
+          <SectionCard id="mail" prefix="admin-">
             <MailAdmin />
-          </AdminCard>
+          </SectionCard>
 
-          <AdminCard id="sso">
+          <SectionCard id="sso" prefix="admin-">
             <SsoAdmin />
-          </AdminCard>
+          </SectionCard>
 
-          <AdminCard id="branding">
+          <SectionCard id="branding" prefix="admin-">
             <BrandingAdmin />
-          </AdminCard>
+          </SectionCard>
 
-          <AdminCard id="covers">
+          <SectionCard id="covers" prefix="admin-">
             <CoverSearchAdmin />
-          </AdminCard>
+          </SectionCard>
 
-          <AdminCard id="fonts">
+          <SectionCard id="fonts" prefix="admin-">
             <FontsAdmin />
-          </AdminCard>
+          </SectionCard>
 
-          <AdminCard id="security">
+          <SectionCard id="security" prefix="admin-">
             <SecurityAdmin />
-          </AdminCard>
+          </SectionCard>
 
-          <AdminCard id="activity">
+          <SectionCard id="activity" prefix="admin-">
             <AuditLogAdmin />
-          </AdminCard>
+          </SectionCard>
 
-          <AdminCard id="plugins">
+          <SectionCard id="plugins" prefix="admin-">
             <PluginsAdmin />
-          </AdminCard>
+          </SectionCard>
 
           <VersionLine />
         </div>
