@@ -1,7 +1,26 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Monitor, Moon, Settings, Sun } from "lucide-react";
+import {
+  AtSign,
+  Bot,
+  Fingerprint,
+  Import,
+  KeyRound,
+  Languages,
+  Lock,
+  Mail,
+  Monitor,
+  Moon,
+  Palette,
+  Plug,
+  Settings,
+  ShieldCheck,
+  Sparkles,
+  Sun,
+  Trash2,
+  UserRound,
+} from "lucide-react";
 import {
   AVATAR_MAX_BYTES,
   EMAIL_KINDS,
@@ -30,19 +49,42 @@ import { ConnectedServices, useConnectedServices } from "../components/Connected
 import { clearOfflineData } from "../lib/offline";
 import { useRefreshPages, useWorkspaces } from "../lib/queries";
 import { workspaceName } from "../lib/labels";
+import { SectionCard, SectionNav, useCurrentSection, type NavSection } from "../components/SectionNav";
+
+/** The page's sections, in order: the menu on the left and the cards share these ids (links like /account#import). */
+const SECTIONS: (NavSection & { memberOnly?: boolean })[] = [
+  { id: "profile", icon: UserRound, label: () => t("account.nav.profile") },
+  { id: "address", icon: AtSign, label: () => t("account.nav.address") },
+  { id: "password", icon: Lock, label: () => t("account.nav.password") },
+  { id: "two-factor", icon: ShieldCheck, label: () => t("account.nav.twoFactor") },
+  { id: "passkeys", icon: Fingerprint, label: () => t("account.nav.passkeys") },
+  { id: "language", icon: Languages, label: () => t("account.nav.language") },
+  { id: "appearance", icon: Palette, label: () => t("account.nav.appearance") },
+  { id: "email", icon: Mail, label: () => t("account.nav.emails") },
+  // A guest has no space to import into, and no tokens nor connected apps.
+  { id: "import", icon: Import, label: () => t("account.nav.import"), memberOnly: true },
+  { id: "demo", icon: Sparkles, label: () => t("account.nav.demo"), memberOnly: true },
+  { id: "services", icon: Plug, label: () => t("account.nav.services"), memberOnly: true },
+  { id: "mcp", icon: Bot, label: () => t("account.nav.mcp"), memberOnly: true },
+  { id: "api", icon: KeyRound, label: () => t("account.nav.api"), memberOnly: true },
+  { id: "delete", icon: Trash2, label: () => t("account.nav.delete") },
+];
 
 export function AccountPage() {
   const { user } = useSession();
   const { hash } = useLocation();
   const services = useConnectedServices();
+  const content = useRef<HTMLDivElement>(null);
+  const [current, setCurrent] = useCurrentSection(content, SECTIONS[0].id);
   // Links to a section (#import) open the page there.
   useEffect(() => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [hash]);
   if (!user) return null;
+  const sections = SECTIONS.filter((s) => !(s.memberOnly && user.role === "guest") && (s.id !== "services" || !!services.data?.length));
   return (
-    <div className="mx-auto max-w-2xl space-y-10 px-5 py-8 sm:px-8 sm:py-12">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="mx-auto max-w-5xl px-5 py-8 sm:px-8 sm:py-12">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold">{t("account.title")}</h1>
         {/* Also reachable from here, should the sidebar's footer be out of reach. */}
         {user.role === "admin" && (
@@ -54,48 +96,58 @@ export function AccountPage() {
           </Link>
         )}
       </div>
-      <ProfileSection user={user} />
-      <EmailSection user={user} />
-      <PasswordSection />
-      <TwoFactorSection />
-      <Section title={t("passkeys.title")} id="passkeys">
-        <PasskeysPanel />
-      </Section>
-      <LanguageSection user={user} />
-      <ThemeSection />
-      <EmailPrefsSection />
-      {/* A guest has no space to import into, and no tokens nor connected apps. */}
-      {user.role !== "guest" && (
-        <>
-          <ImportSection />
-          <DemoSection />
-          {!!services.data?.length && (
-            <Section title={t("services.title")} id="services">
-              <ConnectedServices accounts={services.data} />
-            </Section>
+      <div className="lg:grid lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-10">
+        <SectionNav sections={sections} label={t("account.nav.label")} current={current} onPick={setCurrent} />
+        <div ref={content} className="space-y-6">
+          <ProfileSection user={user} />
+          <EmailSection user={user} />
+          <PasswordSection />
+          <TwoFactorSection />
+          <Section title={t("passkeys.title")} id="passkeys">
+            <PasskeysPanel />
+          </Section>
+          <LanguageSection user={user} />
+          <ThemeSection />
+          <EmailPrefsSection />
+          {/* A guest has no space to import into, and no tokens nor connected apps. */}
+          {user.role !== "guest" && (
+            <>
+              <ImportSection />
+              <DemoSection />
+              {!!services.data?.length && (
+                <Section title={t("services.title")} id="services">
+                  <ConnectedServices accounts={services.data} />
+                </Section>
+              )}
+              <Section title={t("mcp.title")} id="mcp">
+                <McpConnect />
+              </Section>
+              <Section title={t("tokens.title")} id="api">
+                <div className="space-y-6">
+                  <ApiTokens />
+                  <AgentActivityList />
+                </div>
+              </Section>
+            </>
           )}
-          <Section title={t("mcp.title")} id="mcp">
-            <McpConnect />
-          </Section>
-          <Section title={t("tokens.title")} id="api">
-            <div className="space-y-6">
-              <ApiTokens />
-              <AgentActivityList />
-            </div>
-          </Section>
-        </>
-      )}
-      <DeleteSection />
+          <DeleteSection />
+        </div>
+      </div>
     </div>
   );
 }
 
-function Section({ title, children, id }: { title: string; children: ReactNode; id?: string }) {
+/** One section of the page, as a card that the menu on the left scrolls to. */
+function Section({ title, children, id }: { title: string; children: ReactNode; id: string }) {
   return (
-    <section id={id} className="scroll-mt-16">
-      <h2 className="mb-3 border-b border-neutral-200 pb-2 text-lg font-semibold dark:border-neutral-800">{title}</h2>
-      {children}
-    </section>
+    <SectionCard id={id}>
+      <section aria-labelledby={`${id}-title`}>
+        <h2 id={`${id}-title`} className="mb-3 text-lg font-semibold">
+          {title}
+        </h2>
+        {children}
+      </section>
+    </SectionCard>
   );
 }
 
@@ -156,7 +208,7 @@ function ProfileSection({ user }: { user: PublicUser }) {
   }
 
   return (
-    <Section title={t("account.profile")}>
+    <Section title={t("account.profile")} id="profile">
       <div className="mb-4 flex items-center gap-4">
         <Avatar name={user.name} url={user.avatarUrl} size={64} />
         <div className="flex gap-2">
@@ -213,7 +265,7 @@ function EmailSection({ user }: { user: PublicUser }) {
   }
 
   return (
-    <Section title={t("auth.email")}>
+    <Section title={t("auth.email")} id="address">
       <form onSubmit={save} className="space-y-3">
         <Field
           label={t("account.emailAddress")}
@@ -269,7 +321,7 @@ function PasswordSection() {
   }
 
   return (
-    <Section title={t("auth.password")}>
+    <Section title={t("auth.password")} id="password">
       <form onSubmit={save} className="space-y-3">
         <Field
           label={t("account.currentPassword")}
@@ -507,7 +559,7 @@ function LanguageSection({ user }: { user: PublicUser }) {
     }
   }
   return (
-    <Section title={t("account.language")}>
+    <Section title={t("account.language")} id="language">
       <div className="max-w-xs">
         <LanguageSelect value={user.locale} onChange={change} />
       </div>
@@ -520,7 +572,7 @@ function ThemeSection() {
   const [theme, setChoice] = useState(getTheme());
   const tabs = useTabs();
   return (
-    <Section title={t("account.appearance")}>
+    <Section title={t("account.appearance")} id="appearance">
       <div role="radiogroup" aria-label={t("account.theme")} className="grid grid-cols-3 gap-2">
         {THEMES.map((th) => (
           <button
