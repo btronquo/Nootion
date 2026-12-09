@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { blob, index, type AnySQLiteColumn, integer, primaryKey, sqliteTable, sqliteView, text, uniqueIndex } from "drizzle-orm/sqlite-core";
-import type { CoverCredit } from "@nootion/shared";
+import type { CoverCredit, CustomTheme } from "@nootion/shared";
 
 const createdAt = () =>
   integer("created_at", { mode: "timestamp_ms" })
@@ -29,6 +29,8 @@ export const users = sqliteTable(
     inboxPageId: text("inbox_page_id"),
     // E-mails the user turned off, by kind (EmailPrefs); missing kinds are on.
     emailPrefs: text("email_prefs", { mode: "json" }).$type<Record<string, boolean>>().notNull().default({}),
+    // The colour themes the user made (My account › Themes), in order.
+    themes: text("themes", { mode: "json" }).$type<CustomTheme[]>().notNull().default([]),
     // The account at the SSO provider (the "sub" of its tokens), once linked.
     ssoSubject: text("sso_subject").unique(),
     // The provider's id for the account, given over SCIM.
