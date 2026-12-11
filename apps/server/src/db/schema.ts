@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { blob, index, type AnySQLiteColumn, integer, primaryKey, sqliteTable, sqliteView, text, uniqueIndex } from "drizzle-orm/sqlite-core";
-import type { CoverCredit, CustomTheme } from "@nootion/shared";
+import type { CoverCredit, CustomTheme, DatabaseFormConfig } from "@nootion/shared";
 
 const createdAt = () =>
   integer("created_at", { mode: "timestamp_ms" })
@@ -694,6 +694,32 @@ export const publicForms = sqliteTable(
   },
   (t) => [uniqueIndex("public_forms_block_unique").on(t.pageId, t.blockId)],
 );
+
+/** A database's public form: people without an account answer its questions, each answer making a row. */
+export const databaseForms = sqliteTable("database_forms", {
+  // One form per database.
+  databaseId: text("database_id")
+    .primaryKey()
+    .references(() => pages.id, { onDelete: "cascade" }),
+  token: text("token").notNull().unique(),
+  // Questions, texts and thank-you page (DatabaseFormConfig).
+  config: text("config", { mode: "json" }).notNull().$type<DatabaseFormConfig>(),
+  // Off: the link says the form is closed.
+  accepting: integer("accepting", { mode: "boolean" }).notNull().default(true),
+  // Who made the form: rows are added with their rights.
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  // Answers received.
+  responses: integer("responses").notNull().default(0),
+  // Same protection as public links: a password (argon2 hash) and an end date, both optional.
+  passwordHash: text("password_hash"),
+  expiresAt: integer("expires_at", { mode: "timestamp_ms" }),
+  createdAt: createdAt(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    .notNull()
+    .default(sql`(unixepoch('subsec') * 1000)`),
+});
 
 /** A discussion on a page: about a passage (anchor) or the whole page. Its messages are in `comments`. */
 export const commentThreads = sqliteTable(

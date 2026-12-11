@@ -21,7 +21,7 @@ export const UNLOCK_COOKIE = "nootion_unlock";
 /** Password attempts allowed per link and per minute, whoever makes them. */
 export const UNLOCK_ATTEMPTS_PER_MINUTE = 10;
 
-export type PublicKind = "page" | "form";
+export type PublicKind = "page" | "form" | "database_form";
 
 interface Protected {
   token: string;
@@ -30,7 +30,8 @@ interface Protected {
 }
 
 /** The addresses a link's cookie is sent to: everything the visitor's browser asks for that link. */
-const cookiePath = (kind: PublicKind, token: string) => (kind === "page" ? `/api/public/${token}` : `/api/forms/${token}`);
+const cookiePath = (kind: PublicKind, token: string) =>
+  kind === "page" ? `/api/public/${token}` : kind === "form" ? `/api/forms/${token}` : `/api/database-forms/${token}`;
 
 function sign(app: FastifyInstance, kind: PublicKind, link: Protected, until: number): string {
   return createHmac("sha256", secretKey(app.config.appSecret, "public-link-unlock"))

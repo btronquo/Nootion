@@ -7,6 +7,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- Public forms on databases: the "Form" button of a database makes a page anyone with its link can fill in, each
+  answer becoming a new row. Questions are the database's columns (title, text, number, date, select, checkbox, link,
+  e-mail, phone…) with their own wording, a line of help and "required"; a question can be asked only when an earlier
+  answer says so. After sending, a thank-you page (its own title and text, "send another answer") or another address.
+  The form can be paused, protected by a password and an end date, and shown inside another site. Robots filling a
+  hidden field are thanked and ignored. Administration › Forms lists the forms and turns them off.
 - Restore one block from the history: in a page's history, a deleted block (paragraph, heading, list item…) shows
   "Restore this block", which puts it alone back into the page, next to the blocks that surrounded it, and a changed
   block shows "Go back to this text", which puts its older wording in place of the new one. The rest of the page
