@@ -280,8 +280,9 @@ on a phone, offline use and imports.
     ([docs/QA.md](docs/QA.md));
   - "Map": the rows of a database as pins on a map, places added by address or with a click, the nearest ones to
     you ([docs/MAP.md](docs/MAP.md));
-  - "AI assistant" (off by default): summarise, translate, improve or continue a selection, or ask about it, with
-    your own key (Anthropic, OpenAI, Mistral) or a model on your network (Ollama); nothing is sent without a click
+  - "AI assistant" (off by default): summarise, translate, improve or continue a selection, or ask about it, chat
+    about a page or about everything one can read (the answer cites the pages, rights checked), with your own key
+    (Anthropic, OpenAI, Mistral) or a model on your network (Ollama); nothing is sent without a click
     ([docs/AI_ASSISTANT.md](docs/AI_ASSISTANT.md)).
 
 ### Import, export and backups

@@ -46,6 +46,21 @@ const TEXTS = {
     s2: "What is left to do?",
     s3: "Suggest a plan for this page",
     s4: "Write a conclusion",
+    scopePage: "This page",
+    scopeAll: "Everything",
+    scopeLabel: "Ask about",
+    askHello: "Ask anything about the pages you can read: the assistant looks for the passages that answer it and cites the pages.",
+    askHint: "Ask about your pages…",
+    askSent: "Only the passages that answer it are sent to {name} ({model}) with each question.",
+    askSentLocal: "Only the passages that answer it are sent to the model at {host} ({model}) with each question.",
+    indexWords: "{n} pages indexed, searched by words.",
+    indexMeaning: "{n} pages indexed, searched by words and by meaning.",
+    indexing: "{n} pages, being indexed by meaning…",
+    indexError: "Search by meaning: {error}",
+    sources: "Sources",
+    a1: "Which tasks are still open?",
+    a2: "What was decided at the last meetings?",
+    a3: "Which pages talk about the budget?",
   },
   fr: {
     menu: "IA",
@@ -91,6 +106,21 @@ const TEXTS = {
     s2: "Qu'est-ce qui reste à faire ?",
     s3: "Propose un plan pour cette page",
     s4: "Écris une conclusion",
+    scopePage: "Cette page",
+    scopeAll: "Tout l'espace",
+    scopeLabel: "Questions sur",
+    askHello: "Posez une question sur les pages que vous pouvez lire : l'assistant cherche les passages qui y répondent et cite les pages.",
+    askHint: "Une question sur vos pages…",
+    askSent: "Seuls les passages qui y répondent sont envoyés à {name} ({model}) avec chaque question.",
+    askSentLocal: "Seuls les passages qui y répondent sont envoyés au modèle de {host} ({model}) avec chaque question.",
+    indexWords: "{n} pages indexées, recherche par les mots.",
+    indexMeaning: "{n} pages indexées, recherche par les mots et par le sens.",
+    indexing: "{n} pages, indexation par le sens en cours…",
+    indexError: "Recherche par le sens : {error}",
+    sources: "Sources",
+    a1: "Quelles tâches sont encore ouvertes ?",
+    a2: "Qu'a-t-on décidé aux dernières réunions ?",
+    a3: "Quelles pages parlent du budget ?",
   },
   de: {
     menu: "KI",
@@ -136,6 +166,21 @@ const TEXTS = {
     s2: "Was ist noch zu tun?",
     s3: "Schlage eine Gliederung für diese Seite vor",
     s4: "Schreibe ein Fazit",
+    scopePage: "Diese Seite",
+    scopeAll: "Alles",
+    scopeLabel: "Fragen zu",
+    askHello: "Fragen Sie etwas zu den Seiten, die Sie lesen dürfen: Der Assistent sucht die Abschnitte, die es beantworten, und nennt die Seiten.",
+    askHint: "Eine Frage zu Ihren Seiten…",
+    askSent: "Nur die passenden Abschnitte werden mit jeder Frage an {name} gesendet ({model}).",
+    askSentLocal: "Nur die passenden Abschnitte werden mit jeder Frage an das Modell unter {host} gesendet ({model}).",
+    indexWords: "{n} Seiten indexiert, Suche nach Wörtern.",
+    indexMeaning: "{n} Seiten indexiert, Suche nach Wörtern und Bedeutung.",
+    indexing: "{n} Seiten, Indexierung nach Bedeutung läuft…",
+    indexError: "Suche nach Bedeutung: {error}",
+    sources: "Quellen",
+    a1: "Welche Aufgaben sind noch offen?",
+    a2: "Was wurde in den letzten Besprechungen entschieden?",
+    a3: "Welche Seiten handeln vom Budget?",
   },
   es: {
     menu: "IA",
@@ -181,6 +226,21 @@ const TEXTS = {
     s2: "¿Qué queda por hacer?",
     s3: "Propón un esquema para esta página",
     s4: "Escribe una conclusión",
+    scopePage: "Esta página",
+    scopeAll: "Todo",
+    scopeLabel: "Preguntas sobre",
+    askHello: "Pregunte lo que quiera sobre las páginas que puede leer: el asistente busca los pasajes que responden y cita las páginas.",
+    askHint: "Una pregunta sobre sus páginas…",
+    askSent: "Solo los pasajes que responden se envían a {name} ({model}) con cada pregunta.",
+    askSentLocal: "Solo los pasajes que responden se envían al modelo de {host} ({model}) con cada pregunta.",
+    indexWords: "{n} páginas indexadas, búsqueda por palabras.",
+    indexMeaning: "{n} páginas indexadas, búsqueda por palabras y por significado.",
+    indexing: "{n} páginas, indexación por significado en curso…",
+    indexError: "Búsqueda por significado: {error}",
+    sources: "Fuentes",
+    a1: "¿Qué tareas siguen abiertas?",
+    a2: "¿Qué se decidió en las últimas reuniones?",
+    a3: "¿Qué páginas hablan del presupuesto?",
   },
   it: {
     menu: "IA",
@@ -226,6 +286,21 @@ const TEXTS = {
     s2: "Cosa resta da fare?",
     s3: "Proponi una struttura per questa pagina",
     s4: "Scrivi una conclusione",
+    scopePage: "Questa pagina",
+    scopeAll: "Tutto",
+    scopeLabel: "Domande su",
+    askHello: "Chiedi qualsiasi cosa sulle pagine che puoi leggere: l'assistente cerca i passaggi che rispondono e cita le pagine.",
+    askHint: "Una domanda sulle tue pagine…",
+    askSent: "Solo i passaggi che rispondono vengono inviati a {name} ({model}) con ogni domanda.",
+    askSentLocal: "Solo i passaggi che rispondono vengono inviati al modello di {host} ({model}) con ogni domanda.",
+    indexWords: "{n} pagine indicizzate, ricerca per parole.",
+    indexMeaning: "{n} pagine indicizzate, ricerca per parole e per significato.",
+    indexing: "{n} pagine, indicizzazione per significato in corso…",
+    indexError: "Ricerca per significato: {error}",
+    sources: "Fonti",
+    a1: "Quali attività sono ancora aperte?",
+    a2: "Cosa si è deciso nelle ultime riunioni?",
+    a3: "Quali pagine parlano del budget?",
   },
 };
 
@@ -234,8 +309,12 @@ const LANGUAGES = ["en", "fr", "de", "es", "it", "pt", "nl", "pl", "sv", "da", "
 const ERROR_MARK = "\u0000";
 /** Longest page sent with a question (characters), as the server allows. */
 const MAX_PAGE = 30000;
-/** Conversations, per page, while the app is open. */
+/** Conversations, per page, while the app is open; and the one about everything, kept from page to page. */
 const chats = new Map();
+let everything = [];
+/** Starts an answer about everything: the pages cited, as JSON on one line. */
+const SOURCES_MARK = "\u0002";
+const SCOPE = "nootion-assistant-scope";
 const LAST_LANGUAGE = "nootion-assistant-language";
 
 const CSS = `
@@ -278,6 +357,22 @@ const CSS = `
 .ai-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .ai-chip { border: 1px solid rgba(124,58,237,.35); color: inherit; background: rgba(124,58,237,.06); border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 13px; cursor: pointer; }
 .ai-chip:hover { background: rgba(124,58,237,.14); }
+.ai-panel-wrap { display: flex; flex-direction: column; height: 100%; }
+.ai-scope { display: flex; align-items: center; gap: 8px; padding: 8px 14px 0; font-size: 12px; color: #737373; }
+.ai-scope-tabs { display: inline-flex; border: 1px solid rgba(128,128,128,.35); border-radius: 8px; padding: 2px; gap: 2px; }
+.ai-scope-tabs button { border: 0; background: transparent; color: inherit; font: inherit; font-size: 13px; padding: 3px 10px; border-radius: 6px; cursor: pointer; }
+.ai-scope-tabs button[aria-pressed="true"] { background: #7c3aed; color: #fff; }
+.ai-scope-tabs button[aria-pressed="false"]:hover { background: rgba(128,128,128,.12); }
+.ai-panel-wrap .ai-chat { min-height: 0; flex: 1; }
+.ai-cite { display: inline-block; min-width: 1.4em; padding: 0 4px; margin: 0 1px; border-radius: 6px; font-size: 11px; line-height: 1.5; text-align: center; vertical-align: 1px; background: rgba(124,58,237,.12); color: #6d28d9; text-decoration: none; font-weight: 600; }
+.dark .ai-cite { color: #c4b5fd; background: rgba(167,139,250,.18); }
+.ai-cite:hover { background: rgba(124,58,237,.25); }
+.ai-sources { margin-top: 6px; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.ai-sources-title { font-size: 12px; color: #737373; font-weight: 600; }
+.ai-source { display: flex; gap: 6px; align-items: baseline; color: inherit; text-decoration: none; border-radius: 6px; padding: 2px 4px; margin-left: -4px; }
+.ai-source:hover { background: rgba(128,128,128,.12); }
+.ai-source .ai-cite { flex: none; }
+.ai-source span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ai-chat-foot { border-top: 1px solid rgba(128,128,128,.2); padding: 8px 12px 10px; }
 .ai-chat-form { display: flex; gap: 6px; align-items: flex-end; }
 .ai-chat-form textarea { flex: 1; resize: none; max-height: 140px; min-height: 38px; }
@@ -289,10 +384,10 @@ const CSS = `
  * A light preview of the Markdown being written: headings, lists, quotes, bold, italics, code. Built as React elements
  * (never as HTML), so nothing the model writes can run in the page. The page gets real blocks once accepted.
  */
-function preview(h, text) {
+function preview(h, text, cite) {
   const inline = (s, key) => {
     const out = [];
-    const re = /(\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|\*[^*\s][^*]*\*|_[^_\s][^_]*_)/g;
+    const re = /(\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|\*[^*\s][^*]*\*|_[^_\s][^_]*_|\[\d{1,2}(?:\s*,\s*\d{1,2})*\])/g;
     let last = 0;
     let m;
     let i = 0;
@@ -300,7 +395,13 @@ function preview(h, text) {
       if (m.index > last) out.push(s.slice(last, m.index));
       const t = m[0];
       const k = `${key}-${i++}`;
-      if (t.startsWith("**") || t.startsWith("__")) out.push(h("strong", { key: k }, t.slice(2, -2)));
+      if (t.startsWith("[")) {
+        // A page cited by its number ([2], or [1, 3]): a link to it when it is among the sources.
+        const numbers = t.slice(1, -1).split(/\s*,\s*/);
+        const links = cite ? numbers.map((n, j) => cite(Number(n), `${k}-${j}`)) : [];
+        if (links.length && links.every(Boolean)) out.push(...links);
+        else out.push(t);
+      } else if (t.startsWith("**") || t.startsWith("__")) out.push(h("strong", { key: k }, t.slice(2, -2)));
       else if (t.startsWith("`")) out.push(h("code", { key: k }, t.slice(1, -1)));
       else out.push(h("em", { key: k }, t.slice(1, -1)));
       last = m.index + t.length;
@@ -573,9 +674,41 @@ export async function activate(nootion) {
     );
   }
 
-  /** The chat of the round button: questions about the page open, answers to insert in it. */
-  function Chat({ ctx }) {
-    const [messages, setMessages] = React.useState(() => chats.get(ctx.pageId) ?? []);
+  /** Opens a page of the app without reloading it (the router follows the history). */
+  const openPage = (e, id) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    window.history.pushState(null, "", `/page/${id}`);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  };
+  const citeLink = (source, key, label) =>
+    h("a", { key, className: "ai-cite", href: `/page/${source.id}`, title: source.title || "…", onClick: (e) => openPage(e, source.id) }, label ?? source.n);
+
+  /** The pages an answer cites, in order (all those sent when it cites none). */
+  const cited = (m) => {
+    if (!m.sources?.length) return [];
+    const used = new Set();
+    for (const [, list] of m.content.matchAll(/\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\]/g)) for (const n of list.split(/\s*,\s*/)) used.add(Number(n));
+    const shown = m.sources.filter((x) => used.has(x.n));
+    return shown.length ? shown : m.sources;
+  };
+
+  /** The answer's citations as links to the pages, for the page it is inserted in: [2] → [Title](address). */
+  const withLinks = (text, sources) =>
+    sources?.length
+      ? text.replace(/\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\]/g, (all, list) => {
+          const found = list.split(/\s*,\s*/).map((n) => sources.find((x) => x.n === Number(n)));
+          if (!found.every(Boolean)) return all;
+          return found.map((x) => `[${(x.title || "…").replace(/[[\]]/g, "")}](${window.location.origin}/page/${x.id})`).join(", ");
+        })
+      : text;
+
+  /**
+   * The chat of the round button: questions about the page open (answers to insert in it), or, with `everything`,
+   * about all the pages one can read, the pages cited under each answer.
+   */
+  function Chat({ ctx, everything: all }) {
+    const [messages, setMessages] = React.useState(() => (all ? everything : (chats.get(ctx.pageId) ?? [])));
     const [draft, setDraft] = React.useState("");
     const [running, setRunning] = React.useState(false);
     const [copied, setCopied] = React.useState(-1);
@@ -584,7 +717,8 @@ export async function activate(nootion) {
     const box = React.useRef(null);
 
     React.useEffect(() => {
-      chats.set(ctx.pageId, messages);
+      if (all) everything = messages;
+      else chats.set(ctx.pageId, messages);
       list.current?.scrollTo({ top: list.current.scrollHeight });
     }, [messages]);
     React.useEffect(() => {
@@ -609,29 +743,50 @@ export async function activate(nootion) {
           return next;
         });
       try {
-        const res = await nootion.fetch("/chat", {
-          method: "POST",
-          signal: c.signal,
-          body: {
-            pageId: ctx.pageId,
-            title: ctx.title(),
-            text: pageText().slice(0, MAX_PAGE),
-            messages: history.map(({ role, content }) => ({ role, content })),
-          },
-        });
+        const res = all
+          ? await nootion.fetch("/ask", { method: "POST", signal: c.signal, body: { messages: history.map(({ role, content }) => ({ role, content })) } })
+          : await nootion.fetch("/chat", {
+              method: "POST",
+              signal: c.signal,
+              body: {
+                pageId: ctx.pageId,
+                title: ctx.title(),
+                text: pageText().slice(0, MAX_PAGE),
+                messages: history.map(({ role, content }) => ({ role, content })),
+              },
+            });
         const reader = res.body.getReader();
         const decoder = new TextDecoder();
-        let all = "";
+        let raw = "";
+        let sources;
+        // The pages cited come first, on a line of their own.
+        const read = () => {
+          let body = raw;
+          if (all && body.startsWith(SOURCES_MARK)) {
+            const nl = body.indexOf("\n");
+            if (nl < 0) return null;
+            if (sources === undefined) {
+              try {
+                sources = JSON.parse(body.slice(1, nl)).sources ?? [];
+              } catch {
+                sources = [];
+              }
+            }
+            body = body.slice(nl + 1);
+          }
+          const cut = body.indexOf(ERROR_MARK);
+          return { text: cut >= 0 ? body.slice(0, cut) : body, error: cut >= 0 ? body.slice(cut + 1) : null };
+        };
         for (;;) {
           const { value, done } = await reader.read();
           if (done) break;
-          all += decoder.decode(value, { stream: true });
-          const cut = all.indexOf(ERROR_MARK);
-          update({ content: cut >= 0 ? all.slice(0, cut) : all });
+          raw += decoder.decode(value, { stream: true });
+          const now = read();
+          if (now) update({ content: now.text, ...(sources ? { sources } : {}) });
         }
-        const cut = all.indexOf(ERROR_MARK);
-        const text = cut >= 0 ? all.slice(0, cut) : all;
-        update({ content: text, pending: false, error: cut >= 0 ? all.slice(cut + 1) : text.trim() ? null : T.empty });
+        raw += decoder.decode();
+        const end = read() ?? { text: "", error: null };
+        update({ content: end.text, ...(sources ? { sources } : {}), pending: false, error: end.error ?? (end.text.trim() ? null : T.empty) });
       } catch (e) {
         if (c.signal.aborted) update({ pending: false, error: null, stopped: true });
         else update({ pending: false, error: e instanceof Error ? e.message : String(e) });
@@ -641,8 +796,8 @@ export async function activate(nootion) {
         void refresh();
       }
     };
-    const insert = async (text) => {
-      let content = text.trim();
+    const insert = async (text, sources) => {
+      let content = withLinks(text, sources).trim();
       try {
         const res = await nootion.api("/content", { method: "POST", body: { text: content } });
         if (Array.isArray(res.content) && res.content.length) content = res.content;
@@ -661,11 +816,17 @@ export async function activate(nootion) {
       }
     };
 
+    const ws = info?.workspace;
     const note = !info?.configured
       ? T.notConfigured
-      : fill(info.local ? T.chatSentLocal : T.chatSent, { name: info.provider, host: info.host, model: info.model }) +
-        (info.limit ? ` ${fill(T.usage, { used: info.used, limit: info.limit })}` : "") +
-        (pageText().length > MAX_PAGE ? ` ${fill(T.chatCut, { max: MAX_PAGE.toLocaleString(nootion.locale) })}` : "");
+      : all
+        ? fill(info.local ? T.askSentLocal : T.askSent, { name: info.provider, host: info.host, model: info.model }) +
+          (ws ? ` ${fill(!ws.meaning ? T.indexWords : ws.ready ? T.indexMeaning : T.indexing, { n: ws.pages.toLocaleString(nootion.locale) })}` : "") +
+          (ws?.error ? ` ${fill(T.indexError, { error: ws.error })}` : "") +
+          (info.limit ? ` ${fill(T.usage, { used: info.used, limit: info.limit })}` : "")
+        : fill(info.local ? T.chatSentLocal : T.chatSent, { name: info.provider, host: info.host, model: info.model }) +
+          (info.limit ? ` ${fill(T.usage, { used: info.used, limit: info.limit })}` : "") +
+          (pageText().length > MAX_PAGE ? ` ${fill(T.chatCut, { max: MAX_PAGE.toLocaleString(nootion.locale) })}` : "");
 
     return h(
       "div",
@@ -677,11 +838,13 @@ export async function activate(nootion) {
           h(
             React.Fragment,
             null,
-            h("div", { className: "ai-hello" }, T.chatHello),
+            h("div", { className: "ai-hello" }, all ? T.askHello : T.chatHello),
             h(
               "div",
               { className: "ai-chips" },
-              [T.s1, T.s2, T.s3, T.s4].map((s) => h("button", { key: s, type: "button", className: "ai-chip", onClick: () => ask(s) }, s)),
+              (all ? [T.a1, T.a2, T.a3] : [T.s1, T.s2, T.s3, T.s4]).map((s) =>
+                h("button", { key: s, type: "button", className: "ai-chip", onClick: () => ask(s) }, s),
+              ),
             ),
           ),
         messages.map((m, i) =>
@@ -690,7 +853,30 @@ export async function activate(nootion) {
             : h(
                 "div",
                 { key: i, className: "ai-msg-bot" },
-                h("div", { className: "ai-answer" }, preview(h, m.content), m.pending && h("span", { className: "ai-cursor", "aria-hidden": true })),
+                h(
+                  "div",
+                  { className: "ai-answer" },
+                  preview(h, m.content, (n, key) => {
+                    const source = m.sources?.find((x) => x.n === n);
+                    return source ? citeLink(source, key) : null;
+                  }),
+                  m.pending && h("span", { className: "ai-cursor", "aria-hidden": true }),
+                ),
+                !m.pending &&
+                  cited(m).length > 0 &&
+                  h(
+                    "div",
+                    { className: "ai-sources" },
+                    h("div", { className: "ai-sources-title" }, T.sources),
+                    cited(m).map((x) =>
+                      h(
+                        "a",
+                        { key: x.id, className: "ai-source", href: `/page/${x.id}`, onClick: (e) => openPage(e, x.id) },
+                        h("span", { className: "ai-cite" }, x.n),
+                        h("span", null, `${x.icon && !/^(https?:|\/)/.test(x.icon) ? `${x.icon} ` : ""}${x.title || "…"}`),
+                      ),
+                    ),
+                  ),
                 m.stopped && h("div", { className: "ai-state" }, T.stopped),
                 m.error && h("div", { className: "ai-error", role: "alert" }, m.error),
                 !m.pending &&
@@ -698,7 +884,7 @@ export async function activate(nootion) {
                   h(
                     "div",
                     { className: "ai-msg-tools" },
-                    ctx.canEdit && h("button", { type: "button", className: "ai-btn", onClick: () => insert(m.content) }, T.insertPage),
+                    ctx.canEdit && h("button", { type: "button", className: "ai-btn", onClick: () => insert(m.content, m.sources) }, T.insertPage),
                     h("button", { type: "button", className: "ai-btn", onClick: () => copy(m.content, i) }, copied === i ? T.copied : T.copy),
                   ),
               ),
@@ -721,8 +907,8 @@ export async function activate(nootion) {
             className: "ai-input",
             rows: 1,
             value: draft,
-            placeholder: T.chatHint,
-            "aria-label": T.chatHint,
+            placeholder: all ? T.askHint : T.chatHint,
+            "aria-label": all ? T.askHint : T.chatHint,
             onChange: (e) => {
               setDraft(e.target.value);
               e.target.style.height = "auto";
@@ -751,11 +937,54 @@ export async function activate(nootion) {
     );
   }
 
+  // What the chat is about: the page open, or everything (remembered, and kept open from page to page).
+  let scope = "page";
+  try {
+    if (localStorage.getItem(SCOPE) === "all") scope = "all";
+  } catch {
+    // No storage: the page.
+  }
+  const asksAll = () => scope === "all" && !!info?.workspace;
+
+  function Panel({ ctx }) {
+    const [, redraw] = React.useState(0);
+    const choose = (next) => {
+      scope = next;
+      try {
+        localStorage.setItem(SCOPE, next);
+      } catch {
+        // Kept until the app is reloaded.
+      }
+      redraw((n) => n + 1);
+      if (next === "all") void refresh().then(() => redraw((n) => n + 1));
+    };
+    const all = asksAll();
+    if (!info?.workspace) return h(Chat, { key: ctx.pageId, ctx });
+    return h(
+      "div",
+      { className: "ai-panel-wrap" },
+      h(
+        "div",
+        { className: "ai-scope" },
+        h("span", null, T.scopeLabel),
+        h(
+          "div",
+          { className: "ai-scope-tabs", role: "group", "aria-label": T.scopeLabel },
+          h("button", { type: "button", "aria-pressed": String(!all), onClick: () => choose("page") }, T.scopePage),
+          h("button", { type: "button", "aria-pressed": String(all), "data-assistant-scope": "all", onClick: () => choose("all") }, T.scopeAll),
+        ),
+      ),
+      all ? h(Chat, { key: "all", ctx, everything: true }) : h(Chat, { key: ctx.pageId, ctx }),
+    );
+  }
+
   nootion.registerPagePanel({
     label: T.chat,
     icon: "✨",
     visible: () => !!info?.available,
-    render: (ctx) => h(Chat, { key: ctx.pageId, ctx }),
+    // Questions on everything go on while one opens the pages cited.
+    keepOpen: asksAll,
+    render: (ctx) => h(Panel, { ctx }),
   });
 
   const entry = (id, icon) => ({

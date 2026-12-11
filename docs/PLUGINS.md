@@ -136,6 +136,9 @@ What `activate` receives:
 | `every(ms, task)` | repeated task |
 | `formulaFunction(name, { min, max, help, run })` | formula function computed on the server. `run` receives the already evaluated arguments (numbers, texts, booleans, lists, dates). |
 | `pages.role(userId, pageId)` | a user's role on a page |
+| `pages.readable(userId, pageIds)` | those of the pages given that a user may read (out of the trash), in the same order |
+| `content.changed(after, limit)` | pages, databases and rows changed after `after` (`{ updatedAt, id }` of the last one read, or null to start), oldest first, at most `limit` (200 by default, 1,000 at most), templates and trash left out: `{ id, kind, title, icon, workspaceId, parentId, updatedAt, text }`, `text` being the page's text and a row's values. To build an index of one's own; show a user only what `pages.readable` lets through. |
+| `content.ids()` | ids of all the pages, databases and rows out of the trash, to forget the others |
 | `HttpError` | error with an HTTP status |
 | `locale()` | language of the user being served (`"en"`, `"fr"`…) |
 | `userSecrets.get / set / delete(userId, value)` | data kept for one user (an account on another service, a token…), any JSON, stored encrypted with `APP_SECRET` and deleted with the user |
@@ -306,7 +309,8 @@ text (a paragraph per blank line) or editor blocks as JSON (for instance from `n
 per plugin), which opens a panel beside the page (over it on a phone); Escape or its ✕ closes it. `render(ctx)`
 draws its content, with `ctx.pageId`, `ctx.title()` and `ctx.text()` (the page as plain text, as it is now),
 `ctx.canEdit`, `ctx.insert(content)` (below the cursor, or at the end of the page; plain text or editor blocks) and
-`ctx.close()`.
+`ctx.close()`. The panel closes when another page is opened, unless `keepOpen()` returns true (a chat about every
+page, which follows the person from page to page: `render` is then called with the new page).
 
 To read a route that returns `nootion.stream(…)` as it arrives, `nootion.fetch(path, { method, body, signal })` gives
 the `Response` (it throws, like `nootion.api`, when the route answers with an error); pass an `AbortController`'s
