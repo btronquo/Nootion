@@ -100,6 +100,7 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
     if (input.dailyNotes !== undefined) set.dailyNotes = input.dailyNotes;
     if (input.localGraph !== undefined) set.localGraph = input.localGraph;
     if (input.blockRestore !== undefined) set.blockRestore = input.blockRestore;
+    if (input.pdfPreview !== undefined) set.pdfPreview = input.pdfPreview;
     if (changesEmail) set.email = input.email;
     if (input.newPassword) set.passwordHash = await hashPassword(input.newPassword);
     const updated = Object.keys(set).length ? app.db.update(users).set(set).where(eq(users.id, user.id)).returning().get() : user;

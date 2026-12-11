@@ -195,6 +195,11 @@ Operators, by column type:
 | --- | --- |
 | `POST /api/pages/:id/attachments` | Uploads a file (`multipart/form-data`, field `file`): `{ "attachment": { "id", "filename", "url" } }`. Put its `url` in the content (`![photo](/api/attachments/…)`) or in a file column. |
 | `GET /api/attachments/:id` | Downloads it (`?download` to save it under its name). |
+| `GET /api/attachments/:id/pdf` | An attached PDF and its highlights: `{ "pdf": { "attachmentId", "pageId", "filename", "url", "canAnnotate", "highlights": [{ "id", "page", "rects", "text", "color", "threadId", "authorName" }] } }`. Rectangles are fractions of the page's width and height. |
+| `POST /api/attachments/:id/highlights` | Highlights words of a PDF (the "commenter" role on its page): `{ "page": 3, "rects": [{ "x": 0.1, "y": 0.2, "w": 0.5, "h": 0.02 }], "text": "…", "color": "yellow" }` (`yellow`, `green`, `blue` or `pink`). |
+| `PATCH /api/pdf-highlights/:id` | Changes its colour: `{ "color" }`. Its author, or an editor of the page. |
+| `DELETE /api/pdf-highlights/:id` | Deletes it; a comment thread it started stays on the page. |
+| `POST /api/pdf-highlights/:id/quote` | Quotes it at the end of another page you can edit: `{ "pageId" }`. The words go in a quote, followed by a link back to the passage. |
 
 ## Automations
 
@@ -267,7 +272,7 @@ at least the "commenter" role.
 | Request | What it does |
 | --- | --- |
 | `GET /api/pages/:id/comments` | The page's threads, open ones first, each with its `comments`. |
-| `POST /api/pages/:id/comments` | Starts a thread: `{ "body" }` on the whole page. (The editor also sends an `anchor`, positions in the live document.) |
+| `POST /api/pages/:id/comments` | Starts a thread: `{ "body" }` on the whole page. (The editor also sends an `anchor`, positions in the live document.) `{ "body", "pdfHighlight" }` starts it on a highlight of a PDF attached to the page; the thread then has `pdf: { "highlightId", "attachmentId", "filename", "page" }`. |
 | `POST /api/comments/threads/:id/replies` | Answers a thread: `{ "body" }`. Answering a resolved thread opens it again. |
 | `POST /api/comments/threads/:id/resolve` | `{ "resolved": true }` or `false`. |
 | `PATCH /api/comments/:id` | Changes your comment: `{ "body" }`. |

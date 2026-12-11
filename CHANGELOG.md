@@ -7,6 +7,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- PDFs in pages: an attached PDF shows its pages where it is, and opens on the whole screen to read, zoom, and
+  select words to highlight (four colours), comment on (a thread in the page's comments, showing the file and its
+  page) or quote in another page (with a link back to the passage). Highlights are listed beside the file with their
+  comments. Editors can hide a PDF's pages; everyone can turn them off in My account › Appearance.
 - Public forms on databases: the "Form" button of a database makes a page anyone with its link can fill in, each
   answer becoming a new row. Questions are the database's columns (title, text, number, date, select, checkbox, link,
   e-mail, phone…) with their own wording, a line of help and "required"; a question can be asked only when an earlier

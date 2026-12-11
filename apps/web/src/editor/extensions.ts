@@ -81,7 +81,8 @@ export function baseExtensions(opts: {
     DetailsContent,
     Columns,
     Column,
-    FileAttachment,
+    // PDFs show their pages in the app, not in public views (their highlights are for the people of the server).
+    FileAttachment.configure({ preview: !opts.publicToken }),
     PageLink.configure(opts.pageLink ?? {}),
     DateMention,
     UserMention,

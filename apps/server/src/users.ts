@@ -27,6 +27,7 @@ export function toPublicUser(u: UserRow): PublicUser {
     dailyNotes: u.dailyNotes,
     localGraph: u.localGraph,
     blockRestore: u.blockRestore,
+    pdfPreview: u.pdfPreview,
     createdAt: u.createdAt.toISOString(),
   };
 }

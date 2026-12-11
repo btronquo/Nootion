@@ -16,7 +16,8 @@ import {
   type CommentThread,
   type Locale,
 } from "@nootion/shared";
-import { commentNotifications, comments, commentThreads, pageMentions, pages, users } from "../db/schema.js";
+import { attachments, commentNotifications, comments, commentThreads, pageMentions, pages, pdfHighlights, users } from "../db/schema.js";
+import { pdfRefsForThreads } from "./pdf.js";
 import { listPageMentions } from "../mentions.js";
 import { HttpError, notFound, parseBody, requireUser } from "../http.js";
 import { getPageRole, requirePageRole } from "../permissions.js";
@@ -53,10 +54,23 @@ export const commentRoutes: FastifyPluginAsync = async (app) => {
     const user = requireUser(req);
     const { page } = pageAccess(user.id, req.params.pageId, true);
     const input = parseBody(createThreadInput, req.body);
+    // About a highlight in a PDF of this page, which has no thread yet: its words are the quote.
+    const highlight = input.pdfHighlight
+      ? db
+          .select({ id: pdfHighlights.id, text: pdfHighlights.text, threadId: pdfHighlights.threadId })
+          .from(pdfHighlights)
+          .innerJoin(attachments, eq(attachments.id, pdfHighlights.attachmentId))
+          .where(and(eq(pdfHighlights.id, input.pdfHighlight), eq(attachments.pageId, page.id)))
+          .get()
+      : undefined;
+    if (input.pdfHighlight && !highlight) throw notFound();
+    if (highlight?.threadId) throw new HttpError(409, "already_commented", t("pdf.alreadyCommented"));
     const id = randomUUID();
+    const quote = highlight ? highlight.text.slice(0, 1000) : input.anchor ? input.quote : "";
     db.insert(commentThreads)
-      .values({ id, pageId: page.id, anchorStart: input.anchor?.start ?? null, anchorEnd: input.anchor?.end ?? null, quote: input.anchor ? input.quote : "" })
+      .values({ id, pageId: page.id, anchorStart: input.anchor?.start ?? null, anchorEnd: input.anchor?.end ?? null, quote })
       .run();
+    if (highlight) db.update(pdfHighlights).set({ threadId: id }).where(eq(pdfHighlights.id, highlight.id)).run();
     await addComment(id, user.id, input.body);
     return { thread: listThreads(db, page.id, id)[0] };
   });
@@ -220,12 +234,17 @@ export function listThreads(db: Db, pageId: string, onlyThread?: string): Commen
     .orderBy(asc(comments.createdAt))
     .all();
   const names = userNames(db);
+  const pdf = pdfRefsForThreads(
+    db,
+    threads.map((th) => th.id),
+  );
   return threads
     .map((th) => ({
       id: th.id,
       pageId: th.pageId,
       anchor: th.anchorStart && th.anchorEnd ? { start: th.anchorStart, end: th.anchorEnd } : null,
       quote: th.quote,
+      pdf: pdf.get(th.id) ?? null,
       resolvedAt: th.resolvedAt?.toISOString() ?? null,
       resolvedByName: th.resolvedBy ? (names.get(th.resolvedBy)?.name ?? null) : null,
       comments: list
