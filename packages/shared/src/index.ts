@@ -31,6 +31,7 @@ export * from "./sso.js";
 export * from "./branding.js";
 export * from "./fonts.js";
 export * from "./themes.js";
+export * from "./sites.js";
 export * from "./gallery.js";
 export * from "./settings.js";
 export * from "./audit.js";

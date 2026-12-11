@@ -354,6 +354,16 @@ export const publicLinks = sqliteTable("public_links", {
   // Optional protection: visitors type the password first (argon2 hash), and the link stops working after the date.
   passwordHash: text("password_hash"),
   expiresAt: integer("expires_at", { mode: "timestamp_ms" }),
+  // Mini-site: the page and its subpages published as a site, with a header, a search box and the site's own colour.
+  site: integer("site", { mode: "boolean" }).notNull().default(false),
+  siteTitle: text("site_title"),
+  siteDescription: text("site_description"),
+  // The image shown when the site is shared (an attachment of the published page); null: the page's cover.
+  siteImage: text("site_image"),
+  // The site's accent colour (#rrggbb); null: the server's blue.
+  siteAccent: text("site_accent"),
+  // A domain of its own (docs.example.org), lower-case, pointed at this server.
+  siteDomain: text("site_domain").unique(),
   createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: createdAt(),
 });

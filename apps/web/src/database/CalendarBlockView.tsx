@@ -1,3 +1,4 @@
+import { publicPath } from "../lib/site";
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -74,7 +75,7 @@ export function CalendarBlockView({ node, updateAttributes, editor, extension }:
         const entry: CalendarEntry = {
           key: `${data.id}:${row.id}`,
           row,
-          href: token ? `/p/${token}/${row.id}` : `/page/${row.id}`,
+          href: token ? publicPath(token, row.id) : `/page/${row.id}`,
           movable,
           color: source.color,
           hint: pageTitle(data.title),

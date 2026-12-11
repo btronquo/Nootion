@@ -7,6 +7,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- Mini-sites: under its public link, a page and its subpages can be published as a small website (documentation,
+  public wiki, portfolio). The site has its name and the server's logo above a search box (titles and text of its
+  pages; "/" or Ctrl+K) and the list of its pages, a trail above each page and links to the previous and next pages,
+  its own colour, and a title, description and preview image for the cards shown where its address is shared. It can
+  have a domain of its own, pointed at the server. The public link's password and end date still apply.
+  Administration › Mini-sites lists the sites and turns sites, or their domains, off.
 - Filterable graph: the graph keeps only the pages of one space, or the rows of a database with a tag (an option of a
   select or multi-select column) and the pages linked to them. The local graph shows only the pages around one page,
   1 to 3 links away: right-click a dot in the graph, or "Local graph" in the menu of a page or in the command palette

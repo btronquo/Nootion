@@ -14,6 +14,7 @@ import { TrashPage } from "./pages/TrashPage";
 import { RemindersPage } from "./pages/RemindersPage";
 import { CapturePage } from "./components/QuickCapture";
 import { PublicPage } from "./pages/PublicPage";
+import { domainSiteToken } from "./lib/site";
 import { AccountPage } from "./pages/AccountPage";
 import { OauthAuthorizePage } from "./pages/OauthAuthorizePage";
 import { PublicFormPage } from "./pages/PublicFormPage";
@@ -34,6 +35,16 @@ export function App() {
     return (
       <Routes>
         <Route path="/f/:token" element={<PublicFormPage />} />
+      </Routes>
+    );
+  }
+  // A mini-site on a domain of its own: that domain only shows the site.
+  if (domainSiteToken() && !location.pathname.startsWith("/p/")) {
+    return (
+      <Routes>
+        <Route path="/" element={<PublicPage />} />
+        <Route path="/:pageId" element={<PublicPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     );
   }
