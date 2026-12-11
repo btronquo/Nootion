@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { blob, index, type AnySQLiteColumn, integer, primaryKey, sqliteTable, sqliteView, text, uniqueIndex } from "drizzle-orm/sqlite-core";
-import type { CoverCredit, CustomTheme, DatabaseFormConfig } from "@nootion/shared";
+import type { CoverCredit, CustomTheme, DatabaseFormConfig, PdfHighlightColor, PdfRect } from "@nootion/shared";
 
 const createdAt = () =>
   integer("created_at", { mode: "timestamp_ms" })
@@ -37,6 +37,7 @@ export const users = sqliteTable(
     localGraph: integer("local_graph", { mode: "boolean" }).notNull().default(true),
     // "Restore this block" is offered on the changes shown in a page's history; on until the person turns it off.
     blockRestore: integer("block_restore", { mode: "boolean" }).notNull().default(true),
+    pdfPreview: integer("pdf_preview", { mode: "boolean" }).notNull().default(true),
     // E-mails the user turned off, by kind (EmailPrefs); missing kinds are on.
     emailPrefs: text("email_prefs", { mode: "json" }).$type<Record<string, boolean>>().notNull().default({}),
     // The colour themes the user made (My account › Themes), in order.
@@ -760,6 +761,30 @@ export const comments = sqliteTable(
     syncClock: integer("sync_clock").notNull().default(0),
   },
   (t) => [index("comments_thread_idx").on(t.threadId)],
+);
+
+/**
+ * Words highlighted in an attached PDF (pdf.ts). Who may see or add them follows the page the file is attached to;
+ * a highlight may start a comment thread on that page.
+ */
+export const pdfHighlights = sqliteTable(
+  "pdf_highlights",
+  {
+    id: text("id").primaryKey(),
+    attachmentId: text("attachment_id")
+      .notNull()
+      .references(() => attachments.id, { onDelete: "cascade" }),
+    // Page of the file, from 1.
+    page: integer("page").notNull(),
+    // Fractions of the page's width and height.
+    rects: text("rects", { mode: "json" }).$type<PdfRect[]>().notNull(),
+    text: text("text").notNull(),
+    color: text("color").$type<PdfHighlightColor>().notNull().default("yellow"),
+    threadId: text("thread_id").references(() => commentThreads.id, { onDelete: "set null" }),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("pdf_highlights_attachment_idx").on(t.attachmentId), index("pdf_highlights_thread_idx").on(t.threadId)],
 );
 
 /** Someone was mentioned in a comment, or a thread they take part in got a reply. */

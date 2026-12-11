@@ -52,6 +52,7 @@ import { isMac } from "../components/QuickCapture";
 import { SyncStatus } from "../components/SyncStatus";
 import { useSession } from "../lib/session";
 import { CommentsPanel, type DraftAnchor } from "../comments/CommentsPanel";
+import { PdfViewerHost } from "../pdf/PdfViewerHost";
 import { useComments } from "../comments/queries";
 import { nextRunText, recurrenceText, RecurrenceDialog, useRecurrence } from "../components/RecurrenceDialog";
 import { PageGlyph, pageIcon } from "../lib/icons";
@@ -441,6 +442,16 @@ function PageView({ page }: { page: PageDetail }) {
           onClose={() => {
             setCommentsOpen(false);
             setDraft(null);
+          }}
+        />
+      )}
+      {page.kind !== "database" && (
+        <PdfViewerHost
+          pageId={page.id}
+          onOpenThread={(id) => {
+            setDraft(null);
+            setCommentsOpen(true);
+            setActiveThread(id);
           }}
         />
       )}

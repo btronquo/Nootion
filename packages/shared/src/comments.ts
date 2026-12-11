@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { PdfHighlightRef } from "./pdf.js";
 
 /**
  * Comments on pages. A thread is about a passage of the page (its anchor, two Yjs relative positions that follow the
@@ -21,6 +22,8 @@ export interface CommentThread {
   anchor: { start: string; end: string } | null;
   /** The passage as it was when the thread started. */
   quote: string;
+  /** The thread was started from a highlight in an attached PDF. */
+  pdf?: PdfHighlightRef | null;
   resolvedAt: string | null;
   resolvedByName: string | null;
   comments: CommentInfo[];
@@ -50,6 +53,8 @@ export const createThreadInput = z.object({
   body,
   anchor: z.object({ start: position, end: position }).nullable().default(null),
   quote: z.string().max(1000).default(""),
+  /** A highlight in a PDF attached to the page, which the thread is about (its quote is the highlighted words). */
+  pdfHighlight: z.string().min(1).max(64).optional(),
 });
 export const commentBodyInput = z.object({ body });
 export const resolveThreadInput = z.object({ resolved: z.boolean() });

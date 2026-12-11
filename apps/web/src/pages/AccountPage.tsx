@@ -586,6 +586,10 @@ function ThemeSection() {
     await api("/auth/me", { method: "PATCH", body: { blockRestore: on } });
     await refresh();
   };
+  const setPdfPreview = async (on: boolean) => {
+    await api("/auth/me", { method: "PATCH", body: { pdfPreview: on } });
+    await refresh();
+  };
   return (
     <Section title={t("account.appearance")} id="appearance">
       <div role="radiogroup" aria-label={t("account.theme")} className="grid grid-cols-3 gap-2">
@@ -665,6 +669,19 @@ function ThemeSection() {
           </span>
         </label>
       )}
+      <label className="mt-4 flex items-start gap-2 text-sm">
+        <input
+          type="checkbox"
+          className="mt-0.5 h-4 w-4 accent-blue-600"
+          checked={user?.pdfPreview !== false}
+          onChange={(e) => void setPdfPreview(e.target.checked)}
+          data-pdf-preview-setting
+        />
+        <span>
+          {t("pdf.previewSetting")}
+          <span className="mt-0.5 block text-xs text-neutral-500">{t("pdf.previewSettingHelp")}</span>
+        </span>
+      </label>
     </Section>
   );
 }

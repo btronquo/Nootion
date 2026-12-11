@@ -1,7 +1,7 @@
 # Writing, finding and printing
 
 This page explains, for everyday users, the editor and search features that are not obvious at first sight:
-selecting several blocks, text colours, code blocks, equations, the list of all your to-dos, locking a page or a database, the command palette,
+selecting several blocks, text colours, code blocks, equations, the list of all your to-dos, reading and annotating PDFs, locking a page or a database, the command palette,
 search filters and saved searches, and printing a page or saving it as PDF. Importing Markdown, HTML, Word or CSV
 files is described in
 [DEPLOYMENT.md](DEPLOYMENT.md#importing-from-files).
@@ -220,6 +220,28 @@ page, without going back on the rest of it:
 Nothing is lost: the page as it was before is kept as a version, and a block already back in the page isn't added
 twice. It needs edit rights, and an unlocked page. The button can be turned off in **My account › Appearance**
 ("Restore this block" in the history); restoring a whole version stays available either way.
+
+## Reading and annotating PDFs
+
+A PDF attached to a page shows its pages right there, one at a time, with arrows to turn them. Clicking it opens
+it on the whole screen, to scroll through all its pages and zoom in or out.
+
+![A PDF open on the whole screen: highlighted lines in yellow and green, and the list of highlights with a comment](screenshots/pdf-viewer.png)
+
+In the full-screen view, select words to:
+
+- **highlight** them in yellow, green, blue or pink;
+- **comment** on them: the comment starts a thread in the page's comments, like a comment on a passage of text, with
+  the name of the file and its page; mentions and replies work the same way;
+- **quote** them in another page: the words are added at its end in a quote, with a link (“file.pdf, p. 3”) that
+  opens the file on that passage.
+
+The highlights are listed beside the file, by page, with their comments. Clicking one goes to it; its menu changes
+its colour, copies it as a quote to paste anywhere, or deletes it. Everyone who can read the page sees the
+highlights; highlighting takes the right to comment, and a highlight is changed or deleted by its author or by an
+editor of the page. The editors of a page can hide the pages of a PDF (the eye at its top right), leaving its name
+and size. Showing the pages can be turned off for yourself in **My account › Appearance**. Public pages and
+mini-sites keep a link to download the file.
 
 ## Locking a page or a database
 

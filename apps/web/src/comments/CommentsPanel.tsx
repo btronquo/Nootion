@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MutableRefObject } from "react";
-import { Check, MessageSquare, MoreHorizontal, RotateCcw, X } from "lucide-react";
+import { Check, FileText, MessageSquare, MoreHorizontal, RotateCcw, X } from "lucide-react";
+import { openPdfViewer } from "../pdf/open";
 import { intlLocale, t, type CommentInfo, type CommentThread, type UserDirectoryEntry } from "@nootion/shared";
 import { api } from "../lib/api";
 import { useUserDirectory } from "../lib/queries";
@@ -144,7 +145,28 @@ function Thread({
     >
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          {thread.anchor ? <Quote text={thread.quote} /> : <p className="mb-2 text-xs text-neutral-400">{t("comments.onPage")}</p>}
+          {thread.pdf ? (
+            <>
+              <button
+                className="mb-1 flex max-w-full items-center gap-1 text-xs text-neutral-500 hover:text-neutral-800 hover:underline dark:hover:text-neutral-200"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onActive(thread.id);
+                  openPdfViewer({ attachmentId: thread.pdf!.attachmentId, highlightId: thread.pdf!.highlightId });
+                }}
+                title={t("pdf.showInFile")}
+                data-thread-pdf
+              >
+                <FileText size={12} className="shrink-0 text-red-500" />
+                <span className="truncate">{t("pdf.quoteSource", { name: thread.pdf.filename, page: thread.pdf.page })}</span>
+              </button>
+              <Quote text={thread.quote} />
+            </>
+          ) : thread.anchor ? (
+            <Quote text={thread.quote} />
+          ) : (
+            <p className="mb-2 text-xs text-neutral-400">{t("comments.onPage")}</p>
+          )}
         </div>
         {canComment && (
           <button
@@ -280,7 +302,7 @@ function CommentText({ body, users }: { body: string; users: UserDirectoryEntry[
  * Where a comment is written. Typing "@" offers the people of the instance; a picked person is written "@Name" and
  * sent as a mention.
  */
-function Composer({
+export function Composer({
   onSubmit,
   onCancel,
   placeholder,
