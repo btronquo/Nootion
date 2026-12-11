@@ -37,6 +37,7 @@ import { api, ApiError } from "../lib/api";
 import { useSession } from "../lib/session";
 import { getTheme, setTheme, useColorTheme, type ThemeChoice } from "../lib/theme";
 import { setTabsEnabled, useTabs } from "../lib/tabs";
+import { useDailyNotes } from "../components/Journal";
 import { pickFiles } from "../editor/upload";
 import { Avatar } from "../components/Avatar";
 import { Button, ErrorText, Field, LanguageSelect, Rich, Select } from "../components/ui";
@@ -577,6 +578,8 @@ function ThemeSection() {
   // A colour theme in use sets light or dark itself: none of the three is chosen then.
   const colorTheme = useColorTheme();
   const tabs = useTabs();
+  const dailyNotes = useDailyNotes();
+  const { user } = useSession();
   return (
     <Section title={t("account.appearance")} id="appearance">
       <div role="radiogroup" aria-label={t("account.theme")} className="grid grid-cols-3 gap-2">
@@ -611,6 +614,21 @@ function ThemeSection() {
           <span className="mt-0.5 block text-xs text-neutral-500">{t("tabs.help")}</span>
         </span>
       </label>
+      {user?.role !== "guest" && (
+        <label className="mt-4 flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="mt-0.5 h-4 w-4 accent-blue-600"
+            checked={dailyNotes.enabled}
+            onChange={(e) => void dailyNotes.setEnabled(e.target.checked)}
+            data-daily-notes-setting
+          />
+          <span>
+            {t("journal.setting")}
+            <span className="mt-0.5 block text-xs text-neutral-500">{t("journal.settingHelp")}</span>
+          </span>
+        </label>
+      )}
     </Section>
   );
 }

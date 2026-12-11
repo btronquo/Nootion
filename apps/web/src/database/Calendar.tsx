@@ -18,7 +18,7 @@ import { OPTION_CLASSES } from "./format";
 import { useOpenRow } from "../components/RowPeek";
 
 /** First day of the week in the user's language (1 = Monday, as getDay() counts, 0 = Sunday). */
-function weekStart(): number {
+export function weekStart(): number {
   try {
     const locale = new Intl.Locale(intlLocale()) as Intl.Locale & { getWeekInfo?: () => { firstDay: number }; weekInfo?: { firstDay: number } };
     const first = (locale.getWeekInfo?.() ?? locale.weekInfo)?.firstDay;

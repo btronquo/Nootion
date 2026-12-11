@@ -100,6 +100,32 @@ You can only check the to-dos of pages you may edit; the others show a box you c
 of pages in the trash are not listed. The home page has a **Tasks** widget with the first to-dos (the dated ones
 first) and a link to the whole list; add it to any page with *Tasks* in the "/" menu.
 
+## Daily notes
+
+Daily notes are **off until you turn them on**, so that nobody gets a sidebar entry they don't use: tick *Show daily
+notes* in *My account › Appearance*, choose *Show daily notes* in the command palette, or turn them on from their card
+in the guided tour. Turned off again, the entry and the shortcut go away; the notes already written stay where they
+are.
+
+Once on, **Today's note**, in the sidebar under *Quick capture*, opens the page of the day: *Friday, December 11, 2026*. It is
+made the first time it is opened, under a **Journal** page at the top of your personal space, and opened again the
+rest of the day. Ctrl+Alt+J (⌃⌥J on a Mac) and *Open today's note* in the command palette do the same.
+
+- **Write anything**: it is an ordinary page, with its blocks, to-dos, dates and databases. Its title can be changed:
+  the note stays the note of its day.
+- **Previous note / Next note**, above the title, go to the nearest days that have a note, skipping the empty ones.
+- **Choose a day** opens a calendar of the month, the days with a note marked with a dot. A click opens the note of
+  that day, made if needed: a note for yesterday, or one prepared for a meeting next week. *Today* comes back to
+  today's note.
+- **A template**: at the bottom of the calendar, *New notes start from* picks one of your page templates (mark a page
+  as a template in its menu). Each new note is then a copy of it, its icon and cover included. Notes already written
+  don't change.
+- Newer notes sit higher in the sidebar, under *Journal*, and the journal page links to each of them.
+
+"Today" is the day on your device, wherever you are. Each person has their own journal; a note can be shared or moved
+like any page, and a note in the trash is no longer the note of its day (opening that day makes a new one). Guests
+have no journal.
+
 ## Page covers from photo libraries
 
 *Add a cover* (or *Change cover*) opens the gallery (gradients, an upload, a link) and one tab per photo library the

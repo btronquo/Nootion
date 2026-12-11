@@ -69,6 +69,10 @@ export interface PageDetail extends PageSummary {
   template: boolean;
   /** Locked: the content is read-only for everyone until someone who can edit unlocks it (for a database: its columns and views). */
   locked: boolean;
+  /** A daily note: the day it is about ("YYYY-MM-DD"); null for other pages. */
+  journalDate: string | null;
+  /** The reader's own journal, the page their daily notes live under. */
+  journal: boolean;
 }
 
 /** A page the user opened lately, for "Recently visited". */

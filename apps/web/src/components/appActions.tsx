@@ -7,6 +7,7 @@ import {
   FilePlus,
   Globe,
   Home,
+  CalendarDays,
   Inbox,
   Library,
   ListChecks,
@@ -32,6 +33,7 @@ import { useSession } from "../lib/session";
 import { setTheme, type ThemeChoice } from "../lib/theme";
 import { getTabs, setTabsEnabled } from "../lib/tabs";
 import { captureShortcutLabel } from "./QuickCapture";
+import { journalShortcutLabel, useDailyNotes } from "./Journal";
 import { startTour } from "../lib/onboarding";
 
 const canAddPages = (w: WorkspaceSummary) => w.role === "owner" || w.role === "editor";
@@ -40,7 +42,18 @@ const canAddPages = (w: WorkspaceSummary) => w.role === "owner" || w.role === "e
  * The palette's actions of the whole app: create in a space, quick capture, go to a part of the app, theme and
  * language.
  */
-export function useAppActions({ capture, newSpace, hasSync }: { capture: () => void; newSpace: () => void; hasSync: boolean }) {
+export function useAppActions({
+  capture,
+  dailyNote,
+  newSpace,
+  hasSync,
+}: {
+  capture: () => void;
+  dailyNote: () => void;
+  newSpace: () => void;
+  hasSync: boolean;
+}) {
+  const dailyNotes = useDailyNotes();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const refresh = useRefreshPages();
@@ -105,6 +118,16 @@ export function useAppActions({ capture, newSpace, hasSync }: { capture: () => v
         icon: <Inbox size={16} />,
         shortcut: captureShortcutLabel(),
         run: capture,
+      },
+      {
+        id: "journal.today",
+        title: () => t("journal.open"),
+        keywords: () => t("journal.keywords"),
+        section: "create",
+        icon: <CalendarDays size={16} />,
+        shortcut: journalShortcutLabel(),
+        when: () => dailyNotes.enabled,
+        run: dailyNote,
       },
       { id: "space.new", title: () => t("workspace.new"), keywords: () => create, section: "create", icon: <Plus size={16} />, run: newSpace },
     );
@@ -178,6 +201,17 @@ export function useAppActions({ capture, newSpace, hasSync }: { capture: () => v
         run: () => setTheme(choice),
       });
     }
+
+    // Daily notes, off until turned on.
+    actions.push({
+      id: "journal:toggle",
+      title: () => (dailyNotes.enabled ? t("journal.hide") : t("journal.show")),
+      keywords: () => `${t("journal.keywords")} ${t("account.appearance")}`,
+      section: "settings",
+      icon: <CalendarDays size={16} />,
+      when: () => !guest,
+      run: () => void dailyNotes.setEnabled(!dailyNotes.enabled),
+    });
 
     // The tab bar, on wide screens only.
     actions.push({

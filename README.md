@@ -181,6 +181,8 @@ on a phone, offline use and imports.
   passage as the page is edited. "@" mentions someone, in a comment or in the page, and notifies them.
 - Quick capture (Ctrl+Alt+N or ⌘⌥N, or shared from another app to the installed app): a note dropped in your inbox,
   to file later.
+- Daily notes (optional, off by default; Ctrl+Alt+J, or ⌃⌥J on a Mac): one page per day under *Journal* in your
+  personal space, made from the template you choose, with the previous and next notes and a calendar to go to any day.
 - Page history: versions kept automatically with their authors, changes highlighted, any version restored.
 - Backlinks: each page lists the pages that mention it.
 - Page graph: the pages of your spaces and the links between them, as a map to explore, with the rows of your

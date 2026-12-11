@@ -24,6 +24,7 @@ export function toPublicUser(u: UserRow): PublicUser {
     disabled: u.disabled,
     locale: isLocale(u.locale) ? u.locale : "en",
     twoFactor: !!u.totpSecret,
+    dailyNotes: u.dailyNotes,
     createdAt: u.createdAt.toISOString(),
   };
 }
