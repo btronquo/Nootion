@@ -1,6 +1,8 @@
 import { z } from "zod";
+import type { PublicSiteInfo } from "./sites.js";
 import type { WorkspaceRole } from "./workspaces.js";
 import { coverCreditSchema, type CoverCredit } from "./covers.js";
+import { pageFontSchema } from "./fonts.js";
 
 /**
  * Access level on a page, from lowest to highest.
@@ -54,6 +56,8 @@ export interface PageDetail extends PageSummary {
   description: string;
   /** Content uses the whole window width instead of a centered column. */
   fullWidth: boolean;
+  /** The page's own font; null follows the server's default (see PageFonts). */
+  font: string | null;
   cover: string | null;
   coverPosition: number;
   /** The photographer of a cover found in a photo library. */
@@ -66,6 +70,10 @@ export interface PageDetail extends PageSummary {
   template: boolean;
   /** Locked: the content is read-only for everyone until someone who can edit unlocks it (for a database: its columns and views). */
   locked: boolean;
+  /** A daily note: the day it is about ("YYYY-MM-DD"); null for other pages. */
+  journalDate: string | null;
+  /** The reader's own journal, the page their daily notes live under. */
+  journal: boolean;
 }
 
 /** A page the user opened lately, for "Recently visited". */
@@ -96,6 +104,8 @@ export interface PublicLinkInfo {
   expiresAt: string | null;
   /** The end date has passed: the link shows "expired" until it is extended. */
   expired: boolean;
+  /** The link published as a mini-site (see sites.ts). */
+  site: PublicSiteInfo;
 }
 
 /** Longest and shortest password a public link accepts. */
@@ -159,6 +169,8 @@ export const updatePageInput = z.object({
   /** Databases only: the few lines shown under the title. */
   description: z.string().max(DESCRIPTION_MAX).optional(),
   fullWidth: z.boolean().optional(),
+  /** The page's own font, or null to follow the server's default. */
+  font: pageFontSchema.optional(),
   cover: coverSchema.optional(),
   coverPosition: z.number().int().min(0).max(100).optional(),
   /** Goes with `cover`: a cover changed without it has no credit. */
@@ -334,7 +346,8 @@ export interface Backlink extends PageSummary {
 /** A page icon can be an emoji, or an image uploaded by someone ("icon:<id>"). */
 export const CUSTOM_ICON_PREFIX = "icon:";
 export const ICON_MAX_BYTES = 1024 * 1024;
-export const customIconId = (icon: string | null | undefined): string | null => (icon?.startsWith(CUSTOM_ICON_PREFIX) ? icon.slice(CUSTOM_ICON_PREFIX.length) : null);
+export const customIconId = (icon: string | null | undefined): string | null =>
+  icon?.startsWith(CUSTOM_ICON_PREFIX) ? icon.slice(CUSTOM_ICON_PREFIX.length) : null;
 export const customIconUrl = (id: string) => `/api/icons/${id}/image`;
 
 export interface CustomIcon {
@@ -360,7 +373,33 @@ export interface LibraryPage extends PageSummary {
 
 /** The pages and how they are linked, for the graph. */
 export interface PageGraph {
-  nodes: { id: string; title: string; icon: string | null; kind: PageKind; workspaceId: string }[];
-  /** "child": a subpage of `source`; "link": `source` links to or mentions `target`. */
+  nodes: {
+    id: string;
+    title: string;
+    icon: string | null;
+    kind: PageKind;
+    workspaceId: string;
+    /** A database row's tags (with `rows`): the options of its select and multi-select cells, as GraphTag keys. */
+    tags?: string[];
+  }[];
+  /**
+   * "child": a subpage of `source`, or a row of the database `source`; "link": `source` links to or mentions `target`,
+   * or a relation cell of the row `source` holds the row `target`.
+   */
   links: { source: string; target: string; kind: "child" | "link" }[];
+  /** The tags the graph can be filtered by: the select and multi-select columns of the databases in it. */
+  tags: GraphTagProperty[];
 }
+
+/** A select or multi-select column of a database, and its options, to filter the graph by. */
+export interface GraphTagProperty {
+  databaseId: string;
+  databaseTitle: string;
+  propertyId: string;
+  propertyName: string;
+  /** `key` is "propertyId:optionId", as in the rows' `tags`. */
+  options: { key: string; name: string; color: string }[];
+}
+
+/** The key of a tag: an option of a column. */
+export const graphTagKey = (propertyId: string, optionId: string) => `${propertyId}:${optionId}`;

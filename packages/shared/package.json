@@ -1,6 +1,6 @@
 {
   "name": "@nootion/shared",
-  "version": "4.4.0",
+  "version": "5.0.0",
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-only",
@@ -16,6 +16,6 @@
   },
   "devDependencies": {
     "tsx": "^4.20.6",
-    "typescript": "^5.9.3"
+    "typescript": "^6.0.3"
   }
 }

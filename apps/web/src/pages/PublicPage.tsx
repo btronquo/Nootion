@@ -1,6 +1,6 @@
 import { Link, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { CellValue, CoverCredit, DatabaseProperty, PageSummary, RelatedRow } from "@nootion/shared";
+import type { CellValue, CoverCredit, DatabaseProperty, PageSummary, PublicSiteView, RelatedRow } from "@nootion/shared";
 import { api } from "../lib/api";
 import { buildTree, pageTitle, type TreeNode } from "../lib/tree";
 import type { JSONContent } from "@tiptap/core";
@@ -13,18 +13,43 @@ import { MobileBar, SidebarLayout } from "../components/SidebarLayout";
 import { CoverBanner } from "../components/PageCover";
 import { PageGlyph, pageIcon } from "../lib/icons";
 import { lockOf, PublicLock } from "./PublicLock";
+import { usePageFontFamily } from "../lib/fonts";
+import { domainSiteToken, publicPath } from "../lib/site";
+import { SiteLayout } from "./PublicSite";
 
 /** Read-only view of a page published with a public link. Works without an account. */
 export function PublicPage() {
-  const { token = "", pageId } = useParams();
+  const params = useParams();
+  const token = params.token ?? domainSiteToken() ?? "";
+  const pageId = params.pageId;
   const qc = useQueryClient();
-  const site = useQuery({ queryKey: ["public", token], queryFn: () => api<{ root: PageSummary; pages: PageSummary[] }>(`/public/${token}`), retry: false });
+  const site = useQuery({
+    queryKey: ["public", token],
+    queryFn: () => api<{ root: PageSummary; pages: PageSummary[]; site: PublicSiteView | null }>(`/public/${token}`),
+    retry: false,
+  });
   const currentId = pageId ?? site.data?.root.id;
   const page = useQuery({
     queryKey: ["public", token, currentId],
-    queryFn: async () => (await api<{ page: PageSummary & { updatedAt: string; content: JSONContent | null; row: PublicRow | null; fullWidth: boolean; cover: string | null; coverPosition: number; coverCredit?: CoverCredit | null; description?: string } }>(`/public/${token}/pages/${currentId}`)).page,
+    queryFn: async () =>
+      (
+        await api<{
+          page: PageSummary & {
+            updatedAt: string;
+            content: JSONContent | null;
+            row: PublicRow | null;
+            fullWidth: boolean;
+            font?: string | null;
+            cover: string | null;
+            coverPosition: number;
+            coverCredit?: CoverCredit | null;
+            description?: string;
+          };
+        }>(`/public/${token}/pages/${currentId}`)
+      ).page,
     enabled: !!currentId,
   });
+  const fontFamily = usePageFontFamily(page.data?.font);
 
   if (site.isLoading) return null;
   const lock = lockOf(site.error);
@@ -40,41 +65,58 @@ export function PublicPage() {
       </div>
     );
   }
-  const { root, pages } = site.data!;
+  const { root, pages, site: siteView } = site.data!;
   const tree = buildTree([root, ...pages]);
 
-  const content = (
+  const body = (
     <>
-        {page.data?.cover && <CoverBanner cover={page.data.cover} position={page.data.coverPosition} credit={page.data.coverCredit} />}
-        <div className={`mx-auto px-5 pb-24 ${page.data?.cover ? "pt-6" : "pt-8 sm:pt-16"} sm:px-12 ${page.data?.fullWidth ? "max-w-none sm:px-24" : page.data?.kind === "database" ? "max-w-6xl" : "max-w-3xl"}`}>
-          {page.data && (
-            <>
-              {page.data.icon && <div className="mb-2 text-5xl">{pageIcon(page.data.icon)}</div>}
-              <h1 className="text-3xl font-bold sm:text-4xl">{pageTitle(page.data.title)}</h1>
-              {page.data.row && <PublicRowProperties row={page.data.row} token={token} rowId={page.data.id} />}
-              {page.data.kind === "database" && page.data.description && (
-                <p className="mt-2 whitespace-pre-wrap text-sm text-neutral-600 dark:text-neutral-300">{page.data.description}</p>
-              )}
-              {page.data.kind === "database" && (
-                <div className="mt-6">
-                  <PublicDatabase id={page.data.id} token={token} />
-                </div>
-              )}
-              {page.data.content && (
-                <div className="mt-6">
-                  <PublicContent content={page.data.content} token={token} />
-                </div>
-              )}
-            </>
-          )}
-          {page.isError && <p className="text-neutral-500">{t("page.notFound")}</p>}
-        </div>
-        <footer className="pb-8 text-center text-xs text-neutral-400">{t("public.footer")}</footer>
+      {page.data?.cover && <CoverBanner cover={page.data.cover} position={page.data.coverPosition} credit={page.data.coverCredit} />}
+      <div
+        className={`mx-auto px-5 pb-24 ${page.data?.cover ? "pt-6" : "pt-8 sm:pt-16"} sm:px-12 ${page.data?.fullWidth ? "max-w-none sm:px-24" : page.data?.kind === "database" ? "max-w-6xl" : "max-w-3xl"}`}
+        style={page.data && page.data.kind !== "database" ? { fontFamily } : undefined}
+      >
+        {page.data && (
+          <>
+            {page.data.icon && <div className="mb-2 text-5xl">{pageIcon(page.data.icon)}</div>}
+            <h1 className="text-3xl font-bold sm:text-4xl">{pageTitle(page.data.title)}</h1>
+            {page.data.row && <PublicRowProperties row={page.data.row} token={token} rowId={page.data.id} />}
+            {page.data.kind === "database" && page.data.description && (
+              <p className="mt-2 whitespace-pre-wrap text-sm text-neutral-600 dark:text-neutral-300">{page.data.description}</p>
+            )}
+            {page.data.kind === "database" && (
+              <div className="mt-6">
+                <PublicDatabase id={page.data.id} token={token} />
+              </div>
+            )}
+            {page.data.content && (
+              <div className="mt-6">
+                <PublicContent content={page.data.content} token={token} />
+              </div>
+            )}
+          </>
+        )}
+        {page.isError && <p className="text-neutral-500">{t("page.notFound")}</p>}
+      </div>
     </>
   );
+  const footer = <footer className="pb-8 text-center text-xs text-neutral-400">{t("public.footer")}</footer>;
+
+  // A mini-site: its header, search box, colour, the way between its pages.
+  if (siteView)
+    return (
+      <SiteLayout site={siteView} token={token} tree={tree} root={root} currentId={currentId} pageTitle={page.data ? pageTitle(page.data.title) : null}>
+        {body}
+      </SiteLayout>
+    );
 
   // A single page needs no sidebar.
-  if (!pages.length) return <main className="h-full overflow-y-auto">{content}</main>;
+  if (!pages.length)
+    return (
+      <main className="h-full overflow-y-auto">
+        {body}
+        {footer}
+      </main>
+    );
   return (
     <SidebarLayout
       sidebar={
@@ -84,7 +126,8 @@ export function PublicPage() {
       }
     >
       <MobileBar />
-      {content}
+      {body}
+      {footer}
     </SidebarLayout>
   );
 }
@@ -112,7 +155,7 @@ function PublicRowProperties({ row, token, rowId }: { row: PublicRow; token: str
                 people={{}}
                 related={row.related}
                 rollupTarget={row.rollupTargets[p.id]}
-                rowHref={(id) => `/p/${token}/${id}`}
+                rowHref={(id) => publicPath(token, id)}
                 editable={false}
                 variant="panel"
                 onChange={() => {}}
@@ -126,13 +169,25 @@ function PublicRowProperties({ row, token, rowId }: { row: PublicRow; token: str
   );
 }
 
-function PublicTree({ nodes, token, currentId, rootId, depth = 0 }: { nodes: TreeNode[]; token: string; currentId?: string; rootId: string; depth?: number }) {
+export function PublicTree({
+  nodes,
+  token,
+  currentId,
+  rootId,
+  depth = 0,
+}: {
+  nodes: TreeNode[];
+  token: string;
+  currentId?: string;
+  rootId: string;
+  depth?: number;
+}) {
   return (
     <ul>
       {nodes.map(({ page, children }) => (
         <li key={page.id}>
           <Link
-            to={page.id === rootId ? `/p/${token}` : `/p/${token}/${page.id}`}
+            to={publicPath(token, page.id === rootId ? null : page.id)}
             className={`flex items-center gap-1.5 rounded px-2 py-1 text-sm ${page.id === currentId ? "bg-neutral-200/80 font-medium dark:bg-neutral-800" : "hover:bg-neutral-200/50 dark:hover:bg-neutral-800/60"}`}
             style={{ paddingLeft: 8 + depth * 12 }}
           >

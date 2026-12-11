@@ -10,7 +10,9 @@ import { getChain, getPageRole, isTrashed } from "../permissions.js";
 import { inlineSyncedBlocks } from "../synced-blocks.js";
 import { getPageMeta, listDescendants, inTree, toSummary } from "../pages.js";
 import { enrichRows, listProperties, listViews, loadDatabase, toRow } from "../databases.js";
-import { atLeast, calendarSources, publicLinkUnlockInput, t } from "@nootion/shared";
+import { atLeast, calendarSources, publicLinkUnlockInput, SITE_SEARCH_LIMIT, t, type PublicSiteSearchResult } from "@nootion/shared";
+import { isSite, siteView } from "../sites.js";
+import { ftsQuery } from "./search.js";
 
 /** Read-only access through a public link. No account needed. */
 export const publicRoutes: FastifyPluginAsync = async (app) => {
@@ -140,6 +142,7 @@ export const publicRoutes: FastifyPluginAsync = async (app) => {
       updatedAt: p.updatedAt.toISOString(),
       description: p.description,
       fullWidth: p.fullWidth,
+      font: p.font ?? null,
       cover: p.cover?.replace(/^\/api\/attachments\//, `/api/public/${link.token}/attachments/`) ?? null,
       coverPosition: p.coverPosition,
       coverCredit: p.coverCredit ?? null,
@@ -157,7 +160,33 @@ export const publicRoutes: FastifyPluginAsync = async (app) => {
     const link = resolve(req, reply);
     const root = getPageMeta(db, link.pageId)!;
     const subpages = link.includeSubpages ? listDescendants(db, root.id).filter(inTree).map(toSummary) : [];
-    return { root: { ...toSummary(root), parentId: null }, pages: subpages };
+    return { root: { ...toSummary(root), parentId: null }, pages: subpages, site: siteView(db, link, root.title) };
+  });
+
+  // The search box of a mini-site: titles and text of the pages it publishes (not the values of database rows,
+  // which may name people), best first.
+  app.get<{ Params: { token: string }; Querystring: { q?: string } }>("/:token/search", async (req, reply) => {
+    const link = resolve(req, reply);
+    if (!isSite(db, link)) throw notFound();
+    const query = ftsQuery(String(req.query.q ?? "").slice(0, 200));
+    if (!query) return { results: [] };
+    const found = db.$client
+      .prepare(
+        `SELECT p.id, p.title, p.icon, p.kind,
+                snippet(pages_fts, 2, char(1), char(2), '…', 14) AS body
+           FROM pages_fts f JOIN pages p ON p.id = f.page_id
+          WHERE pages_fts MATCH ? AND p.deleted_at IS NULL AND p.template = 0 AND p.kind <> 'block'
+          ORDER BY bm25(pages_fts, 0, 8, 1, 0)
+          LIMIT 300`,
+      )
+      .all(`{title body} : (${query})`) as { id: string; title: string; icon: string | null; kind: string; body: string | null }[];
+    const results: PublicSiteSearchResult[] = [];
+    for (const r of found) {
+      if (results.length >= SITE_SEARCH_LIMIT) break;
+      if (!inScope(link, r.id)) continue;
+      results.push({ id: r.id, title: r.title, icon: r.icon, kind: r.kind, snippet: r.body ?? "" });
+    }
+    return { results };
   });
 
   app.get<{ Params: { token: string; pageId: string } }>("/:token/pages/:pageId", async (req, reply) => {

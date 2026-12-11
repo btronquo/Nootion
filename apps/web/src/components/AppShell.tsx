@@ -23,6 +23,7 @@ import {
   X,
   Home,
   Bell,
+  CalendarDays,
   Inbox,
   Library,
   ListChecks,
@@ -63,12 +64,15 @@ import { Button, CancelButton, ErrorText, Field, Modal } from "./ui";
 import { usePlugins } from "../plugins/registry";
 import { SearchDialog, useSearchShortcut } from "./SearchDialog";
 import { useAppActions } from "./appActions";
+import { TemplateGalleryHost } from "./TemplateGallery";
 import {
   captureShortcutLabel,
   QuickCaptureDialog,
   useCaptureShortcut,
 } from "./QuickCapture";
 import { MobileBar, SidebarLayout } from "./SidebarLayout";
+import { journalShortcutLabel, useDailyNotes, useJournalShortcut, useOpenDailyNote } from "./Journal";
+import { PeekProvider, RowPeek } from "./RowPeek";
 import { useIsTouch } from "../lib/mobile";
 import { clearOfflineData } from "../lib/offline";
 import { SyncStatus } from "./SyncStatus";
@@ -101,6 +105,10 @@ export function AppShell() {
   const onPage = onPageRoute || onHome;
   useSearchShortcut(useCallback(() => setSearching(true), []));
   useCaptureShortcut(useCallback(() => setCapturing(true), []));
+  const openDailyNote = useOpenDailyNote();
+  // Daily notes are off until the person turns them on (My account, the palette or the guided tour).
+  const dailyNotes = useDailyNotes().enabled;
+  useJournalShortcut(useCallback(() => void (dailyNotes ? openDailyNote() : undefined), [dailyNotes, openDailyNote]));
   // "Capture" from the installed app's icon menu opens "/?capture".
   const [params, setParams] = useSearchParams();
   useEffect(() => {
@@ -131,7 +139,7 @@ export function AppShell() {
 
   const syncLinks = useDesktopSync().data;
   const syncError = syncLinks?.find((l) => l.lastError)?.lastError;
-  useAppActions({ capture: () => setCapturing(true), newSpace: () => setCreatingWorkspace(true), hasSync: !!syncLinks });
+  useAppActions({ capture: () => setCapturing(true), dailyNote: () => void openDailyNote(), newSpace: () => setCreatingWorkspace(true), hasSync: !!syncLinks });
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     `flex items-center gap-2 rounded-md px-2 py-1.5 text-sm ${isActive ? "bg-neutral-200/70 font-medium dark:bg-neutral-800" : "hover:bg-neutral-200/50 dark:hover:bg-neutral-800/60"}`;
@@ -180,6 +188,18 @@ export function AppShell() {
         {!touch && (
           <kbd className="ml-auto rounded border border-neutral-300 px-1 font-sans text-[10px] text-neutral-400 dark:border-neutral-700">
             {captureShortcutLabel()}
+          </kbd>
+        )}
+      </button>}
+      {dailyNotes && <button
+        onClick={() => void openDailyNote()}
+        className="mx-2 mb-1 flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-neutral-600 hover:bg-neutral-200/50 dark:text-neutral-400 dark:hover:bg-neutral-800/60"
+        data-daily-note-button
+      >
+        <CalendarDays size={16} /> {t("journal.today")}
+        {!touch && (
+          <kbd className="ml-auto rounded border border-neutral-300 px-1 font-sans text-[10px] text-neutral-400 dark:border-neutral-700">
+            {journalShortcutLabel()}
           </kbd>
         )}
       </button>}
@@ -300,28 +320,32 @@ export function AppShell() {
   );
 
   return (
-    <SidebarLayout sidebar={sidebar} top={<TabBar />}>
-      {!onPage && (
-        <MobileBar>
-          <SyncStatus className="mr-1" />
-          <button
-            onClick={() => setSearching(true)}
-            aria-label={t("search.button")}
-            className="rounded-md p-2 text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
-          >
-            <Search size={20} />
-          </button>
-        </MobileBar>
-      )}
-      <Outlet />
-      {creatingWorkspace && (
-        <CreateWorkspaceDialog onClose={() => setCreatingWorkspace(false)} />
-      )}
-      {searching && <SearchDialog onClose={() => setSearching(false)} />}
-      <WhatsNewDialog />
-      <OnboardingTour />
-      {capturing && !guest && <QuickCaptureDialog onClose={() => setCapturing(false)} />}
-    </SidebarLayout>
+    <PeekProvider value={true}>
+      <SidebarLayout sidebar={sidebar} top={<TabBar />}>
+        {!onPage && (
+          <MobileBar>
+            <SyncStatus className="mr-1" />
+            <button
+              onClick={() => setSearching(true)}
+              aria-label={t("search.button")}
+              className="rounded-md p-2 text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
+            >
+              <Search size={20} />
+            </button>
+          </MobileBar>
+        )}
+        <Outlet />
+        <RowPeek />
+        {creatingWorkspace && (
+          <CreateWorkspaceDialog onClose={() => setCreatingWorkspace(false)} />
+        )}
+        {searching && <SearchDialog onClose={() => setSearching(false)} />}
+        <WhatsNewDialog />
+        <OnboardingTour />
+        <TemplateGalleryHost />
+        {capturing && !guest && <QuickCaptureDialog onClose={() => setCapturing(false)} />}
+      </SidebarLayout>
+    </PeekProvider>
   );
 }
 

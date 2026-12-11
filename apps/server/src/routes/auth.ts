@@ -84,12 +84,23 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
         throw new HttpError(400, "bad_password", t("error.badCurrentPassword"));
       }
     }
-    if (changesEmail && app.db.select({ id: users.id }).from(users).where(and(eq(users.email, input.email!), ne(users.id, user.id))).get()) {
+    if (
+      changesEmail &&
+      app.db
+        .select({ id: users.id })
+        .from(users)
+        .where(and(eq(users.email, input.email!), ne(users.id, user.id)))
+        .get()
+    ) {
       throw new HttpError(409, "email_taken", t("error.emailUsed"));
     }
     const set: Partial<typeof users.$inferInsert> = {};
     if (input.name !== undefined) set.name = input.name;
     if (input.locale !== undefined) set.locale = input.locale;
+    if (input.dailyNotes !== undefined) set.dailyNotes = input.dailyNotes;
+    if (input.localGraph !== undefined) set.localGraph = input.localGraph;
+    if (input.blockRestore !== undefined) set.blockRestore = input.blockRestore;
+    if (input.pdfPreview !== undefined) set.pdfPreview = input.pdfPreview;
     if (changesEmail) set.email = input.email;
     if (input.newPassword) set.passwordHash = await hashPassword(input.newPassword);
     const updated = Object.keys(set).length ? app.db.update(users).set(set).where(eq(users.id, user.id)).returning().get() : user;
@@ -142,7 +153,12 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
     const db = app.db;
     const others = db.select({ n: count() }).from(users).where(ne(users.id, user.id)).get()?.n ?? 0;
     if (user.role === "admin" && others > 0) {
-      const otherAdmins = db.select({ n: count() }).from(users).where(and(eq(users.role, "admin"), eq(users.disabled, false), ne(users.id, user.id))).get()?.n ?? 0;
+      const otherAdmins =
+        db
+          .select({ n: count() })
+          .from(users)
+          .where(and(eq(users.role, "admin"), eq(users.disabled, false), ne(users.id, user.id)))
+          .get()?.n ?? 0;
       if (otherAdmins === 0) throw new HttpError(409, "last_admin", t("error.lastAdminDelete"));
     }
 

@@ -1,25 +1,25 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef } from "react";
+import { useLocation } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  ClipboardList,
   DatabaseBackup,
   ImageIcon,
   KeyRound,
+  LayoutTemplate,
+  LayoutPanelLeft,
   Mail,
   Palette,
   Puzzle,
   ScrollText,
   ShieldCheck,
+  Type,
   UserPlus,
   UserRound,
   Users,
   UsersRound,
-  type LucideIcon,
 } from "lucide-react";
-import {
-  t,
-  type PublicUser,
-  type MemberRole,
-} from "@nootion/shared";
+import { t, type PublicUser, type MemberRole } from "@nootion/shared";
 import { api } from "../lib/api";
 import { useSession } from "../lib/session";
 import { Button, ErrorText, Rich } from "../components/ui";
@@ -30,15 +30,20 @@ import { SsoAdmin } from "./SsoAdmin";
 import { SecurityAdmin } from "./SecurityAdmin";
 import { BrandingAdmin } from "./BrandingAdmin";
 import { CoverSearchAdmin } from "./CoverSearchAdmin";
+import { FontsAdmin } from "./FontsAdmin";
+import { GalleryAdmin } from "./GalleryAdmin";
+import { SitesAdmin } from "./SitesAdmin";
+import { FormsAdmin } from "./FormsAdmin";
 import { GuestsAdmin } from "./GuestsAdmin";
 import { GroupsAdmin } from "./GroupsAdmin";
 import { AuditLogAdmin } from "./AuditLogAdmin";
 import { InviteAdmin } from "./InviteAdmin";
 import { SetupAssistantCard } from "./SetupAssistant";
 import { UpdateBanner, VersionLine } from "../components/UpdateNotice";
+import { SectionCard, SectionNav, useCurrentSection, useScrollToHash, type NavSection } from "../components/SectionNav";
 
 /** The page's sections, in order: the menu on the left and the cards share these ids. */
-const SECTIONS: { id: string; icon: LucideIcon; label: () => string }[] = [
+const SECTIONS: NavSection[] = [
   { id: "users", icon: Users, label: () => t("admin.nav.users") },
   { id: "groups", icon: UsersRound, label: () => t("admin.nav.groups") },
   { id: "guests", icon: UserRound, label: () => t("admin.nav.guests") },
@@ -48,149 +53,14 @@ const SECTIONS: { id: string; icon: LucideIcon; label: () => string }[] = [
   { id: "sso", icon: KeyRound, label: () => t("admin.nav.sso") },
   { id: "branding", icon: Palette, label: () => t("admin.nav.branding") },
   { id: "covers", icon: ImageIcon, label: () => t("admin.nav.covers") },
+  { id: "fonts", icon: Type, label: () => t("admin.nav.fonts") },
+  { id: "templates", icon: LayoutTemplate, label: () => t("admin.nav.templates") },
+  { id: "sites", icon: LayoutPanelLeft, label: () => t("admin.nav.sites") },
+  { id: "forms", icon: ClipboardList, label: () => t("admin.nav.forms") },
   { id: "security", icon: ShieldCheck, label: () => t("admin.nav.security") },
   { id: "activity", icon: ScrollText, label: () => t("admin.nav.activity") },
   { id: "plugins", icon: Puzzle, label: () => t("admin.nav.plugins") },
 ];
-
-/** One section of the page, drawn as a card so that sections don't run into each other. */
-function AdminCard({ id, children }: { id: string; children: ReactNode }) {
-  return (
-    <div
-      id={`admin-${id}`}
-      data-admin-section={id}
-      className="scroll-mt-28 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6 lg:scroll-mt-16 dark:border-neutral-800 dark:bg-neutral-900/40"
-    >
-      {children}
-    </div>
-  );
-}
-
-/** Follows which section is on screen while the page scrolls. */
-function useCurrentSection(content: React.RefObject<HTMLDivElement | null>) {
-  const [current, setCurrent] = useState(SECTIONS[0].id);
-  useEffect(() => {
-    const scroller = content.current?.closest("main") ?? null;
-    const target: HTMLElement | Window = scroller ?? window;
-    const update = () => {
-      const cards = [
-        ...(content.current?.querySelectorAll<HTMLElement>(
-          "[data-admin-section]",
-        ) ?? []),
-      ];
-      if (!cards.length) return;
-      const top = scroller ? scroller.getBoundingClientRect().top : 0;
-      const atBottom = scroller
-        ? scroller.scrollTop + scroller.clientHeight >=
-          scroller.scrollHeight - 4
-        : window.innerHeight + window.scrollY >=
-          document.documentElement.scrollHeight - 4;
-      let id = cards[0].dataset.adminSection!;
-      for (const c of cards)
-        if (c.getBoundingClientRect().top - top <= 140)
-          id = c.dataset.adminSection!;
-      setCurrent(atBottom ? cards[cards.length - 1].dataset.adminSection! : id);
-    };
-    update();
-    target.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    return () => {
-      target.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
-    };
-  }, [content]);
-  return [current, setCurrent] as const;
-}
-
-function SectionNav({
-  current,
-  onPick,
-}: {
-  current: string;
-  onPick: (id: string) => void;
-}) {
-  const tabs = useRef<HTMLElement>(null);
-  // Keeps the current tab visible in the row of tabs (without scrolling the page).
-  useEffect(() => {
-    const bar = tabs.current;
-    const tab = bar?.querySelector<HTMLElement>(`[href="#${current}"]`);
-    if (!bar || !tab || !bar.offsetParent) return;
-    const left = tab.offsetLeft - bar.offsetLeft;
-    if (
-      left < bar.scrollLeft ||
-      left + tab.offsetWidth > bar.scrollLeft + bar.clientWidth
-    )
-      bar.scrollTo({ left: left - 20, behavior: "smooth" });
-  }, [current]);
-  const go = (id: string) => {
-    onPick(id);
-    document
-      .getElementById(`admin-${id}`)
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
-    history.replaceState(null, "", `#${id}`);
-  };
-  return (
-    <>
-      {/* Wide screens: a menu that stays on the left. */}
-      <nav
-        aria-label={t("admin.nav.label")}
-        className="sticky top-16 hidden self-start lg:block"
-      >
-        <ul className="space-y-0.5">
-          {SECTIONS.map(({ id, icon: Icon, label }) => (
-            <li key={id}>
-              <a
-                href={`#${id}`}
-                aria-current={current === id ? "true" : undefined}
-                onClick={(e) => {
-                  e.preventDefault();
-                  go(id);
-                }}
-                className={`flex items-center gap-2.5 rounded-md px-3 py-1.5 text-sm transition-colors ${
-                  current === id
-                    ? "bg-neutral-100 font-medium text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100"
-                    : "text-neutral-500 hover:bg-neutral-50 hover:text-neutral-800 dark:hover:bg-neutral-900 dark:hover:text-neutral-200"
-                }`}
-              >
-                <Icon size={16} className="shrink-0" aria-hidden />
-                {label()}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      {/* Narrow screens: a row of tabs that stays at the top. */}
-      <nav
-        ref={tabs}
-        aria-label={t("admin.nav.label")}
-        className="sticky top-[49px] z-10 -mx-5 mb-4 overflow-x-auto border-b border-neutral-200 bg-white/90 px-5 py-2 backdrop-blur sm:-mx-8 sm:px-8 lg:hidden dark:border-neutral-800 dark:bg-neutral-950/90"
-      >
-        <ul className="flex w-max gap-1.5">
-          {SECTIONS.map(({ id, icon: Icon, label }) => (
-            <li key={id}>
-              <a
-                href={`#${id}`}
-                aria-current={current === id ? "true" : undefined}
-                onClick={(e) => {
-                  e.preventDefault();
-                  go(id);
-                }}
-                className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm whitespace-nowrap ${
-                  current === id
-                    ? "border-neutral-900 bg-neutral-900 text-white dark:border-white dark:bg-white dark:text-neutral-900"
-                    : "border-neutral-200 text-neutral-600 dark:border-neutral-700 dark:text-neutral-300"
-                }`}
-              >
-                <Icon size={14} aria-hidden />
-                {label()}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-    </>
-  );
-}
 
 export function AdminPage() {
   const { user: me } = useSession();
@@ -205,24 +75,14 @@ export function AdminPage() {
     queryFn: async () => (await api<{ filesBucket: string | null }>("/admin/backups/schedule")).filesBucket,
   });
   const content = useRef<HTMLDivElement>(null);
-  const [current, setCurrent] = useCurrentSection(content);
+  const [current, setCurrent] = useCurrentSection(content, SECTIONS[0].id);
   // A link to a section (/admin#sso) opens on it.
-  useEffect(() => {
-    const id = location.hash.slice(1);
-    if (SECTIONS.some((x) => x.id === id))
-      document
-        .getElementById(`admin-${id}`)
-        ?.scrollIntoView({ block: "start" });
-  }, []);
+  const { hash } = useLocation();
+  useScrollToHash(content, SECTIONS.some((x) => `#${x.id}` === hash) ? hash : "", "admin-");
 
   const updateUser = useMutation({
-    mutationFn: ({
-      id,
-      patch,
-    }: {
-      id: string;
-      patch: { role?: MemberRole; disabled?: boolean };
-    }) => api(`/admin/users/${id}`, { method: "PATCH", body: patch }),
+    mutationFn: ({ id, patch }: { id: string; patch: { role?: MemberRole; disabled?: boolean } }) =>
+      api(`/admin/users/${id}`, { method: "PATCH", body: patch }),
     onSettled: () => qc.invalidateQueries({ queryKey: ["admin", "users"] }),
   });
   const resetTwoFactor = useMutation({
@@ -235,9 +95,9 @@ export function AdminPage() {
       <UpdateBanner />
       <SetupAssistantCard />
       <div className="lg:grid lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-10">
-        <SectionNav current={current} onPick={setCurrent} />
+        <SectionNav sections={SECTIONS} label={t("admin.nav.label")} prefix="admin-" current={current} onPick={setCurrent} />
         <div ref={content} className="space-y-6">
-          <AdminCard id="users">
+          <SectionCard id="users" prefix="admin-">
             <section>
               <h2 className="mb-3 text-lg font-semibold">{t("admin.users")}</h2>
               <ErrorText error={updateUser.error} />
@@ -245,120 +105,103 @@ export function AdminPage() {
                 <table className="w-full text-sm">
                   <thead className="bg-neutral-50 text-left text-neutral-500 dark:bg-neutral-950">
                     <tr>
-                      <th className="px-3 py-2 font-medium">
-                        {t("auth.name")}
-                      </th>
-                      <th className="px-3 py-2 font-medium">
-                        {t("auth.email")}
-                      </th>
-                      <th className="px-3 py-2 font-medium">
-                        {t("admin.role")}
-                      </th>
-                      <th className="px-3 py-2 font-medium">
-                        {t("admin.status")}
-                      </th>
+                      <th className="px-3 py-2 font-medium">{t("auth.name")}</th>
+                      <th className="px-3 py-2 font-medium">{t("auth.email")}</th>
+                      <th className="px-3 py-2 font-medium">{t("admin.role")}</th>
+                      <th className="px-3 py-2 font-medium">{t("admin.status")}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {/* Guests have their own list, below. */}
-                    {users.data?.users.filter((u) => u.role !== "guest").map((u) => (
-                      <tr
-                        key={u.id}
-                        className="border-t border-neutral-200 dark:border-neutral-800"
-                      >
-                        <td className="px-3 py-2">
-                          {u.name}
-                          {u.twoFactor && (
-                            <span
-                              className="ml-2 rounded bg-green-100 px-1.5 py-0.5 text-xs text-green-800 dark:bg-green-900/40 dark:text-green-300"
-                              title={t("twoFactor.title")}
-                            >
-                              {t("twoFactor.badge")}
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-3 py-2 text-neutral-500">
-                          {u.email}
-                        </td>
-                        <td className="px-3 py-2">
-                          <select
-                            className="rounded border border-neutral-300 bg-transparent px-2 py-1 dark:border-neutral-700"
-                            value={u.role}
-                            onChange={(e) =>
-                              updateUser.mutate({
-                                id: u.id,
-                                patch: { role: e.target.value as MemberRole },
-                              })
-                            }
-                          >
-                            <option value="member">{t("admin.member")}</option>
-                            <option value="admin">{t("admin.admin")}</option>
-                          </select>
-                        </td>
-                        <td className="px-3 py-2">
-                          {u.id === me?.id ? (
-                            <span className="text-neutral-400">
-                              {t("common.you")}
-                            </span>
-                          ) : (
-                            <Button
-                              variant={u.disabled ? "ghost" : "danger"}
-                              onClick={() =>
+                    {users.data?.users
+                      .filter((u) => u.role !== "guest")
+                      .map((u) => (
+                        <tr key={u.id} className="border-t border-neutral-200 dark:border-neutral-800">
+                          <td className="px-3 py-2">
+                            {u.name}
+                            {u.twoFactor && (
+                              <span
+                                className="ml-2 rounded bg-green-100 px-1.5 py-0.5 text-xs text-green-800 dark:bg-green-900/40 dark:text-green-300"
+                                title={t("twoFactor.title")}
+                              >
+                                {t("twoFactor.badge")}
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-3 py-2 text-neutral-500">{u.email}</td>
+                          <td className="px-3 py-2">
+                            <select
+                              className="rounded border border-neutral-300 bg-transparent px-2 py-1 dark:border-neutral-700"
+                              value={u.role}
+                              onChange={(e) =>
                                 updateUser.mutate({
                                   id: u.id,
-                                  patch: { disabled: !u.disabled },
+                                  patch: { role: e.target.value as MemberRole },
                                 })
                               }
                             >
-                              {u.disabled
-                                ? t("admin.enable")
-                                : t("admin.disable")}
-                            </Button>
-                          )}
-                          {u.twoFactor && u.id !== me?.id && (
-                            <Button
-                              variant="ghost"
-                              className="ml-2"
-                              onClick={() => {
-                                if (
-                                  confirm(
-                                    t("twoFactor.adminResetConfirm", {
-                                      name: u.name,
-                                    }),
+                              <option value="member">{t("admin.member")}</option>
+                              <option value="admin">{t("admin.admin")}</option>
+                            </select>
+                          </td>
+                          <td className="px-3 py-2">
+                            {u.id === me?.id ? (
+                              <span className="text-neutral-400">{t("common.you")}</span>
+                            ) : (
+                              <Button
+                                variant={u.disabled ? "ghost" : "danger"}
+                                onClick={() =>
+                                  updateUser.mutate({
+                                    id: u.id,
+                                    patch: { disabled: !u.disabled },
+                                  })
+                                }
+                              >
+                                {u.disabled ? t("admin.enable") : t("admin.disable")}
+                              </Button>
+                            )}
+                            {u.twoFactor && u.id !== me?.id && (
+                              <Button
+                                variant="ghost"
+                                className="ml-2"
+                                onClick={() => {
+                                  if (
+                                    confirm(
+                                      t("twoFactor.adminResetConfirm", {
+                                        name: u.name,
+                                      }),
+                                    )
                                   )
-                                )
-                                  resetTwoFactor.mutate(u.id);
-                              }}
-                            >
-                              {t("twoFactor.adminReset")}
-                            </Button>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
+                                    resetTwoFactor.mutate(u.id);
+                                }}
+                              >
+                                {t("twoFactor.adminReset")}
+                              </Button>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
                   </tbody>
                 </table>
               </div>
             </section>
-          </AdminCard>
+          </SectionCard>
 
-          <AdminCard id="groups">
+          <SectionCard id="groups" prefix="admin-">
             <GroupsAdmin />
-          </AdminCard>
+          </SectionCard>
 
-          <AdminCard id="guests">
+          <SectionCard id="guests" prefix="admin-">
             <GuestsAdmin />
-          </AdminCard>
+          </SectionCard>
 
-          <AdminCard id="invite">
+          <SectionCard id="invite" prefix="admin-">
             <InviteAdmin />
-          </AdminCard>
+          </SectionCard>
 
-          <AdminCard id="backups">
+          <SectionCard id="backups" prefix="admin-">
             <section>
-              <h2 className="mb-1 text-lg font-semibold">
-                {t("admin.backup")}
-              </h2>
+              <h2 className="mb-1 text-lg font-semibold">{t("admin.backup")}</h2>
               <p className="mb-3 text-sm text-neutral-500">
                 <Rich text={t("admin.backupHelp")} />
               </p>
@@ -378,35 +221,51 @@ export function AdminPage() {
             <div className="mt-6 border-t border-neutral-200 pt-6 dark:border-neutral-800">
               <BackupsAdmin />
             </div>
-          </AdminCard>
+          </SectionCard>
 
-          <AdminCard id="mail">
+          <SectionCard id="mail" prefix="admin-">
             <MailAdmin />
-          </AdminCard>
+          </SectionCard>
 
-          <AdminCard id="sso">
+          <SectionCard id="sso" prefix="admin-">
             <SsoAdmin />
-          </AdminCard>
+          </SectionCard>
 
-          <AdminCard id="branding">
+          <SectionCard id="branding" prefix="admin-">
             <BrandingAdmin />
-          </AdminCard>
+          </SectionCard>
 
-          <AdminCard id="covers">
+          <SectionCard id="covers" prefix="admin-">
             <CoverSearchAdmin />
-          </AdminCard>
+          </SectionCard>
 
-          <AdminCard id="security">
+          <SectionCard id="fonts" prefix="admin-">
+            <FontsAdmin />
+          </SectionCard>
+
+          <SectionCard id="templates" prefix="admin-">
+            <GalleryAdmin />
+          </SectionCard>
+
+          <SectionCard id="sites" prefix="admin-">
+            <SitesAdmin />
+          </SectionCard>
+
+          <SectionCard id="forms" prefix="admin-">
+            <FormsAdmin />
+          </SectionCard>
+
+          <SectionCard id="security" prefix="admin-">
             <SecurityAdmin />
-          </AdminCard>
+          </SectionCard>
 
-          <AdminCard id="activity">
+          <SectionCard id="activity" prefix="admin-">
             <AuditLogAdmin />
-          </AdminCard>
+          </SectionCard>
 
-          <AdminCard id="plugins">
+          <SectionCard id="plugins" prefix="admin-">
             <PluginsAdmin />
-          </AdminCard>
+          </SectionCard>
 
           <VersionLine />
         </div>

@@ -93,6 +93,8 @@ export interface PluginPagePanel {
   icon?: string;
   /** Hides the button while it returns false. */
   visible?: () => boolean;
+  /** Keeps the panel open when another page is opened, while it returns true (a chat about every page…). */
+  keepOpen?: () => boolean;
   render: (ctx: PagePanelContext) => React.ReactNode;
 }
 

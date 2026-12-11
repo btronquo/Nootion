@@ -1,0 +1,1 @@
+ALTER TABLE `users` ADD `local_graph` integer DEFAULT true NOT NULL;

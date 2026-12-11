@@ -72,11 +72,17 @@ Ids are UUIDs. Dates are ISO 8601.
 | `POST /api/pages/:id/restore` | Takes it out of the trash. |
 | `GET /api/pages/:id/backlinks` | Pages that link to it. |
 | `GET /api/pages/all` | Every page and database you can read, with its space, `path`, author and dates. |
-| `GET /api/pages/graph` | The same pages as `nodes`, and `links` between them: `child` (a subpage) or `link` (a link or mention in the content). |
+| `GET /api/pages/graph` | The same pages as `nodes`, and `links` between them: `child` (a subpage) or `link` (a link or mention in the content). With `?rows=1`, database rows are there too (`kind: "row"`), each a `child` of its database, with a `link` for each row a relation cell holds, and its `tags` (`"columnId:optionId"` of its select and multi-select cells). `tags` lists those columns and their options, to filter by. |
 | `GET /api/pages/:id/history` | Its versions; `GET /api/pages/:id/history/:versionId` reads one. |
+| `POST /api/pages/:id/history/:versionId/restore-block` | Puts one block of that version back, leaving the rest of the page as it is: `{ "path": [index] }` for a block at the top of the page, `[list, item]` for an item of a list. With `"replaces": { "versionId", "path" }` (the block it became in a later version), it takes that block's place when it is still in the page; otherwise it goes back next to the nearest block around it that is still there. Answers `{ "result": "inserted" \| "replaced" \| "already" }`. The page as it was before is kept in its history. |
 | `GET /api/inbox` | Your inbox (`pageId`, made on first use in your personal space) and the notes still in it (`items`, newest first). |
 | `POST /api/inbox` | Needs a token that reaches your personal space, like the request above. Drops a note in it: `{ "text", "title"?, "url"? }`. Without a title, the first line of the text is the title. Notes are subpages of the inbox: file one by moving it. |
+| `GET /api/journal?from=YYYY-MM-DD&to=YYYY-MM-DD` | Your daily notes between two days (`days`: `date`, `pageId`, `title`), the nearest ones before and after (`before`, `after`), the journal page (`pageId`, made on first use in your personal space) and the template new notes start from (`templateId`). |
+| `POST /api/journal/day` | Needs a token that reaches your personal space. `{ "date": "YYYY-MM-DD" }`: the note of that day (`page`), made if it doesn't exist yet (`created: true`). The date is the caller's: the server doesn't guess a time zone. `PUT /api/journal/settings` with `{ "templateId" }` (a page template, or `null`) chooses what new notes start from. |
 | `GET /api/pages/templates` | Page templates; `POST /api/pages/:id/apply-template` with `{ "templateId" }` fills an empty page from one. |
+| `GET /api/gallery` | The template gallery (`templates`: `id`, `source` — `builtin`, `server` or `space` —, `name`, `description`, `icon`, `contents`) and whether it is on (`enabled`). |
+| `POST /api/gallery/use` | `{ "id", "pageId" }` fills an empty page from a template of the gallery, `{ "id", "workspaceId" }` makes a new page at the top of a space; answers `{ "pageId" }`. |
+| `GET /api/gallery/:id/file` | A template as a `.nootion-template.json` file: a gallery template, or a page by its id. `POST /api/gallery/import` (a form with `file` and `workspaceId`) makes a template page from such a file. |
 
 An `icon` is an emoji, or `icon:<id>` for an image uploaded in the icon picker: `GET /api/icons` lists them, and the image is at `/api/icons/<id>/image`.
 
@@ -189,6 +195,11 @@ Operators, by column type:
 | --- | --- |
 | `POST /api/pages/:id/attachments` | Uploads a file (`multipart/form-data`, field `file`): `{ "attachment": { "id", "filename", "url" } }`. Put its `url` in the content (`![photo](/api/attachments/…)`) or in a file column. |
 | `GET /api/attachments/:id` | Downloads it (`?download` to save it under its name). |
+| `GET /api/attachments/:id/pdf` | An attached PDF and its highlights: `{ "pdf": { "attachmentId", "pageId", "filename", "url", "canAnnotate", "highlights": [{ "id", "page", "rects", "text", "color", "threadId", "authorName" }] } }`. Rectangles are fractions of the page's width and height. |
+| `POST /api/attachments/:id/highlights` | Highlights words of a PDF (the "commenter" role on its page): `{ "page": 3, "rects": [{ "x": 0.1, "y": 0.2, "w": 0.5, "h": 0.02 }], "text": "…", "color": "yellow" }` (`yellow`, `green`, `blue` or `pink`). |
+| `PATCH /api/pdf-highlights/:id` | Changes its colour: `{ "color" }`. Its author, or an editor of the page. |
+| `DELETE /api/pdf-highlights/:id` | Deletes it; a comment thread it started stays on the page. |
+| `POST /api/pdf-highlights/:id/quote` | Quotes it at the end of another page you can edit: `{ "pageId" }`. The words go in a quote, followed by a link back to the passage. |
 
 ## Automations
 
@@ -210,6 +221,29 @@ databases, pages and templates in the token's spaces: anything else is answered 
 Triggers: `{ "type": "row_added" }`, `{ "type": "property_changed", "propertyId", "to": "Paid" or null }` (`to`: an
 option's name, `"true"`/`"false"` for a checkbox, or a text; null for any change), and
 `{ "type": "date_reached", "propertyId" }` (a date column: at its time, or at 9:00 for a day).
+
+## Public forms of databases
+
+A database can have one public form: people without an account answer its questions, and each answer becomes a row,
+added as the person who made the form (with their rights, which are checked at each answer). Each question fills a
+column; people, files and relations can't be asked. A question may be asked only when an earlier answer says so.
+Managing the form needs the "editor" role on the database. Administrators turn forms off with the `databaseForms`
+setting (`PUT /api/admin/settings`).
+
+| Request | What it does |
+| --- | --- |
+| `GET /api/databases/:id/form` | `{ "form": { "token", "url", "config", "accepting", "responses", "hasPassword", "expiresAt", "expired" } or null, "available" }`. |
+| `PUT /api/databases/:id/form` | Makes the form (its first questions: the columns that can be asked) or changes it: `{ "config"?, "accepting"?, "password"?, "expiresAt"? }`; fields left out keep their value. |
+| `DELETE /api/databases/:id/form` | Removes it; the rows it made stay. |
+| `GET /api/database-forms/:token` | The form as visitors get it (no account needed). |
+| `POST /api/database-forms/:token` | Sends an answer: `{ "answers": { "<column id>": value }, "now": "2026-12-11T14:30" }`. Options by id, dates as `2026-12-19` or `2026-12-19T19:00`, checkboxes as `true`/`false`. |
+| `POST /api/database-forms/:token/unlock` | Takes the form's password: `{ "password" }`. |
+| `GET /api/admin/database-forms` | The server's forms (administrators). |
+
+`config`: `{ "title", "description", "submitLabel", "questions": [{ "propertyId", "label", "help", "required",
+"condition": { "propertyId", "op": "is" | "is_not" | "filled" | "empty", "value" } or null }], "thanks": { "title",
+"message", "again", "redirectUrl" } }`. The visitor's form opens at `/form/<token>`, and can be shown in another site
+with an `<iframe>`.
 
 ## Recurring templates
 
@@ -238,7 +272,7 @@ at least the "commenter" role.
 | Request | What it does |
 | --- | --- |
 | `GET /api/pages/:id/comments` | The page's threads, open ones first, each with its `comments`. |
-| `POST /api/pages/:id/comments` | Starts a thread: `{ "body" }` on the whole page. (The editor also sends an `anchor`, positions in the live document.) |
+| `POST /api/pages/:id/comments` | Starts a thread: `{ "body" }` on the whole page. (The editor also sends an `anchor`, positions in the live document.) `{ "body", "pdfHighlight" }` starts it on a highlight of a PDF attached to the page; the thread then has `pdf: { "highlightId", "attachmentId", "filename", "page" }`. |
 | `POST /api/comments/threads/:id/replies` | Answers a thread: `{ "body" }`. Answering a resolved thread opens it again. |
 | `POST /api/comments/threads/:id/resolve` | `{ "resolved": true }` or `false`. |
 | `PATCH /api/comments/:id` | Changes your comment: `{ "body" }`. |

@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { blob, index, type AnySQLiteColumn, integer, primaryKey, sqliteTable, sqliteView, text, uniqueIndex } from "drizzle-orm/sqlite-core";
-import type { CoverCredit } from "@nootion/shared";
+import type { CoverCredit, CustomTheme, DatabaseFormConfig, PdfHighlightColor, PdfRect } from "@nootion/shared";
 
 const createdAt = () =>
   integer("created_at", { mode: "timestamp_ms" })
@@ -27,8 +27,21 @@ export const users = sqliteTable(
     homePageId: text("home_page_id"),
     // The page quick notes land in (in their personal workspace), created on first capture.
     inboxPageId: text("inbox_page_id"),
+    // The page daily notes live under (in their personal workspace), created on the first one (see journal.ts).
+    journalPageId: text("journal_page_id"),
+    // The page template each new daily note is a copy of; null for an empty page.
+    journalTemplateId: text("journal_template_id"),
+    // "Today's note" shows in the sidebar, the palette and with Ctrl+Alt+J; off until the person turns it on.
+    dailyNotes: integer("daily_notes", { mode: "boolean" }).notNull().default(false),
+    // "Local graph" is offered in the page menus and the palette; on until the person turns it off.
+    localGraph: integer("local_graph", { mode: "boolean" }).notNull().default(true),
+    // "Restore this block" is offered on the changes shown in a page's history; on until the person turns it off.
+    blockRestore: integer("block_restore", { mode: "boolean" }).notNull().default(true),
+    pdfPreview: integer("pdf_preview", { mode: "boolean" }).notNull().default(true),
     // E-mails the user turned off, by kind (EmailPrefs); missing kinds are on.
     emailPrefs: text("email_prefs", { mode: "json" }).$type<Record<string, boolean>>().notNull().default({}),
+    // The colour themes the user made (My account › Themes), in order.
+    themes: text("themes", { mode: "json" }).$type<CustomTheme[]>().notNull().default([]),
     // The account at the SSO provider (the "sub" of its tokens), once linked.
     ssoSubject: text("sso_subject").unique(),
     // The provider's id for the account, given over SCIM.
@@ -53,19 +66,16 @@ export const users = sqliteTable(
 );
 
 /** A password checked, waiting for the second factor: the cookie that finishes the sign-in. */
-export const loginChallenges = sqliteTable(
-  "login_challenges",
-  {
-    tokenHash: text("token_hash").primaryKey(),
-    userId: text("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    // Wrong codes typed for it: past a few, the password has to be typed again.
-    attempts: integer("attempts").notNull().default(0),
-    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
-    createdAt: createdAt(),
-  },
-);
+export const loginChallenges = sqliteTable("login_challenges", {
+  tokenHash: text("token_hash").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  // Wrong codes typed for it: past a few, the password has to be typed again.
+  attempts: integer("attempts").notNull().default(0),
+  expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+  createdAt: createdAt(),
+});
 
 /** A passkey: a key pair kept by the person's device (or password manager), which signs them in on its own. */
 export const passkeys = sqliteTable(
@@ -175,6 +185,8 @@ export const pages = sqliteTable(
     // Databases only: a few lines shown under the title (a database page has rows, not free text).
     description: text("description").notNull().default(""),
     fullWidth: integer("full_width", { mode: "boolean" }).notNull().default(false),
+    /** The page's font ("sans", "serif", "mono" or a custom font of the server, see pageFontSchema); null follows the server's default. */
+    font: text("font"),
     /** Banner at the top of the page: an attachment, an image link or a built-in gradient (see coverSchema). */
     cover: text("cover"),
     /** Vertical position of the cover image, from 0 (top) to 100 (bottom). */
@@ -212,9 +224,12 @@ export const pages = sqliteTable(
     defaultTemplateId: text("default_template_id"),
     // Locked: the content (and, for a database, its columns and views) can't be changed until someone unlocks it.
     locked: integer("locked", { mode: "boolean" }).notNull().default(false),
+    // Daily notes only: the day ("YYYY-MM-DD") the note is about, whatever its title becomes (see journal.ts).
+    journalDate: text("journal_date"),
   },
   (t) => [
     index("pages_workspace_idx").on(t.workspaceId),
+    index("pages_journal_idx").on(t.parentId, t.journalDate),
     // Children of a page; with the clocks, so that a database's version is read from the index alone (databaseVersion).
     index("pages_parent_clock_idx").on(t.parentId, t.syncClock, t.updatedAt),
   ],
@@ -342,6 +357,16 @@ export const publicLinks = sqliteTable("public_links", {
   // Optional protection: visitors type the password first (argon2 hash), and the link stops working after the date.
   passwordHash: text("password_hash"),
   expiresAt: integer("expires_at", { mode: "timestamp_ms" }),
+  // Mini-site: the page and its subpages published as a site, with a header, a search box and the site's own colour.
+  site: integer("site", { mode: "boolean" }).notNull().default(false),
+  siteTitle: text("site_title"),
+  siteDescription: text("site_description"),
+  // The image shown when the site is shared (an attachment of the published page); null: the page's cover.
+  siteImage: text("site_image"),
+  // The site's accent colour (#rrggbb); null: the server's blue.
+  siteAccent: text("site_accent"),
+  // A domain of its own (docs.example.org), lower-case, pointed at this server.
+  siteDomain: text("site_domain").unique(),
   createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: createdAt(),
 });
@@ -671,6 +696,32 @@ export const publicForms = sqliteTable(
   (t) => [uniqueIndex("public_forms_block_unique").on(t.pageId, t.blockId)],
 );
 
+/** A database's public form: people without an account answer its questions, each answer making a row. */
+export const databaseForms = sqliteTable("database_forms", {
+  // One form per database.
+  databaseId: text("database_id")
+    .primaryKey()
+    .references(() => pages.id, { onDelete: "cascade" }),
+  token: text("token").notNull().unique(),
+  // Questions, texts and thank-you page (DatabaseFormConfig).
+  config: text("config", { mode: "json" }).notNull().$type<DatabaseFormConfig>(),
+  // Off: the link says the form is closed.
+  accepting: integer("accepting", { mode: "boolean" }).notNull().default(true),
+  // Who made the form: rows are added with their rights.
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  // Answers received.
+  responses: integer("responses").notNull().default(0),
+  // Same protection as public links: a password (argon2 hash) and an end date, both optional.
+  passwordHash: text("password_hash"),
+  expiresAt: integer("expires_at", { mode: "timestamp_ms" }),
+  createdAt: createdAt(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    .notNull()
+    .default(sql`(unixepoch('subsec') * 1000)`),
+});
+
 /** A discussion on a page: about a passage (anchor) or the whole page. Its messages are in `comments`. */
 export const commentThreads = sqliteTable(
   "comment_threads",
@@ -710,6 +761,30 @@ export const comments = sqliteTable(
     syncClock: integer("sync_clock").notNull().default(0),
   },
   (t) => [index("comments_thread_idx").on(t.threadId)],
+);
+
+/**
+ * Words highlighted in an attached PDF (pdf.ts). Who may see or add them follows the page the file is attached to;
+ * a highlight may start a comment thread on that page.
+ */
+export const pdfHighlights = sqliteTable(
+  "pdf_highlights",
+  {
+    id: text("id").primaryKey(),
+    attachmentId: text("attachment_id")
+      .notNull()
+      .references(() => attachments.id, { onDelete: "cascade" }),
+    // Page of the file, from 1.
+    page: integer("page").notNull(),
+    // Fractions of the page's width and height.
+    rects: text("rects", { mode: "json" }).$type<PdfRect[]>().notNull(),
+    text: text("text").notNull(),
+    color: text("color").$type<PdfHighlightColor>().notNull().default("yellow"),
+    threadId: text("thread_id").references(() => commentThreads.id, { onDelete: "set null" }),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("pdf_highlights_attachment_idx").on(t.attachmentId), index("pdf_highlights_thread_idx").on(t.threadId)],
 );
 
 /** Someone was mentioned in a comment, or a thread they take part in got a reply. */
@@ -1023,3 +1098,25 @@ export const auditEvents = sqliteTable(
     index("audit_events_action_idx").on(t.action, t.createdAt),
   ],
 );
+
+/**
+ * Templates administrators share with the whole server (gallery.ts): a copy of a template page, or of a template
+ * file, offered in every space's template gallery whoever can read the page it came from.
+ */
+export const serverTemplates = sqliteTable("server_templates", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description").notNull().default(""),
+  icon: text("icon"),
+  // The template itself, as in a .nootion-template.json file (TemplateFile).
+  data: text("data", { mode: "json" }).notNull(),
+  // What it holds, for the gallery's cards (GalleryTemplate["contents"]), so that listing doesn't read every copy.
+  contents: text("contents", { mode: "json" }).$type<unknown[]>().notNull(),
+  // The template page it was shared from: sharing it again updates this copy. Null for an imported file.
+  sourcePageId: text("source_page_id"),
+  createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+});

@@ -1,4 +1,3 @@
-import { useNavigate } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { canMoveBetweenGroups, initialValues, t, type RowGroup, type DatabaseData, type DatabaseProperty, type DatabaseRow, type DatabaseViewInfo, type ViewColumn, type ViewContext } from "@nootion/shared";
 import { Cell } from "./Cell";
@@ -8,6 +7,7 @@ import type { useDatabaseActions } from "./hooks";
 import { pageTitle } from "../lib/tree";
 import { pageIcon } from "../lib/icons";
 import { countGroupRows, limitGroups, ShowMoreRows, useShownRows } from "./progressive";
+import { useOpenRow } from "../components/RowPeek";
 
 /**
  * Table view on phones: one card per row with its filled-in properties. A tap opens the row,
@@ -38,7 +38,7 @@ export function RowCards({
   rowHref: (row: DatabaseRow) => string;
   fileUrl?: (id: string) => string;
 }) {
-  const navigate = useNavigate();
+  const openRow = useOpenRow();
   // Cards come a batch at a time, so that a phone stays smooth with thousands of rows.
   const { limit, more } = useShownRows(`${data.id}|${view?.id}|${groupProp?.id}`, 50);
   const shown = columns.filter((c) => c.prop.type !== "title" && c.prop.id !== groupProp?.id);
@@ -46,7 +46,7 @@ export function RowCards({
   async function addRow(group?: { prop: DatabaseProperty; key: string }) {
     try {
       const { row } = await actions!.addRow.mutateAsync(initialValues(ctx, view?.config ?? {}, group));
-      navigate(rowHref(row));
+      openRow(rowHref(row));
     } catch (e) {
       alert(e instanceof Error ? e.message : String(e));
     }
@@ -57,7 +57,7 @@ export function RowCards({
       <article
         onClick={(e) => {
           // Links inside the card (relations, files) keep their own behaviour.
-          if (!(e.target as HTMLElement).closest("a")) navigate(rowHref(row));
+          if (!(e.target as HTMLElement).closest("a")) openRow(rowHref(row));
         }}
         aria-label={row.title || t("common.untitled")}
         className="cursor-pointer rounded-lg border border-neutral-200 bg-white px-3 py-2 active:bg-neutral-50 dark:border-neutral-800 dark:bg-neutral-900 dark:active:bg-neutral-800"

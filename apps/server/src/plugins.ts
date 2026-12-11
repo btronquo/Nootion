@@ -23,6 +23,7 @@ import {
   localized,
   currentLocale,
   type Locale,
+  atLeast,
 } from "@nootion/shared";
 import type { Db } from "./db/index.js";
 import { attachments, pluginUserData, plugins } from "./db/schema.js";
@@ -32,6 +33,36 @@ import { getPageRole, requirePageRole } from "./permissions.js";
 import { parseMarkdown } from "./markdown-in.js";
 import type { ProseMirrorNode } from "./collab.js";
 import { t } from "@nootion/shared";
+import { unpackPluginArchive } from "./plugin-install.js";
+
+/** Pages changed after a point, with their text, for a plugin's own index (see ServerPluginApi.content). */
+function changedContent(db: Db, after: { updatedAt: number; id: string } | null, limit: number): PluginContentPage[] {
+  const n = Math.min(1000, Math.max(1, Math.floor(limit) || 200));
+  const t = after ? Number(after.updatedAt) || 0 : -1;
+  const id = after ? String(after.id ?? "") : "";
+  const rows = db.$client
+    .prepare(
+      `SELECT id, kind, title, icon, workspace_id AS workspaceId, parent_id AS parentId, updated_at AS updatedAt,
+              coalesce(content_text, '') AS body, coalesce(cells_text, '') AS cells
+         FROM pages
+        WHERE deleted_at IS NULL AND template = 0 AND kind <> 'block' AND (updated_at > ? OR (updated_at = ? AND id > ?))
+        ORDER BY updated_at, id
+        LIMIT ?`,
+    )
+    .all(t, t, id, n) as (Omit<PluginContentPage, "text"> & { body: string; cells: string })[];
+  return rows.map(({ body, cells, ...r }) => ({ ...r, text: [cells, body].filter(Boolean).join("\n\n") }));
+}
+
+/** An error's message, with where a manifest is wrong ("blocks.0.id: …"). */
+function describeError(e: unknown): string {
+  if (e && typeof e === "object" && "issues" in e && Array.isArray(e.issues)) {
+    return e.issues
+      .slice(0, 3)
+      .map((i: { path: PropertyKey[]; message: string }) => (i.path.length ? `${i.path.join(".")}: ${i.message}` : i.message))
+      .join(" · ");
+  }
+  return e instanceof Error ? e.message : String(e);
+}
 
 /** Files a plugin may ship in its assets/ folder, by extension. */
 const ASSET_TYPES: Record<string, string> = {
@@ -110,7 +141,24 @@ export interface ServerPluginApi {
   /** Adds a formula function, computed on the server: register("tva", { min: 1, max: 1, help, run: ([x]) => x * 0.2 }). */
   formulaFunction: (name: string, spec: { min: number; max: number; help: string; run: (args: FValue[]) => FValue }) => void;
   /** Access checks: a plugin only shows users what they may see. */
-  pages: { role: (userId: string, pageId: string) => PageRole | null };
+  pages: {
+    role: (userId: string, pageId: string) => PageRole | null;
+    /** Those of the pages given that the user may read (out of the trash), in the same order. */
+    readable: (userId: string, pageIds: string[]) => string[];
+  };
+  /**
+   * The text of every page, to build an index of one's own (the AI assistant's questions on everything one can read).
+   * What a plugin reads here must only be shown to users through `pages.readable`.
+   */
+  content: {
+    /**
+     * Pages, databases and rows changed after `after` (oldest first, at most `limit`), templates and trash left out:
+     * their title, text (and a row's values), where they are. Pass the last one's { updatedAt, id } to read on.
+     */
+    changed: (after: { updatedAt: number; id: string } | null, limit?: number) => PluginContentPage[];
+    /** Ids of all the pages, databases and rows out of the trash (to forget the others). */
+    ids: () => string[];
+  };
   /** Throw this from a route to answer with an error status and message. */
   HttpError: typeof HttpError;
   /** Language of the user being served ("en", "fr"…), to write messages in it. */
@@ -161,6 +209,20 @@ export interface ServerPluginApi {
   connectedAccount: (spec: { describe: (userId: string) => string | null; disconnect: (userId: string) => unknown }) => void;
 }
 
+/** A page as `content.changed` gives it. */
+export interface PluginContentPage {
+  id: string;
+  kind: "page" | "database" | "row";
+  title: string;
+  icon: string | null;
+  workspaceId: string;
+  parentId: string | null;
+  /** Milliseconds since 1970. */
+  updatedAt: number;
+  /** The page's text (blocks separated by blank lines), and for a row its values ("Status: Done · Owner: Ada"). */
+  text: string;
+}
+
 /** Types a plugin route may send to be shown in the browser; anything else is downloaded. */
 const INLINE_PLUGIN_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp", "image/avif"]);
 
@@ -207,6 +269,8 @@ export class PluginManager {
       inject: (userId: string, method: Method, path: string, body?: unknown) => Promise<{ status: number; json: any }>;
       /** Called after a plugin attached a file (to read its text for search). */
       onAttachment?: () => void;
+      /** Lets administrators install and remove plugins from the interface (PLUGIN_INSTALL). */
+      allowInstall?: boolean;
     },
   ) {
     this.key = secretKey(opts.appSecret, "nootion-plugin-settings");
@@ -216,25 +280,40 @@ export class PluginManager {
   /** Reads every manifest, then starts the enabled plugins. */
   async start() {
     for (const { path: root, builtin } of this.opts.dirs) {
-      if (!fs.existsSync(root)) continue;
-      for (const entry of fs.readdirSync(root, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
-        if (!entry.isDirectory()) continue;
-        const dir = path.join(root, entry.name);
-        const file = path.join(dir, "manifest.json");
-        if (!fs.existsSync(file)) continue;
-        try {
-          const manifest = pluginManifestSchema.parse(JSON.parse(fs.readFileSync(file, "utf8")));
-          if (this.installed.has(manifest.id)) throw new Error(`plugin "${manifest.id}" is already installed elsewhere`);
-          for (const f of [manifest.server, manifest.client]) if (f) this.resolveFile(dir, f);
-          this.installed.set(manifest.id, { manifest, dir, builtin, runtime: null, error: null });
-        } catch (e) {
-          const error = e instanceof Error ? e.message : String(e);
-          this.broken.push({ dir, error });
-          this.opts.log.warn(`Plugin skipped (${dir}): ${error}`);
-        }
-      }
+      for (const dir of this.folders(root)) this.load(dir, builtin);
     }
     for (const p of this.installed.values()) if (this.isEnabled(p)) await this.activate(p);
+  }
+
+  /** Plugin folders (those holding a manifest.json) of a root, by name. */
+  private folders(root: string): string[] {
+    if (!fs.existsSync(root)) return [];
+    return fs
+      .readdirSync(root, { withFileTypes: true })
+      .filter((e) => e.isDirectory() && !e.name.startsWith(".") && fs.existsSync(path.join(root, e.name, "manifest.json")))
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((e) => path.join(root, e.name));
+  }
+
+  /** Reads a plugin folder's manifest; a folder that can't be read goes in `broken`. */
+  private load(dir: string, builtin: boolean): Installed | null {
+    try {
+      const p = { manifest: this.readManifest(dir), dir, builtin, runtime: null, error: null };
+      if (this.installed.has(p.manifest.id)) throw new Error(`plugin "${p.manifest.id}" is already installed elsewhere`);
+      this.installed.set(p.manifest.id, p);
+      return p;
+    } catch (e) {
+      const error = e instanceof Error ? e.message : String(e);
+      this.broken.push({ dir, error });
+      this.opts.log.warn(`Plugin skipped (${dir}): ${error}`);
+      return null;
+    }
+  }
+
+  private readManifest(dir: string): PluginManifest {
+    const manifest = pluginManifestSchema.parse(JSON.parse(fs.readFileSync(path.join(dir, "manifest.json"), "utf8")));
+    for (const f of [manifest.server, manifest.client]) if (f) this.resolveFile(dir, f);
+    return manifest;
   }
 
   async stop() {
@@ -337,7 +416,24 @@ export class PluginManager {
         const remove = registerFormulaFunction(name, { min: spec.min, max: spec.max, help: spec.help, run: (args) => spec.run(args) });
         runtime.formulas.push({ info: { name, min: spec.min, max: spec.max === Infinity ? 99 : spec.max, help: spec.help }, remove });
       },
-      pages: { role: (userId, pageId) => getPageRole(this.db, userId, pageId) },
+      pages: {
+        role: (userId, pageId) => getPageRole(this.db, userId, pageId),
+        readable: (userId, pageIds) => {
+          const roles = new Map<string, boolean>();
+          return pageIds.filter((pageId) => {
+            if (typeof pageId !== "string") return false;
+            if (!roles.has(pageId)) roles.set(pageId, atLeast(getPageRole(this.db, userId, pageId), "viewer"));
+            return roles.get(pageId)!;
+          });
+        },
+      },
+      content: {
+        changed: (after, limit = 200) => changedContent(this.db, after, limit),
+        ids: () =>
+          (this.db.$client.prepare(`SELECT id FROM pages WHERE deleted_at IS NULL AND template = 0 AND kind <> 'block'`).all() as { id: string }[]).map(
+            (r) => r.id,
+          ),
+      },
       HttpError,
       locale: currentLocale,
       userSecrets: {
@@ -440,27 +536,153 @@ export class PluginManager {
   // --- Admin ------------------------------------------------------------------------------------
 
   adminList(): AdminPluginInfo[] {
-    return [...this.installed.values()].map((p) => {
-      const stored = this.row(p.manifest.id)?.settings ?? {};
-      const values: AdminPluginInfo["values"] = {};
-      const current = this.settingsOf(p);
-      for (const s of p.manifest.settings) {
-        values[s.key] = s.type === "password" ? { set: typeof stored[s.key] === "string" } : (current[s.key] as string | number | boolean);
+    return [...this.installed.values()].map((p) => this.adminInfo(p));
+  }
+
+  private adminInfo(p: Installed): AdminPluginInfo {
+    const stored = this.row(p.manifest.id)?.settings ?? {};
+    const values: AdminPluginInfo["values"] = {};
+    const current = this.settingsOf(p);
+    for (const s of p.manifest.settings) {
+      values[s.key] = s.type === "password" ? { set: typeof stored[s.key] === "string" } : (current[s.key] as string | number | boolean);
+    }
+    return {
+      id: p.manifest.id,
+      name: localized(p.manifest.name),
+      version: p.manifest.version,
+      description: localized(p.manifest.description),
+      author: p.manifest.author ?? null,
+      homepage: p.manifest.homepage ?? null,
+      builtin: p.builtin,
+      enabled: this.isEnabled(p),
+      error: p.error,
+      settings: p.manifest.settings.map(localizeSetting),
+      values,
+    };
+  }
+
+  // --- Installing -------------------------------------------------------------------------------
+
+  /** The folder of plugins added by the administrator (<DATA_DIR>/plugins). */
+  get installDir(): string | null {
+    return this.opts.dirs.find((d) => !d.builtin)?.path ?? null;
+  }
+
+  /** Whether plugins may be installed and removed from the interface. */
+  get canInstall(): boolean {
+    return this.opts.allowInstall !== false && !!this.installDir;
+  }
+
+  private requireInstall(): string {
+    const root = this.installDir;
+    if (!this.canInstall || !root) throw new HttpError(403, "plugin_install_off", t("plugins.installError.off"));
+    return path.resolve(root);
+  }
+
+  /**
+   * Installs or updates a plugin from a .zip archive, without restarting: it is unpacked and checked aside, then takes
+   * the place of the plugin's folder in one move. A new plugin stays off until the administrator turns it on; an
+   * updated one keeps its settings and is restarted if it was on. Plugins that ship with Nootion can't be replaced.
+   */
+  async install(archive: string): Promise<{ plugin: AdminPluginInfo; updated: boolean }> {
+    const root = this.requireInstall();
+    fs.mkdirSync(root, { recursive: true });
+    // In the same folder as the plugins, so that moving it into place is a rename, not a copy.
+    const work = fs.mkdtempSync(path.join(root, ".install-"));
+    try {
+      const unpacked = await unpackPluginArchive(archive, path.join(work, "new"));
+      let manifest: PluginManifest;
+      try {
+        manifest = this.readManifest(unpacked);
+      } catch (e) {
+        throw new HttpError(400, "invalid_manifest", t("plugins.installError.manifest", { error: describeError(e) }));
       }
-      return {
-        id: p.manifest.id,
-        name: localized(p.manifest.name),
-        version: p.manifest.version,
-        description: localized(p.manifest.description),
-        author: p.manifest.author ?? null,
-        homepage: p.manifest.homepage ?? null,
-        builtin: p.builtin,
-        enabled: this.isEnabled(p),
-        error: p.error,
-        settings: p.manifest.settings.map(localizeSetting),
-        values,
-      };
-    });
+      const id = manifest.id;
+      const existing = this.installed.get(id);
+      if (existing?.builtin) throw new HttpError(409, "builtin_plugin", t("plugins.installError.builtin", { id }));
+      const taken = new Set([...this.installed.values()].filter((p) => p !== existing).map((p) => p.dir));
+      let dest = existing?.dir ?? path.join(root, id);
+      for (let n = 2; taken.has(dest); n++) dest = path.join(root, `${id}-${n}`);
+
+      if (existing) await this.deactivate(existing);
+      const old = path.join(work, "old");
+      if (fs.existsSync(dest)) fs.renameSync(dest, old);
+      try {
+        fs.renameSync(unpacked, dest);
+      } catch (e) {
+        if (fs.existsSync(old)) fs.renameSync(old, dest);
+        if (existing && this.isEnabled(existing)) await this.activate(existing);
+        throw e;
+      }
+      // A folder of that name that couldn't be read before has just been replaced.
+      this.forgetBroken(dest);
+      const p: Installed = { manifest, dir: dest, builtin: false, runtime: null, error: null };
+      this.installed.set(id, p);
+      if (this.isEnabled(p)) await this.activate(p);
+      return { plugin: this.adminInfo(p), updated: !!existing };
+    } finally {
+      fs.rmSync(work, { recursive: true, force: true });
+    }
+  }
+
+  /** Stops a plugin added by the administrator and deletes its folder. Its settings stay, for a later reinstall. */
+  async uninstall(id: string) {
+    const root = this.requireInstall();
+    const p = this.installed.get(id);
+    if (!p) throw notFound();
+    if (p.builtin || path.dirname(path.resolve(p.dir)) !== root) {
+      throw new HttpError(409, "builtin_plugin", t("plugins.installError.builtinUninstall"));
+    }
+    await this.deactivate(p);
+    this.installed.delete(id);
+    if (this.row(id)) this.db.update(plugins).set({ enabled: false }).where(eq(plugins.id, id)).run();
+    fs.rmSync(p.dir, { recursive: true, force: true });
+  }
+
+  /**
+   * Looks at the plugin folders again, for plugins copied or removed by hand: new folders are read (and started if
+   * they were on before), plugins whose folder is gone are stopped, and those whose version changed are restarted.
+   */
+  async rescan(): Promise<{ added: string[]; updated: string[]; removed: string[] }> {
+    const out = { added: [] as string[], updated: [] as string[], removed: [] as string[] };
+    for (const p of [...this.installed.values()]) {
+      if (p.builtin) continue;
+      if (!fs.existsSync(path.join(p.dir, "manifest.json"))) {
+        await this.deactivate(p);
+        this.installed.delete(p.manifest.id);
+        out.removed.push(p.manifest.id);
+        continue;
+      }
+      let manifest: PluginManifest;
+      try {
+        manifest = this.readManifest(p.dir);
+      } catch {
+        continue; // Half copied, perhaps: it keeps running as it was.
+      }
+      if (manifest.id !== p.manifest.id || manifest.version === p.manifest.version) continue;
+      const wasOn = !!p.runtime;
+      await this.deactivate(p);
+      p.manifest = manifest;
+      if (wasOn) await this.activate(p);
+      out.updated.push(manifest.id);
+    }
+    this.broken.length = 0;
+    const known = new Set([...this.installed.values()].map((p) => p.dir));
+    for (const { path: root, builtin } of this.opts.dirs) {
+      for (const dir of this.folders(root)) {
+        if (known.has(dir)) continue;
+        const p = this.load(dir, builtin);
+        if (!p) continue;
+        out.added.push(p.manifest.id);
+        if (this.isEnabled(p)) await this.activate(p);
+      }
+    }
+    return out;
+  }
+
+  private forgetBroken(dir: string) {
+    const kept = this.broken.filter((b) => b.dir !== dir);
+    this.broken.splice(0, this.broken.length, ...kept);
   }
 
   /** Turns a plugin on or off and / or changes its settings; a running plugin restarts with the new settings. */

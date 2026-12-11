@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import {
   ArrowUpDown,
+  ClipboardList,
   Copy,
   Download,
   GitFork,
@@ -44,6 +45,7 @@ import {
 import { Popover } from "./Popover";
 import { TemplatesMenu } from "./TemplatesMenu";
 import { AutomationsDialog } from "./Automations";
+import { FormDialog } from "./FormDialog";
 import { PropertyIcon } from "./icons";
 import { AddFilterMenu, FilterBar, newFilter, type FilterFocus } from "./Filters";
 import { orderedColumns } from "./DatabaseTable";
@@ -88,6 +90,7 @@ export function ViewBar({
   const [menu, setMenu] = useState<{ kind: "view" | "add" | "filter" | "sort" | "group" | "date" | "props" | "more" | "templates"; anchor: HTMLElement } | null>(null);
   const close = () => setMenu(null);
   const [automations, setAutomations] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
   const config = view.config;
   const save = (patch: Partial<ViewConfig>) => actions?.updateView.mutate({ viewId: view.id, config: { ...config, ...patch } });
   // The chip whose popover is open, for the view it belongs to.
@@ -174,6 +177,11 @@ export function ViewBar({
               <button className={tool(false)} onClick={() => setAutomations(true)} data-automations-button>
                 <Zap size={14} /> {t("automation.button")}
               </button>
+              {atLeast(data.role, "editor") && (
+                <button className={tool(false)} onClick={() => setFormOpen(true)} data-database-form-button>
+                  <ClipboardList size={14} /> {t("dbForm.button")}
+                </button>
+              )}
             </>
           )}
           <button aria-label={t("view.exportImport")} className={tool(false)} onClick={(e) => setMenu({ kind: "more", anchor: e.currentTarget })}>
@@ -183,6 +191,7 @@ export function ViewBar({
       )}
       {menu?.kind === "templates" && <TemplatesMenu data={data} anchor={menu.anchor} onClose={close} />}
       {automations && <AutomationsDialog data={data} onClose={() => setAutomations(false)} />}
+      {formOpen && <FormDialog data={data} onClose={() => setFormOpen(false)} />}
       {menu?.kind === "more" && actions && (
         <Popover anchor={menu.anchor} onClose={close} width={editable ? 300 : 260}>
           {editable && <StructureOptions data={data} actions={actions} />}

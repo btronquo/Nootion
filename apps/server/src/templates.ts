@@ -20,7 +20,7 @@ export interface CopyTarget {
  * Calendar blocks get a new id, so iCal links of the original don't follow the copy. Dates lose their reminder:
  * it was set for the original.
  */
-function renewBlockIds(node: ProseMirrorNode): ProseMirrorNode {
+export function renewBlockIds(node: ProseMirrorNode): ProseMirrorNode {
   const attrs =
     (node.type === "calendarBlock" || node.type === "buttonBlock") && node.attrs
       ? { ...node.attrs, id: randomUUID() }
@@ -118,6 +118,7 @@ export async function copyTree(
             icon: p.icon,
             description: p.description,
             fullWidth: p.fullWidth,
+            font: p.font,
             cover: remap(p.cover),
             coverPosition: p.coverPosition,
             coverCredit: p.coverCredit,
@@ -188,6 +189,7 @@ export async function copyTree(
             coverPosition: into.cover ? undefined : root.coverPosition,
             coverCredit: into.cover ? undefined : root.coverCredit,
             fullWidth: root.fullWidth,
+            font: root.font,
             updatedAt: new Date(),
           })
           .where(eq(pages.id, into.pageId))

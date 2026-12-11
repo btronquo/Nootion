@@ -7,7 +7,9 @@ import {
   FilePlus,
   Globe,
   Home,
+  CalendarDays,
   Inbox,
+  LayoutGrid,
   Library,
   ListChecks,
   Monitor,
@@ -32,7 +34,10 @@ import { useSession } from "../lib/session";
 import { setTheme, type ThemeChoice } from "../lib/theme";
 import { getTabs, setTabsEnabled } from "../lib/tabs";
 import { captureShortcutLabel } from "./QuickCapture";
+import { journalShortcutLabel, useDailyNotes } from "./Journal";
+import { useLocalGraph } from "../lib/localGraph";
 import { startTour } from "../lib/onboarding";
+import { openTemplateGallery, useGallery } from "./TemplateGallery";
 
 const canAddPages = (w: WorkspaceSummary) => w.role === "owner" || w.role === "editor";
 
@@ -40,11 +45,24 @@ const canAddPages = (w: WorkspaceSummary) => w.role === "owner" || w.role === "e
  * The palette's actions of the whole app: create in a space, quick capture, go to a part of the app, theme and
  * language.
  */
-export function useAppActions({ capture, newSpace, hasSync }: { capture: () => void; newSpace: () => void; hasSync: boolean }) {
+export function useAppActions({
+  capture,
+  dailyNote,
+  newSpace,
+  hasSync,
+}: {
+  capture: () => void;
+  dailyNote: () => void;
+  newSpace: () => void;
+  hasSync: boolean;
+}) {
+  const dailyNotes = useDailyNotes();
+  const localGraph = useLocalGraph();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const refresh = useRefreshPages();
   const { user } = useSession();
+  const gallery = useGallery(!!user && user.role !== "guest");
   const workspaces = useWorkspaces().data ?? [];
   const openPage = useMatch("/page/:id")?.params.id;
 
@@ -105,6 +123,25 @@ export function useAppActions({ capture, newSpace, hasSync }: { capture: () => v
         icon: <Inbox size={16} />,
         shortcut: captureShortcutLabel(),
         run: capture,
+      },
+      {
+        id: "journal.today",
+        title: () => t("journal.open"),
+        keywords: () => t("journal.keywords"),
+        section: "create",
+        icon: <CalendarDays size={16} />,
+        shortcut: journalShortcutLabel(),
+        when: () => dailyNotes.enabled,
+        run: dailyNote,
+      },
+      {
+        id: "gallery",
+        title: () => t("gallery.title"),
+        keywords: () => `${create} ${t("gallery.keywords")}`,
+        section: "create",
+        icon: <LayoutGrid size={16} />,
+        when: () => !!gallery.data?.enabled && spaces.length > 0,
+        run: () => openTemplateGallery({ workspaceId: spaces[0]?.id }),
       },
       { id: "space.new", title: () => t("workspace.new"), keywords: () => create, section: "create", icon: <Plus size={16} />, run: newSpace },
     );
@@ -178,6 +215,28 @@ export function useAppActions({ capture, newSpace, hasSync }: { capture: () => v
         run: () => setTheme(choice),
       });
     }
+
+    // Daily notes, off until turned on.
+    actions.push({
+      id: "journal:toggle",
+      title: () => (dailyNotes.enabled ? t("journal.hide") : t("journal.show")),
+      keywords: () => `${t("journal.keywords")} ${t("account.appearance")}`,
+      section: "settings",
+      icon: <CalendarDays size={16} />,
+      when: () => !guest,
+      run: () => void dailyNotes.setEnabled(!dailyNotes.enabled),
+    });
+
+    // "Local graph" in the page menus, on until turned off.
+    actions.push({
+      id: "local-graph:toggle",
+      title: () => (localGraph.enabled ? t("graph.localHide") : t("graph.localShow")),
+      keywords: () => `${t("graph.title")} ${t("account.appearance")}`,
+      section: "settings",
+      icon: <Waypoints size={16} />,
+      when: () => !guest,
+      run: () => void localGraph.setEnabled(!localGraph.enabled),
+    });
 
     // The tab bar, on wide screens only.
     actions.push({

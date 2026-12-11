@@ -1,6 +1,7 @@
+import { publicPath } from "../lib/site";
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { Link } from "react-router-dom";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, Link2 } from "lucide-react";
 import { atLeast, type DatabaseData, type ViewOwner } from "@nootion/shared";
@@ -22,28 +23,45 @@ export function DatabaseBlockView({ node, extension, editor, updateAttributes }:
   if (node.attrs.linked)
     return (
       <NodeViewWrapper className="database-block my-4" contentEditable={false} data-drag-handle="" data-linked-view="">
-        {!pageId && !token ? (
-          <LinkedViewSetup editable={editor.isEditable} onPick={(id) => updateAttributes({ pageId: id })} />
-        ) : !pageId ? (
-          <div className="rounded border border-dashed border-neutral-300 px-3 py-2 text-sm text-neutral-500 dark:border-neutral-700">🔒 {t("database.private")}</div>
-        ) : token ? (
-          <PublicDatabase id={pageId} token={token} owner={owner} />
-        ) : (
-          <LinkedDatabase id={pageId} owner={owner} />
-        )}
+        <InnerDrags>
+          {!pageId && !token ? (
+            <LinkedViewSetup editable={editor.isEditable} onPick={(id) => updateAttributes({ pageId: id })} />
+          ) : !pageId ? (
+            <div className="rounded border border-dashed border-neutral-300 px-3 py-2 text-sm text-neutral-500 dark:border-neutral-700">
+              🔒 {t("database.private")}
+            </div>
+          ) : token ? (
+            <PublicDatabase id={pageId} token={token} owner={owner} />
+          ) : (
+            <LinkedDatabase id={pageId} owner={owner} />
+          )}
+        </InnerDrags>
       </NodeViewWrapper>
     );
   return (
     <NodeViewWrapper className="database-block my-4" contentEditable={false} data-drag-handle="">
-      {!pageId ? (
-        <div className="rounded border border-dashed border-neutral-300 px-3 py-2 text-sm text-neutral-500 dark:border-neutral-700">🔒 {t("database.private")}</div>
-      ) : token ? (
-        <PublicDatabase id={pageId} token={token} />
-      ) : (
-        <LiveDatabase id={pageId} />
-      )}
+      <InnerDrags>
+        {!pageId ? (
+          <div className="rounded border border-dashed border-neutral-300 px-3 py-2 text-sm text-neutral-500 dark:border-neutral-700">
+            🔒 {t("database.private")}
+          </div>
+        ) : token ? (
+          <PublicDatabase id={pageId} token={token} />
+        ) : (
+          <LiveDatabase id={pageId} />
+        )}
+      </InnerDrags>
     </NodeViewWrapper>
   );
+}
+
+/**
+ * Drags that start inside the database (a board card, a calendar entry, a table row or column) are its own: they
+ * don't reach the block's wrapper, whose handler would take them for a drag of the whole block, show the whole
+ * database under the pointer and select the block.
+ */
+function InnerDrags({ children }: { children: ReactNode }) {
+  return <div onDragStart={(e) => e.stopPropagation()}>{children}</div>;
 }
 
 function Heading({ title, to }: { title: string; to?: string }) {
@@ -172,7 +190,7 @@ export function PublicDatabase({ id, token, owner }: { id: string; token: string
   return (
     <>
       {owner ? <LinkedHeading title={q.data.title} icon={q.data.icon} /> : <Heading title={q.data.title} />}
-      <DatabaseViews data={q.data} compact rowHref={(r) => `/p/${token}/${r.id}`} fileUrl={(f) => `/api/public/${token}/attachments/${f}`} />
+      <DatabaseViews data={q.data} compact rowHref={(r) => publicPath(token, r.id)} fileUrl={(f) => `/api/public/${token}/attachments/${f}`} />
     </>
   );
 }

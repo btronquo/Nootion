@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { Crosshair, Filter, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import {
   forceCenter,
@@ -15,6 +16,10 @@ import {
 import { customIconId, t, type PageGraph } from "@nootion/shared";
 import { api } from "../lib/api";
 import { pageTitle } from "../lib/tree";
+import { filterGraph } from "../lib/graphFilter";
+import { useWorkspaces } from "../lib/queries";
+import { workspaceName } from "../lib/labels";
+import { Button, Select } from "../components/ui";
 
 interface Node extends SimulationNodeDatum {
   id: string;
@@ -27,44 +32,184 @@ type Link = SimulationLinkDatum<Node> & { kind: "child" | "link" };
 
 const radius = (n: Node) => 5 + Math.sqrt(n.degree) * 2.5;
 
+/** Colour of a database row's dot, apart from pages and databases. */
+const ROW_COLOR = { light: "#d08a2e", dark: "#e3a857" };
+
+const DEPTHS = [1, 2, 3] as const;
+
 /** Every page as a dot, and the links between them, as in Obsidian. A click opens the page. */
 export function GraphPage() {
-  const graph = useQuery({ queryKey: ["graph"], queryFn: () => api<PageGraph>("/pages/graph") });
+  const [params, setParams] = useSearchParams();
+  const space = params.get("space");
+  const tag = params.get("tag");
+  const focus = params.get("page");
+  const depth = Math.min(3, Math.max(1, Number(params.get("depth")) || 1));
+  const setParam = (name: string, value: string | null) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (value === null) next.delete(name);
+        else next.set(name, value);
+        return next;
+      },
+      { replace: true },
+    );
+  const [rowsChecked, setRows] = useState(false);
+  // Tags are those of rows: choosing one brings them.
+  const rows = rowsChecked || !!tag;
+  const graph = useQuery({
+    queryKey: ["graph", rows],
+    queryFn: () => api<PageGraph>(rows ? "/pages/graph?rows=1" : "/pages/graph"),
+    // Ticking the box keeps the graph on screen until the one with rows is there.
+    placeholderData: (previous) => previous,
+  });
+  const loaded = graph.data && !graph.isPlaceholderData ? graph.data : null;
+  // The local graph of a row: rows are needed to find it.
+  useEffect(() => {
+    if (loaded && focus && !rows && !loaded.nodes.some((n) => n.id === focus)) setRows(true);
+  }, [loaded, focus, rows]);
+  const spaces = useWorkspaces().data ?? [];
   const [children, setChildren] = useState(true);
   const [orphans, setOrphans] = useState(true);
+  // Dots that stay on screen keep their place when a filter changes.
+  const placed = useRef(new Map<string, { x: number; y: number }>());
   const data = useMemo(() => {
     if (!graph.data) return null;
-    const links = graph.data.links.filter((l) => children || l.kind === "link");
-    const degree = new Map<string, number>();
-    for (const l of links) for (const id of [l.source, l.target]) degree.set(id, (degree.get(id) ?? 0) + 1);
-    const nodes: Node[] = graph.data.nodes.filter((n) => orphans || degree.has(n.id)).map((n) => ({ ...n, degree: degree.get(n.id) ?? 0 }));
-    return { nodes, links: links.map((l) => ({ ...l })) as Link[] };
-  }, [graph.data, children, orphans]);
+    const { nodes, links } = filterGraph(graph.data, { children, orphans, space, tag, focus, depth });
+    const at = placed.current;
+    const seeded: Node[] = nodes.map((n) => ({ ...n, ...at.get(n.id) }));
+    return { nodes: seeded, links: links.map((l) => ({ ...l })) as Link[] };
+  }, [graph.data, children, orphans, space, tag, focus, depth]);
+  useEffect(() => {
+    if (!data) return;
+    // The simulation moves these nodes: their places are read when the next filter is applied.
+    const nodes = data.nodes;
+    return () => {
+      placed.current = new Map(nodes.filter((n) => n.x !== undefined).map((n) => [n.id, { x: n.x!, y: n.y! }]));
+    };
+  }, [data]);
+
+  const present = useMemo(() => new Set(graph.data?.nodes.map((n) => n.workspaceId)), [graph.data]);
+  const spaceChoices = spaces.filter((w) => present.has(w.id));
+  const focusNode = focus ? graph.data?.nodes.find((n) => n.id === focus) : undefined;
+  const tagGroups = graph.data?.tags ?? [];
+  const label = "flex items-center gap-1.5 text-sm text-neutral-600 dark:text-neutral-300";
 
   return (
     <div className="flex h-[calc(100dvh-3.25rem)] flex-col md:h-dvh">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 pt-6 pb-3 sm:px-8">
         <h1 className="mr-auto text-2xl font-bold">{t("graph.title")}</h1>
-        <label className="flex items-center gap-1.5 text-sm text-neutral-600 dark:text-neutral-300">
+        <label className={label}>
           <input type="checkbox" className="h-4 w-4 accent-blue-600" checked={children} onChange={(e) => setChildren(e.target.checked)} />
           {t("graph.children")}
         </label>
-        <label className="flex items-center gap-1.5 text-sm text-neutral-600 dark:text-neutral-300">
+        <label className={label}>
           <input type="checkbox" className="h-4 w-4 accent-blue-600" checked={orphans} onChange={(e) => setOrphans(e.target.checked)} />
           {t("graph.orphans")}
         </label>
+        <label className={label}>
+          <input
+            type="checkbox"
+            className="h-4 w-4 accent-blue-600"
+            checked={rows}
+            disabled={!!tag}
+            onChange={(e) => setRows(e.target.checked)}
+            data-graph-rows
+          />
+          {/* The colour of their dots, as a legend. */}
+          <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-[#d08a2e] dark:bg-[#e3a857]" />
+          {t("graph.rows")}
+        </label>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 px-5 pb-2 sm:px-8" data-graph-filters>
+        <Filter size={14} className="text-neutral-400" aria-hidden />
+        {spaceChoices.length > 1 && (
+          <Select value={space ?? ""} onChange={(e) => setParam("space", e.target.value || null)} aria-label={t("graph.space")} data-graph-space>
+            <option value="">{t("graph.allSpaces")}</option>
+            {spaceChoices.map((w) => (
+              <option key={w.id} value={w.id}>
+                {workspaceName(w)}
+              </option>
+            ))}
+          </Select>
+        )}
+        {tagGroups.length > 0 && (
+          <Select value={tag ?? ""} onChange={(e) => setParam("tag", e.target.value || null)} aria-label={t("graph.tag")} className="max-w-64" data-graph-tag>
+            <option value="">{t("graph.allTags")}</option>
+            {tagGroups.map((g) => (
+              <optgroup key={g.propertyId} label={`${pageTitle(g.databaseTitle)} › ${g.propertyName}`}>
+                {g.options.map((o) => (
+                  <option key={o.key} value={o.key}>
+                    {o.name}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </Select>
+        )}
+        {focus ? (
+          <span
+            className="flex items-center gap-1.5 rounded-md bg-blue-50 py-0.5 pr-1 pl-2 text-sm text-blue-800 dark:bg-blue-950/60 dark:text-blue-200"
+            data-graph-local
+          >
+            <Crosshair size={14} aria-hidden />
+            <span className="max-w-48 truncate">{t("graph.around", { title: focusNode ? pageTitle(focusNode.title) : "…" })}</span>
+            <select
+              value={depth}
+              onChange={(e) => setParam("depth", e.target.value === "1" ? null : e.target.value)}
+              aria-label={t("graph.depth")}
+              title={t("graph.depth")}
+              className="rounded bg-transparent px-1 text-sm"
+            >
+              {DEPTHS.map((d) => (
+                <option key={d} value={d}>
+                  {t("graph.depthLevel", { count: d })}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => setParams((prev) => (prev.delete("page"), prev.delete("depth"), prev), { replace: true })}
+              aria-label={t("graph.wholeGraph")}
+              title={t("graph.wholeGraph")}
+              className="rounded p-0.5 hover:bg-blue-100 dark:hover:bg-blue-900"
+            >
+              <X size={14} />
+            </button>
+          </span>
+        ) : (
+          <span className="text-xs text-neutral-500">{t("graph.localHint")}</span>
+        )}
+        {(space || tag) && (
+          <Button variant="ghost" onClick={() => setParams((prev) => (prev.delete("space"), prev.delete("tag"), prev), { replace: true })}>
+            {t("graph.clearFilters")}
+          </Button>
+        )}
       </div>
       <p className="px-5 pb-2 text-xs text-neutral-500 sm:px-8">{t("graph.help")}</p>
       <div className="relative min-h-0 flex-1">
-        {data ? <GraphCanvas nodes={data.nodes} links={data.links} /> : <p className="px-8 text-sm text-neutral-500">{t("common.loading")}</p>}
+        {!data ? (
+          <p className="px-8 text-sm text-neutral-500">{t("common.loading")}</p>
+        ) : data.nodes.length ? (
+          <GraphCanvas nodes={data.nodes} links={data.links} focus={focus} onFocus={(id) => setParam("page", id)} />
+        ) : (
+          <p className="px-8 text-sm text-neutral-500" data-graph-empty>
+            {t("graph.empty")}
+          </p>
+        )}
       </div>
     </div>
   );
 }
 
-function GraphCanvas({ nodes, links }: { nodes: Node[]; links: Link[] }) {
+function GraphCanvas({ nodes, links, focus, onFocus }: { nodes: Node[]; links: Link[]; focus: string | null; onFocus: (id: string) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const navigate = useNavigate();
+  // Kept out of the effect's dependencies: a new function each render shouldn't restart the layout.
+  const focusOn = useRef(onFocus);
+  useEffect(() => {
+    focusOn.current = onFocus;
+  });
 
   useEffect(() => {
     const el = canvas.current!;
@@ -196,12 +341,22 @@ function GraphCanvas({ nodes, links }: { nodes: Node[]; links: Link[] }) {
         ctx.beginPath();
         ctx.arc(n.x!, n.y!, r, 0, Math.PI * 2);
         ctx.globalAlpha = st.a;
-        ctx.fillStyle = n.kind === "database" ? (d ? "#7aa7d9" : "#5b8fc7") : d ? "#a3a3a3" : "#8a8a8a";
+        ctx.fillStyle =
+          n.kind === "database" ? (d ? "#7aa7d9" : "#5b8fc7") : n.kind === "row" ? (d ? ROW_COLOR.dark : ROW_COLOR.light) : d ? "#a3a3a3" : "#8a8a8a";
         ctx.fill();
         if (st.h > 0) {
           ctx.globalAlpha = st.a * st.h;
           ctx.fillStyle = "#2383e2";
           ctx.fill();
+        }
+        if (n.id === focus) {
+          // The page the local graph is around.
+          ctx.globalAlpha = st.a;
+          ctx.lineWidth = 2 / Math.sqrt(view.k);
+          ctx.strokeStyle = "#2383e2";
+          ctx.beginPath();
+          ctx.arc(n.x!, n.y!, r + 3, 0, Math.PI * 2);
+          ctx.stroke();
         }
         const img = images.get(n.id);
         if (img?.complete && img.naturalWidth) {
@@ -257,6 +412,8 @@ function GraphCanvas({ nodes, links }: { nodes: Node[]; links: Link[] }) {
     };
 
     const onDown = (e: PointerEvent) => {
+      // The right button is for the local graph (see onContext).
+      if (e.button !== 0) return;
       el.setPointerCapture(e.pointerId);
       moved = false;
       const n = nodeAt(e);
@@ -321,8 +478,23 @@ function GraphCanvas({ nodes, links }: { nodes: Node[]; links: Link[] }) {
     el.addEventListener("pointermove", onMove);
     el.addEventListener("pointerup", onUp);
     el.addEventListener("pointerleave", onLeave);
+    // A right click (or a long press) shows the pages around the one clicked.
+    const onContext = (e: MouseEvent) => {
+      const n = nodeAt(e);
+      if (!n) return;
+      e.preventDefault();
+      if (dragging) {
+        dragging.fx = null;
+        dragging.fy = null;
+        sim.alphaTarget(0);
+        dragging = null;
+      }
+      focusOn.current(n.id);
+    };
     el.addEventListener("wheel", onWheel, { passive: false });
+    el.addEventListener("contextmenu", onContext);
     return () => {
+      el.removeEventListener("contextmenu", onContext);
       cancelAnimationFrame(frame);
       sim.stop();
       observer.disconnect();
@@ -332,7 +504,7 @@ function GraphCanvas({ nodes, links }: { nodes: Node[]; links: Link[] }) {
       el.removeEventListener("pointerleave", onLeave);
       el.removeEventListener("wheel", onWheel);
     };
-  }, [nodes, links, navigate]);
+  }, [nodes, links, navigate, focus]);
 
   return <canvas ref={canvas} className="absolute inset-0 cursor-grab touch-none" data-graph aria-label={t("graph.title")} />;
 }

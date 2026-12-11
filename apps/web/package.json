@@ -1,6 +1,6 @@
 {
   "name": "@nootion/web",
-  "version": "4.4.0",
+  "version": "5.0.0",
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-only",
@@ -36,12 +36,13 @@
     "@tiptap/suggestion": "3.35.1",
     "@tiptap/y-tiptap": "3.3.1",
     "d3-force": "3.0.1",
-    "emojibase-data": "16.0.3",
+    "emojibase-data": "18.0.0",
     "highlight.js": "11.12.0",
     "katex": "0.19.1",
     "lowlight": "3.3.0",
-    "lucide-react": "^0.548.0",
-    "mermaid": "12.4.0",
+    "lucide-react": "^1.87.0",
+    "mermaid": "12.4.1",
+    "pdfjs-dist": "6.5.438",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.18.7",
@@ -55,8 +56,8 @@
     "@types/react-dom": "^19.2.2",
     "@vitejs/plugin-react": "^5.1.0",
     "tailwindcss": "^4.3.5",
-    "typescript": "^5.9.3",
-    "vite": "^8.4.0",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.1",
     "vitest": "^5.1.2"
   }
 }

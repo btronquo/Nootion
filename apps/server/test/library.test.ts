@@ -59,4 +59,97 @@ describe("all pages and the graph", () => {
     expect(hers.nodes.map((n: { title: string }) => n.title).sort()).toEqual(["Cuisine", "Projets"]);
     expect(hers.links).toEqual([{ source: projets, target: cuisine, kind: "child" }]);
   });
+
+  it("shows database rows when asked: under their database, with their subpages, mentions and relations", async () => {
+    const ws = await boris.personalWorkspace();
+    const create = async (title: string) => (await boris.post("/api/databases", { workspaceId: ws, parentId: null, title })).json().database;
+    const clients = await create("Clients");
+    const projets = await create("Projets");
+    const titleOf = (d: { properties: { id: string }[] }) => d.properties[0]!.id;
+    const relation = (
+      await boris.post(`/api/databases/${projets.id}/properties`, { name: "Client", type: "relation", config: { databaseId: clients.id }, twoWay: true })
+    ).json().property;
+    const acme = (await boris.post(`/api/databases/${clients.id}/rows`, { values: { [titleOf(clients)]: "Acme" } })).json().row.id;
+    const site = (await boris.post(`/api/databases/${projets.id}/rows`, { values: { [titleOf(projets)]: "Site", [relation.id]: [acme] } })).json().row.id;
+    const notes = await boris.createPage(ws, "Notes", site);
+    const journal = await boris.createPage(ws, "Journal");
+    app.db
+      .update(pages)
+      .set({ contentJson: { type: "doc", content: [{ type: "paragraph", content: [{ type: "pageMention", attrs: { pageId: acme } }] }] } })
+      .where(eq(pages.id, journal))
+      .run();
+
+    // Without asking, no rows, as before.
+    const plain = (await boris.get("/api/pages/graph")).json();
+    expect(plain.nodes.some((n: { kind: string }) => n.kind === "row")).toBe(false);
+
+    const graph = (await boris.get("/api/pages/graph?rows=1")).json();
+    expect(graph.nodes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: acme, title: "Acme", kind: "row" }),
+        expect.objectContaining({ id: site, title: "Site", kind: "row" }),
+      ]),
+    );
+    expect(graph.links).toEqual(
+      expect.arrayContaining([
+        { source: clients.id, target: acme, kind: "child" },
+        { source: projets.id, target: site, kind: "child" },
+        { source: site, target: notes, kind: "child" },
+        { source: journal, target: acme, kind: "link" },
+      ]),
+    );
+    // The two-way relation is one line, not two.
+    const joined = graph.links.filter(
+      (l: { source: string; target: string }) => (l.source === site && l.target === acme) || (l.source === acme && l.target === site),
+    );
+    expect(joined).toEqual([expect.objectContaining({ kind: "link" })]);
+    expect(graph.links).toHaveLength(5);
+
+    // Alice, who can read nothing, sees no row.
+    expect((await alice.get("/api/pages/graph?rows=1")).json().nodes).toEqual([]);
+  });
+
+  it("gives the tags of the rows, to filter the graph by, and keeps the local-graph setting of each person", async () => {
+    const ws = await boris.personalWorkspace();
+    const lectures = (await boris.post("/api/databases", { workspaceId: ws, parentId: null, title: "Lectures" })).json().database;
+    const genre = (
+      await boris.post(`/api/databases/${lectures.id}/properties`, {
+        name: "Genre",
+        type: "multi_select",
+        config: {
+          options: [
+            { id: "roman", name: "Roman", color: "blue" },
+            { id: "essai", name: "Essai", color: "green" },
+          ],
+        },
+      })
+    ).json().property;
+    const titre = lectures.properties[0]!.id;
+    const dune = (await boris.post(`/api/databases/${lectures.id}/rows`, { values: { [titre]: "Dune", [genre.id]: ["roman"] } })).json().row.id;
+    const sapiens = (await boris.post(`/api/databases/${lectures.id}/rows`, { values: { [titre]: "Sapiens" } })).json().row.id;
+
+    // The tags are offered without the rows, which come with theirs.
+    const plain = (await boris.get("/api/pages/graph")).json();
+    expect(plain.tags).toEqual([
+      {
+        databaseId: lectures.id,
+        databaseTitle: "Lectures",
+        propertyId: genre.id,
+        propertyName: "Genre",
+        options: [
+          { key: `${genre.id}:roman`, name: "Roman", color: "blue" },
+          { key: `${genre.id}:essai`, name: "Essai", color: "green" },
+        ],
+      },
+    ]);
+    const graph = (await boris.get("/api/pages/graph?rows=1")).json();
+    expect(graph.nodes.find((n: { id: string }) => n.id === dune).tags).toEqual([`${genre.id}:roman`]);
+    expect(graph.nodes.find((n: { id: string }) => n.id === sapiens).tags).toBeUndefined();
+
+    // "Local graph" is in the menus until turned off.
+    expect((await boris.get("/api/auth/me")).json().user.localGraph).toBe(true);
+    await boris.patch("/api/auth/me", { localGraph: false });
+    expect((await boris.get("/api/auth/me")).json().user.localGraph).toBe(false);
+    expect((await alice.get("/api/auth/me")).json().user.localGraph).toBe(true);
+  });
 });

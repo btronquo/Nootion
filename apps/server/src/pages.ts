@@ -10,13 +10,14 @@ export function toSummary(p: Pick<PageRow, "id" | "kind" | "workspaceId" | "pare
   return { id: p.id, kind: p.kind, workspaceId: p.workspaceId, parentId: p.parentId, title: p.title, icon: p.icon, position: p.position };
 }
 
-export function toDetail(p: PageMeta, role: PageRole, breadcrumb: PageDetail["breadcrumb"], home = false): PageDetail {
+export function toDetail(p: PageMeta, role: PageRole, breadcrumb: PageDetail["breadcrumb"], home = false, journal = false): PageDetail {
   return {
     ...toSummary(p),
     role,
     breadcrumb,
     description: p.description,
     fullWidth: p.fullWidth,
+    font: p.font ?? null,
     cover: p.cover,
     coverPosition: p.coverPosition,
     coverCredit: p.coverCredit ?? null,
@@ -25,6 +26,8 @@ export function toDetail(p: PageMeta, role: PageRole, breadcrumb: PageDetail["br
     home,
     template: p.template,
     locked: p.locked,
+    journalDate: p.journalDate ?? null,
+    journal,
   };
 }
 
@@ -67,6 +70,7 @@ export const pageMeta = {
   icon: pages.icon,
   description: pages.description,
   fullWidth: pages.fullWidth,
+  font: pages.font,
   cover: pages.cover,
   coverPosition: pages.coverPosition,
   coverCredit: pages.coverCredit,
@@ -79,6 +83,7 @@ export const pageMeta = {
   template: pages.template,
   defaultTemplateId: pages.defaultTemplateId,
   locked: pages.locked,
+  journalDate: pages.journalDate,
 };
 export type PageMeta = Omit<PageRow, "contentState" | "contentJson" | "contentText" | "cellsText" | "props" | "syncClock" | "fieldClock" | "updatedBy">;
 
@@ -87,27 +92,32 @@ export type PageMeta = Omit<PageRow, "contentState" | "contentJson" | "contentTe
  * synced block is a hidden page, shown only where the block is.
  */
 export const inTree = <T extends { kind: string }>(p: T) => p.kind !== "row" && p.kind !== "block";
+/** The same, with database rows. */
+export const inTreeOrRow = <T extends { kind: string }>(p: T) => p.kind !== "block";
 
 export function getPageMeta(db: DbLike, id: string): PageMeta | undefined {
   return db.select(pageMeta).from(pages).where(eq(pages.id, id)).get();
 }
 
-export function listWorkspacePages(db: Db, workspaceId: string): PageMeta[] {
+/** The live pages of a space that page trees list; with `rows`, its database rows too. */
+export function listWorkspacePages(db: Db, workspaceId: string, opts: { rows?: boolean } = {}): PageMeta[] {
   const rows = db.select(pageMeta).from(pages).where(eq(pages.workspaceId, workspaceId)).all();
-  return sortPages(withoutTrashed(rows)).filter(inTree);
+  return sortPages(withoutTrashed(rows)).filter(opts.rows ? inTreeOrRow : inTree);
 }
 
 /** All live descendants of a page (not including the page itself). */
 export function listDescendants(db: Db, pageId: string, opts: { includeTrashed?: boolean } = {}): PageMeta[] {
   const ids = db
-    .all<{ id: string }>(sql`
+    .all<{ id: string }>(
+      sql`
       WITH RECURSIVE sub(id, depth) AS (
         SELECT id, 0 FROM pages WHERE parent_id = ${pageId}
         UNION ALL
         SELECT p.id, sub.depth + 1 FROM pages p JOIN sub ON p.parent_id = sub.id WHERE sub.depth < 1000
       )
       SELECT id FROM sub
-    `)
+    `,
+    )
     .map((r) => r.id);
   if (ids.length === 0) return [];
   const rows = db
@@ -137,13 +147,7 @@ export function placeAmongSiblings(db: DbLike, page: PageMeta, index: number | u
     db
       .select(pageMeta)
       .from(pages)
-      .where(
-        and(
-          eq(pages.workspaceId, page.workspaceId),
-          page.parentId ? eq(pages.parentId, page.parentId) : isNull(pages.parentId),
-          isNull(pages.deletedAt),
-        ),
-      )
+      .where(and(eq(pages.workspaceId, page.workspaceId), page.parentId ? eq(pages.parentId, page.parentId) : isNull(pages.parentId), isNull(pages.deletedAt)))
       .all(),
   ).filter((p) => p.id !== page.id);
   const at = index === undefined ? siblings.length : Math.min(index, siblings.length);

@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import type { FastifyPluginAsync } from "fastify";
-import { updatePluginInput } from "@nootion/shared";
-import { notFound, parseBody, requireAdmin, requireUser } from "../http.js";
+import { t, updatePluginInput } from "@nootion/shared";
+import { fileStore, streamToTemp } from "../files.js";
+import { HttpError, notFound, parseBody, requireAdmin, requireUser } from "../http.js";
 import { audit, settingsTarget } from "../audit.js";
 
 /** Plugins as every page sees them, their browser code, and their own API routes. */
@@ -40,7 +41,50 @@ export const pluginAdminRoutes: FastifyPluginAsync = async (app) => {
   app.addHook("preHandler", async (req) => {
     requireAdmin(req);
   });
-  app.get("/", async () => ({ plugins: app.plugins.adminList(), broken: app.plugins.broken }));
+  app.get("/", async () => ({
+    plugins: app.plugins.adminList(),
+    broken: app.plugins.broken,
+    canInstall: app.plugins.canInstall,
+    folder: app.plugins.installDir,
+    desktop: !!app.config.desktop,
+  }));
+
+  // Installs or updates a plugin from a .zip (one file, MAX_UPLOAD_MB at most), without restarting.
+  app.post("/install", async (req) => {
+    if (!app.plugins.canInstall) throw new HttpError(403, "plugin_install_off", t("plugins.installError.off"));
+    const file = await req.file();
+    if (!file) throw new HttpError(400, "no_file", t("error.noFile"));
+    const store = fileStore(app.config.dataDir);
+    const tooLarge = () => new HttpError(413, "too_large", t("error.fileTooLarge", { max: app.config.maxUploadMb }));
+    const tmp = await streamToTemp(store, file.file, Infinity, tooLarge);
+    try {
+      if (file.file.truncated) throw tooLarge();
+      const { plugin, updated } = await app.plugins.install(tmp.file);
+      audit(app.db, req, {
+        action: "settings.changed",
+        target: settingsTarget("plugins", plugin.id),
+        details: { change: updated ? "plugin_updated" : "plugin_installed", version: plugin.version },
+      });
+      return { plugin, updated };
+    } finally {
+      await fs.promises.rm(tmp.file, { force: true });
+    }
+  });
+
+  // Reads the plugin folders again, after plugins were copied or removed by hand.
+  app.post("/rescan", async (req) => {
+    const result = await app.plugins.rescan();
+    if (result.added.length || result.updated.length || result.removed.length) {
+      audit(app.db, req, { action: "settings.changed", target: settingsTarget("plugins"), details: { change: "plugins_rescanned", ...result } });
+    }
+    return { ...result, plugins: app.plugins.adminList(), broken: app.plugins.broken };
+  });
+
+  app.delete<{ Params: { id: string } }>("/:id", async (req) => {
+    await app.plugins.uninstall(req.params.id);
+    audit(app.db, req, { action: "settings.changed", target: settingsTarget("plugins", req.params.id), details: { change: "plugin_uninstalled" } });
+    return { ok: true };
+  });
   app.patch<{ Params: { id: string } }>("/:id", async (req) => {
     const input = parseBody(updatePluginInput, req.body);
     await app.plugins.update(req.params.id, input);

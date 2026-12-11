@@ -351,6 +351,69 @@
       "when": 1796025359371,
       "tag": "0051_cover_search",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "6",
+      "when": 1796846398888,
+      "tag": "0052_page_font",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "6",
+      "when": 1796849412883,
+      "tag": "0053_custom_themes",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "6",
+      "when": 1796970749723,
+      "tag": "0054_daily_notes",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "6",
+      "when": 1796972829455,
+      "tag": "0055_server_templates",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "6",
+      "when": 1796974750340,
+      "tag": "0056_local_graph",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "6",
+      "when": 1796976032027,
+      "tag": "0057_public_sites",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "6",
+      "when": 1796988106749,
+      "tag": "0058_block_restore",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "6",
+      "when": 1797074506749,
+      "tag": "0059_database_forms",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "6",
+      "when": 1797160906749,
+      "tag": "0060_pdf_annotations",
+      "breakpoints": true
     }
   ]
 }

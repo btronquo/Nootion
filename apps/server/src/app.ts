@@ -10,6 +10,7 @@ import websocket from "@fastify/websocket";
 import { createCollab, registerCollabRoute, type Collab } from "./collab.js";
 import { syncMentions } from "./mentions.js";
 import { attachmentRoutes } from "./routes/attachments.js";
+import { pdfRoutes } from "./routes/pdf.js";
 import { coverRoutes } from "./routes/covers.js";
 import { createCoverSearch, type CoverEndpoints, type CoverSearch } from "./covers.js";
 import { databaseRoutes } from "./routes/databases.js";
@@ -34,6 +35,7 @@ import { favoriteRoutes } from "./routes/favorites.js";
 import { calendarFeedRoutes, icalRoutes } from "./routes/calendar.js";
 import { homeRoutes } from "./routes/home.js";
 import { inboxRoutes } from "./routes/inbox.js";
+import { journalRoutes } from "./routes/journal.js";
 import { adminRoutes } from "./routes/admin.js";
 import { invitationRoutes } from "./routes/invitations.js";
 import { workspaceRoutes } from "./routes/workspaces.js";
@@ -75,13 +77,18 @@ import { auditRoutes } from "./routes/audit.js";
 import { oauthDiscoveryRoutes, oauthRoutes } from "./routes/oauth.js";
 import { mcpRoutes } from "./mcp.js";
 import { ACT_AS_HEADER, INTERNAL_HEADER, INTERNAL_SECRET } from "./internal.js";
-import { users } from "./db/schema.js";
+import { publicLinks, users } from "./db/schema.js";
 import { eq } from "drizzle-orm";
 import { buttonRoutes, publicFormRoutes } from "./routes/buttons.js";
+import { databaseFormRoutes, publicDatabaseFormRoutes } from "./routes/database-forms.js";
 import { settingsRoutes } from "./routes/settings.js";
 import { brandingRoutes } from "./routes/branding.js";
+import { fontRoutes } from "./routes/fonts.js";
+import { themeRoutes } from "./routes/themes.js";
+import { galleryRoutes } from "./routes/gallery.js";
 import { getInstanceSettings, loadAppName } from "./settings.js";
 import { brandIndexHtml, brandManifest, getBranding, logoType } from "./branding.js";
+import { domainUrl, previewTags, siteForHost, sitePageHtml } from "./sites.js";
 import { agentAction, findTokenUser, recordActivity, tokenRefusal, withTokenScope, type TokenScope } from "./api-tokens.js";
 
 declare module "fastify" {
@@ -242,7 +249,7 @@ export async function buildApp(opts: {
     if (https) reply.header("strict-transport-security", "max-age=15552000");
     // Public pages and forms may be shown inside another site; the rest of Nootion may not, and the page where
     // users allow apps not even inside Nootion.
-    const frames = /^\/(p|f)\//.test(req.url) ? null : req.url.startsWith("/oauth/") ? "'none'" : "'self'";
+    const frames = /^\/(p|f|form)\//.test(req.url) ? null : req.url.startsWith("/oauth/") ? "'none'" : "'self'";
     if (frames) reply.header("x-frame-options", frames === "'none'" ? "DENY" : "SAMEORIGIN");
     // The interface only runs its own code and the plugins' (served by this server). Files and API answers set their own.
     if (!req.url.startsWith("/api/")) {
@@ -405,6 +412,7 @@ export async function buildApp(opts: {
   await app.register(icalRoutes, { prefix: "/api/ical" });
   await app.register(homeRoutes, { prefix: "/api" });
   await app.register(inboxRoutes, { prefix: "/api" });
+  await app.register(journalRoutes, { prefix: "/api" });
   await app.register(taskRoutes, { prefix: "/api" });
   await app.register(liveEventRoutes, { prefix: "/api" });
   await app.register(iconRoutes, { prefix: "/api/icons" });
@@ -412,14 +420,20 @@ export async function buildApp(opts: {
   await app.register(apiTokenRoutes, { prefix: "/api/tokens" });
   await app.register(buttonRoutes, { prefix: "/api/buttons" });
   await app.register(publicFormRoutes, { prefix: "/api/forms" });
+  await app.register(databaseFormRoutes, { prefix: "/api" });
+  await app.register(publicDatabaseFormRoutes, { prefix: "/api/database-forms" });
   await app.register(settingsRoutes, { prefix: "/api" });
   await app.register(brandingRoutes, { prefix: "/api" });
+  await app.register(fontRoutes, { prefix: "/api" });
+  await app.register(themeRoutes, { prefix: "/api" });
+  await app.register(galleryRoutes, { prefix: "/api" });
   await app.register(oauthRoutes, { prefix: "/api/oauth" });
   await app.register(oauthDiscoveryRoutes);
   await app.register(mcpRoutes);
   await app.register(userRoutes, { prefix: "/api/users" });
   await app.register(publicRoutes, { prefix: "/api/public" });
   await app.register(attachmentRoutes, { prefix: "/api" });
+  await app.register(pdfRoutes, { prefix: "/api" });
   await app.register(coverRoutes, { prefix: "/api" });
   await app.register(databaseRoutes, { prefix: "/api/databases" });
   await app.register(exportRoutes, { prefix: "/api" });
@@ -437,6 +451,7 @@ export async function buildApp(opts: {
     maxUploadMb: opts.config.maxUploadMb,
     appUrl: opts.config.appUrl,
     onAttachment: () => extractor.wake(),
+    allowInstall: opts.config.pluginInstall !== false,
     inject: async (userId, method, apiPath, body) => {
       const res = await app.inject({
         method,
@@ -481,7 +496,17 @@ export async function buildApp(opts: {
     // Single-page app: unknown non-API GET routes serve index.html, with the instance's name and logo in it.
     app.setNotFoundHandler((req, reply) => {
       if (req.method === "GET" && !req.url.startsWith("/api/")) {
-        const html = brandIndexHtml(fs.readFileSync(indexFile, "utf8"), getBranding(app.db), logoType(getInstanceSettings(app.db).logo));
+        let html = brandIndexHtml(fs.readFileSync(indexFile, "utf8"), getBranding(app.db), logoType(getInstanceSettings(app.db).logo));
+        // A mini-site on its own domain, or a public link: its title and the tags of shared-link previews.
+        const path = req.url.split("?")[0]!;
+        const domainSite = siteForHost(app.db, req.host);
+        const publicMatch = domainSite ? null : /^\/p\/([A-Za-z0-9_-]+)(?:\/([0-9a-f-]{36}))?\/?$/.exec(path);
+        const link = domainSite ?? (publicMatch ? (app.db.select().from(publicLinks).where(eq(publicLinks.token, publicMatch[1]!)).get() ?? null) : null);
+        if (link) {
+          const pageId = domainSite ? (/^\/([0-9a-f-]{36})\/?$/.exec(path)?.[1] ?? null) : (publicMatch?.[2] ?? null);
+          const origin = domainSite ? domainUrl(opts.config.appUrl, domainSite.siteDomain!) : opts.config.appUrl;
+          html = sitePageHtml(html, previewTags(app.db, link, origin, pageId), domainSite ? { token: domainSite.token } : null);
+        }
         return reply.header("content-type", "text/html; charset=utf-8").header("cache-control", "no-cache").send(html);
       }
       return reply.status(404).send({ error: "not_found", message: withLocale(requestLocale(req), () => t("error.notFound")) });

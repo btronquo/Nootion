@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { useOpenRow } from "../components/RowPeek";
 import { useQueryClient } from "@tanstack/react-query";
 import { FilePlus2, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import { t, type DatabaseData, type DatabaseRow, type RowTemplate } from "@nootion/shared";
@@ -15,6 +16,7 @@ const templateName = (tpl: RowTemplate) => tpl.title.trim() || t("template.untit
 /** Row templates of a database: start a row from one, choose the default, edit or delete them, make a new one. */
 export function TemplatesMenu({ data, anchor, onClose }: { data: DatabaseData; anchor: HTMLElement; onClose: () => void }) {
   const navigate = useNavigate();
+  const openRow = useOpenRow();
   const qc = useQueryClient();
   const refresh = () => qc.invalidateQueries({ queryKey: dbKey(data.id) });
 
@@ -22,7 +24,7 @@ export function TemplatesMenu({ data, anchor, onClose }: { data: DatabaseData; a
     onClose();
     const { row } = await api<{ row: DatabaseRow }>(`/databases/${data.id}/rows`, { method: "POST", body: { values: {}, templateId } });
     await refresh();
-    navigate(`/page/${row.id}`);
+    openRow(`/page/${row.id}`);
   };
   const create = async () => {
     onClose();

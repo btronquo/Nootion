@@ -1,0 +1,45 @@
+{
+  "id": "caldav",
+  "name": { "en": "CalDAV calendar", "fr": "Agenda CalDAV" },
+  "version": "1.0.0",
+  "description": {
+    "en": "Syncs a database with a calendar of any CalDAV server (Radicale, Nextcloud, Baïkal, iCloud, Fastmail, Infomaniak, Synology…), both ways: rows with a date become events, and events created, moved or deleted in the calendar change the database. Each person connects their own account. Command \"/caldav\".",
+    "fr": "Synchronise une base de données avec un agenda de n'importe quel serveur CalDAV (Radicale, Nextcloud, Baïkal, iCloud, Fastmail, Infomaniak, Synology…), dans les deux sens : les lignes datées deviennent des événements, et les événements créés, déplacés ou supprimés dans l'agenda modifient la base. Chacun connecte son propre compte. Commande « /caldav »."
+  },
+  "author": "Nootion",
+  "server": "server.js",
+  "client": "client.js",
+  "blocks": [
+    {
+      "id": "sync",
+      "title": { "en": "CalDAV calendar", "fr": "Agenda CalDAV" },
+      "description": { "en": "Sync a database with a CalDAV calendar", "fr": "Synchroniser une base avec un agenda CalDAV" },
+      "icon": "🗓️",
+      "keywords": {
+        "en": "caldav calendar sync events radicale nextcloud icloud fastmail baikal",
+        "fr": "caldav agenda calendrier synchro synchroniser événements radicale nextcloud icloud fastmail baikal"
+      }
+    }
+  ],
+  "settings": [
+    {
+      "key": "url",
+      "label": { "en": "Server address (optional)", "fr": "Adresse du serveur (facultatif)" },
+      "type": "text",
+      "help": {
+        "en": "To have everyone use the same CalDAV server, e.g. http://radicale:5232 or https://cloud.example.org/remote.php/dav. It may be on the local network. Empty: each person types the address of their own server. See docs/CALDAV.md.",
+        "fr": "Pour que tout le monde utilise le même serveur CalDAV, par exemple http://radicale:5232 ou https://cloud.exemple.fr/remote.php/dav. Il peut être sur le réseau local. Vide : chacun indique l'adresse de son propre serveur. Voir docs/CALDAV.md."
+      }
+    },
+    {
+      "key": "allowPrivate",
+      "label": { "en": "Allow servers on the local network", "fr": "Autoriser les serveurs du réseau local" },
+      "type": "boolean",
+      "default": false,
+      "help": {
+        "en": "Only when the address above is empty: lets people type a local address (192.168.…, a Docker name…). Leave it off if you don't trust everyone who uses Nootion: they could make the server read the local network.",
+        "fr": "Seulement quand l'adresse du dessus est vide : permet d'indiquer une adresse locale (192.168.…, un nom Docker…). Laissez désactivé si vous ne faites pas confiance à tous ceux qui utilisent Nootion : ils pourraient faire lire le réseau local au serveur."
+      }
+    }
+  ]
+}

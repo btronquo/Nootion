@@ -1,7 +1,27 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Monitor, Moon, Settings, Sun } from "lucide-react";
+import {
+  AtSign,
+  Bot,
+  Fingerprint,
+  Import,
+  KeyRound,
+  Languages,
+  Lock,
+  Mail,
+  Monitor,
+  Moon,
+  Palette,
+  Plug,
+  Settings,
+  ShieldCheck,
+  Sparkles,
+  Sun,
+  SwatchBook,
+  Trash2,
+  UserRound,
+} from "lucide-react";
 import {
   AVATAR_MAX_BYTES,
   EMAIL_KINDS,
@@ -15,8 +35,10 @@ import {
 } from "@nootion/shared";
 import { api, ApiError } from "../lib/api";
 import { useSession } from "../lib/session";
-import { getTheme, setTheme, type ThemeChoice } from "../lib/theme";
+import { getTheme, setTheme, useColorTheme, type ThemeChoice } from "../lib/theme";
 import { setTabsEnabled, useTabs } from "../lib/tabs";
+import { useDailyNotes } from "../components/Journal";
+import { useLocalGraph } from "../lib/localGraph";
 import { pickFiles } from "../editor/upload";
 import { Avatar } from "../components/Avatar";
 import { Button, ErrorText, Field, LanguageSelect, Rich, Select } from "../components/ui";
@@ -27,22 +49,45 @@ import { startTour } from "../lib/onboarding";
 import { FileImportSection } from "../components/FileImport";
 import { AgentActivityList, ApiTokens, McpConnect } from "../components/ApiTokens";
 import { ConnectedServices, useConnectedServices } from "../components/ConnectedServices";
+import { ColorThemes } from "../components/ColorThemes";
 import { clearOfflineData } from "../lib/offline";
 import { useRefreshPages, useWorkspaces } from "../lib/queries";
 import { workspaceName } from "../lib/labels";
+import { SectionCard, SectionNav, useCurrentSection, useScrollToHash, type NavSection } from "../components/SectionNav";
+
+/** The page's sections, in order: the menu on the left and the cards share these ids (links like /account#import). */
+const SECTIONS: (NavSection & { memberOnly?: boolean })[] = [
+  { id: "profile", icon: UserRound, label: () => t("account.nav.profile") },
+  { id: "address", icon: AtSign, label: () => t("account.nav.address") },
+  { id: "password", icon: Lock, label: () => t("account.nav.password") },
+  { id: "two-factor", icon: ShieldCheck, label: () => t("account.nav.twoFactor") },
+  { id: "passkeys", icon: Fingerprint, label: () => t("account.nav.passkeys") },
+  { id: "language", icon: Languages, label: () => t("account.nav.language") },
+  { id: "appearance", icon: Palette, label: () => t("account.nav.appearance") },
+  { id: "themes", icon: SwatchBook, label: () => t("account.nav.themes") },
+  { id: "email", icon: Mail, label: () => t("account.nav.emails") },
+  // A guest has no space to import into, and no tokens nor connected apps.
+  { id: "import", icon: Import, label: () => t("account.nav.import"), memberOnly: true },
+  { id: "demo", icon: Sparkles, label: () => t("account.nav.demo"), memberOnly: true },
+  { id: "services", icon: Plug, label: () => t("account.nav.services"), memberOnly: true },
+  { id: "mcp", icon: Bot, label: () => t("account.nav.mcp"), memberOnly: true },
+  { id: "api", icon: KeyRound, label: () => t("account.nav.api"), memberOnly: true },
+  { id: "delete", icon: Trash2, label: () => t("account.nav.delete") },
+];
 
 export function AccountPage() {
   const { user } = useSession();
   const { hash } = useLocation();
   const services = useConnectedServices();
+  const content = useRef<HTMLDivElement>(null);
+  const [current, setCurrent] = useCurrentSection(content, SECTIONS[0].id);
   // Links to a section (#import) open the page there.
-  useEffect(() => {
-    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
-  }, [hash]);
+  useScrollToHash(content, user ? hash : "");
   if (!user) return null;
+  const sections = SECTIONS.filter((s) => !(s.memberOnly && user.role === "guest") && (s.id !== "services" || !!services.data?.length));
   return (
-    <div className="mx-auto max-w-2xl space-y-10 px-5 py-8 sm:px-8 sm:py-12">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="mx-auto max-w-5xl px-5 py-8 sm:px-8 sm:py-12">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold">{t("account.title")}</h1>
         {/* Also reachable from here, should the sidebar's footer be out of reach. */}
         {user.role === "admin" && (
@@ -54,48 +99,61 @@ export function AccountPage() {
           </Link>
         )}
       </div>
-      <ProfileSection user={user} />
-      <EmailSection user={user} />
-      <PasswordSection />
-      <TwoFactorSection />
-      <Section title={t("passkeys.title")} id="passkeys">
-        <PasskeysPanel />
-      </Section>
-      <LanguageSection user={user} />
-      <ThemeSection />
-      <EmailPrefsSection />
-      {/* A guest has no space to import into, and no tokens nor connected apps. */}
-      {user.role !== "guest" && (
-        <>
-          <ImportSection />
-          <DemoSection />
-          {!!services.data?.length && (
-            <Section title={t("services.title")} id="services">
-              <ConnectedServices accounts={services.data} />
-            </Section>
+      <div className="lg:grid lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-10">
+        <SectionNav sections={sections} label={t("account.nav.label")} current={current} onPick={setCurrent} />
+        <div ref={content} className="space-y-6">
+          <ProfileSection user={user} />
+          <EmailSection user={user} />
+          <PasswordSection />
+          <TwoFactorSection />
+          <Section title={t("passkeys.title")} id="passkeys">
+            <PasskeysPanel />
+          </Section>
+          <LanguageSection user={user} />
+          <ThemeSection />
+          <Section title={t("themes.title")} id="themes">
+            <ColorThemes />
+          </Section>
+          <EmailPrefsSection />
+          {/* A guest has no space to import into, and no tokens nor connected apps. */}
+          {user.role !== "guest" && (
+            <>
+              <ImportSection />
+              <DemoSection />
+              {!!services.data?.length && (
+                <Section title={t("services.title")} id="services">
+                  <ConnectedServices accounts={services.data} />
+                </Section>
+              )}
+              <Section title={t("mcp.title")} id="mcp">
+                <McpConnect />
+              </Section>
+              <Section title={t("tokens.title")} id="api">
+                <div className="space-y-6">
+                  <ApiTokens />
+                  <AgentActivityList />
+                </div>
+              </Section>
+            </>
           )}
-          <Section title={t("mcp.title")} id="mcp">
-            <McpConnect />
-          </Section>
-          <Section title={t("tokens.title")} id="api">
-            <div className="space-y-6">
-              <ApiTokens />
-              <AgentActivityList />
-            </div>
-          </Section>
-        </>
-      )}
-      <DeleteSection />
+          <DeleteSection />
+        </div>
+      </div>
     </div>
   );
 }
 
-function Section({ title, children, id }: { title: string; children: ReactNode; id?: string }) {
+/** One section of the page, as a card that the menu on the left scrolls to. */
+function Section({ title, children, id }: { title: string; children: ReactNode; id: string }) {
   return (
-    <section id={id} className="scroll-mt-16">
-      <h2 className="mb-3 border-b border-neutral-200 pb-2 text-lg font-semibold dark:border-neutral-800">{title}</h2>
-      {children}
-    </section>
+    <SectionCard id={id}>
+      <section aria-labelledby={`${id}-title`}>
+        <h2 id={`${id}-title`} className="mb-3 text-lg font-semibold">
+          {title}
+        </h2>
+        {children}
+      </section>
+    </SectionCard>
   );
 }
 
@@ -156,7 +214,7 @@ function ProfileSection({ user }: { user: PublicUser }) {
   }
 
   return (
-    <Section title={t("account.profile")}>
+    <Section title={t("account.profile")} id="profile">
       <div className="mb-4 flex items-center gap-4">
         <Avatar name={user.name} url={user.avatarUrl} size={64} />
         <div className="flex gap-2">
@@ -213,7 +271,7 @@ function EmailSection({ user }: { user: PublicUser }) {
   }
 
   return (
-    <Section title={t("auth.email")}>
+    <Section title={t("auth.email")} id="address">
       <form onSubmit={save} className="space-y-3">
         <Field
           label={t("account.emailAddress")}
@@ -269,7 +327,7 @@ function PasswordSection() {
   }
 
   return (
-    <Section title={t("auth.password")}>
+    <Section title={t("auth.password")} id="password">
       <form onSubmit={save} className="space-y-3">
         <Field
           label={t("account.currentPassword")}
@@ -507,7 +565,7 @@ function LanguageSection({ user }: { user: PublicUser }) {
     }
   }
   return (
-    <Section title={t("account.language")}>
+    <Section title={t("account.language")} id="language">
       <div className="max-w-xs">
         <LanguageSelect value={user.locale} onChange={change} />
       </div>
@@ -518,27 +576,40 @@ function LanguageSection({ user }: { user: PublicUser }) {
 
 function ThemeSection() {
   const [theme, setChoice] = useState(getTheme());
+  // A colour theme in use sets light or dark itself: none of the three is chosen then.
+  const colorTheme = useColorTheme();
   const tabs = useTabs();
+  const dailyNotes = useDailyNotes();
+  const localGraph = useLocalGraph();
+  const { user, refresh } = useSession();
+  const setBlockRestore = async (on: boolean) => {
+    await api("/auth/me", { method: "PATCH", body: { blockRestore: on } });
+    await refresh();
+  };
+  const setPdfPreview = async (on: boolean) => {
+    await api("/auth/me", { method: "PATCH", body: { pdfPreview: on } });
+    await refresh();
+  };
   return (
-    <Section title={t("account.appearance")}>
+    <Section title={t("account.appearance")} id="appearance">
       <div role="radiogroup" aria-label={t("account.theme")} className="grid grid-cols-3 gap-2">
         {THEMES.map((th) => (
           <button
             key={th.value}
             role="radio"
-            aria-checked={theme === th.value}
+            aria-checked={!colorTheme && theme === th.value}
             onClick={() => {
               setTheme(th.value);
               setChoice(th.value);
             }}
-            className={`flex flex-col items-center gap-1.5 rounded-lg border px-3 py-3 text-sm ${theme === th.value ? "border-blue-500 ring-2 ring-blue-500/30" : "border-neutral-200 hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-800/60"}`}
+            className={`flex flex-col items-center gap-1.5 rounded-lg border px-3 py-3 text-sm ${!colorTheme && theme === th.value ? "border-blue-500 ring-2 ring-blue-500/30" : "border-neutral-200 hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-800/60"}`}
           >
             {th.icon}
             {th.label()}
           </button>
         ))}
       </div>
-      <p className="mt-2 text-xs text-neutral-500">{t("account.themeHelp")}</p>
+      <p className="mt-2 text-xs text-neutral-500">{colorTheme ? <Rich text={t("themes.inUse", { name: colorTheme.name })} /> : t("account.themeHelp")}</p>
       {/* The tab bar is only on wide screens. */}
       <label className="mt-5 hidden items-start gap-2 text-sm md:flex">
         <input
@@ -551,6 +622,64 @@ function ThemeSection() {
         <span>
           {t("tabs.setting")}
           <span className="mt-0.5 block text-xs text-neutral-500">{t("tabs.help")}</span>
+        </span>
+      </label>
+      {user?.role !== "guest" && (
+        <label className="mt-4 flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="mt-0.5 h-4 w-4 accent-blue-600"
+            checked={dailyNotes.enabled}
+            onChange={(e) => void dailyNotes.setEnabled(e.target.checked)}
+            data-daily-notes-setting
+          />
+          <span>
+            {t("journal.setting")}
+            <span className="mt-0.5 block text-xs text-neutral-500">{t("journal.settingHelp")}</span>
+          </span>
+        </label>
+      )}
+      {user?.role !== "guest" && (
+        <label className="mt-4 flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="mt-0.5 h-4 w-4 accent-blue-600"
+            checked={localGraph.enabled}
+            onChange={(e) => void localGraph.setEnabled(e.target.checked)}
+            data-local-graph-setting
+          />
+          <span>
+            {t("graph.localSetting")}
+            <span className="mt-0.5 block text-xs text-neutral-500">{t("graph.localSettingHelp")}</span>
+          </span>
+        </label>
+      )}
+      {user?.role !== "guest" && (
+        <label className="mt-4 flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="mt-0.5 h-4 w-4 accent-blue-600"
+            checked={user?.blockRestore !== false}
+            onChange={(e) => void setBlockRestore(e.target.checked)}
+            data-block-restore-setting
+          />
+          <span>
+            {t("history.blockRestoreSetting")}
+            <span className="mt-0.5 block text-xs text-neutral-500">{t("history.blockRestoreSettingHelp")}</span>
+          </span>
+        </label>
+      )}
+      <label className="mt-4 flex items-start gap-2 text-sm">
+        <input
+          type="checkbox"
+          className="mt-0.5 h-4 w-4 accent-blue-600"
+          checked={user?.pdfPreview !== false}
+          onChange={(e) => void setPdfPreview(e.target.checked)}
+          data-pdf-preview-setting
+        />
+        <span>
+          {t("pdf.previewSetting")}
+          <span className="mt-0.5 block text-xs text-neutral-500">{t("pdf.previewSettingHelp")}</span>
         </span>
       </label>
     </Section>

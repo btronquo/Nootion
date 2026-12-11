@@ -2,6 +2,27 @@
 
 Everything Nootion does today, by theme. Each guide of the documentation goes into the details.
 
+## New in 5.0
+
+![A PDF open on the whole screen, with highlights and the list of them beside it](../../docs/screenshots/pdf-viewer.png)
+
+- **PDFs in pages**: read them where they are or full screen, highlight passages, comment on them and quote them in
+  another page. See [Reading and annotating PDFs](../../docs/EDITOR.md#reading-and-annotating-pdfs).
+- **Public forms on databases**: anyone with the link answers, and each answer becomes a row. See
+  [Public forms](../../docs/DATABASES.md#public-forms).
+- **Template gallery**: ready-made templates in your language, templates shared with the whole server, and template
+  files to carry them from one server to another. See [Template gallery](../../docs/EDITOR.md#template-gallery).
+- **Filterable graph**: by space, by database tag, or the local graph around one page. See
+  [Page graph](../../docs/EDITOR.md#page-graph).
+- **Mini-sites**: a public page and its subpages published as a small website, with a search and a domain of its
+  own. See [Mini-sites](../../docs/EDITOR.md#mini-sites).
+- **Ask the AI about everything you can read**, with the pages cited. See
+  [AI assistant](../../docs/AI_ASSISTANT.md#questions-on-everything-you-can-read).
+- **Restore one block** from a page's history. See
+  [Restoring one block](../../docs/EDITOR.md#restoring-one-block-from-the-history).
+- **Daily notes**, **colour themes** of your own, **fonts of pages**, **rows in a side panel**, animated boards, and a
+  **CalDAV calendar** plugin.
+
 ## Pages and editor
 
 ![A callout and a list shown in two pages at once, with the synced block menu](../../docs/screenshots/synced-blocks.png)
@@ -13,7 +34,10 @@ Everything Nootion does today, by theme. Each guide of the documentation goes in
 - **Synced blocks**: the same content in several pages, edited from any of them.
 - **Equations** in LaTeX, in a line or as a block, and **Mermaid diagrams** drawn as you type.
 - **Code blocks** coloured for about 35 languages, a **drawing block** with a full-screen whiteboard.
-- **Page history** with authors and highlighted changes, backlinks, a graph of the links between pages.
+- **Page history** with authors and highlighted changes, any version or a single block restored, backlinks, a graph
+  of the links between pages (and, if you wish, between database rows), filtered by space or tag, or around one page.
+- **PDFs** shown in the page, with highlights, comments and quotes.
+- **Daily notes**, a **template gallery** with ready-made templates, and **fonts** chosen for each page.
 - **Tabs** to keep several pages open, **quick capture** (Ctrl+Alt+N) to drop a note in your inbox.
 - **Lock** a page against accidental edits, **print** or save it as PDF.
 
@@ -28,6 +52,8 @@ See [Writing and finding](../../docs/EDITOR.md).
 - **Six views**, each with its own filters, sorts and groups: table, board, list, gallery, calendar and timeline.
 - **Relations** both ways, **rollups** and **formulas**, with an editor that checks them as you type.
 - **Sub-items and dependencies**, drawn as arrows on the timeline.
+- Rows open in a **side panel** beside the page; board cards glide into place as you drag them.
+- **Public forms**: each answer becomes a row, with questions that depend on earlier answers.
 - **Linked views** of a database in any page, **calculations** under columns, **templates** that can repeat.
 - A **calendar block** gathering several databases, with a private iCal link for your phone.
 
@@ -59,7 +85,7 @@ See [Buttons and automations](../../docs/BUTTONS.md).
 
 - A private **personal space** for each user, and **shared spaces** with roles: owner, editor, commenter, viewer.
 - **Groups** of people, **guests** from outside invited on one page, **public links** with an optional password and
-  end date. Every access is checked on the server.
+  end date, and **mini-sites** made from a public page. Every access is checked on the server.
 - **Two-factor authentication**, **passkeys**, **single sign-on** with Microsoft Entra ID, Google, Okta, Keycloak or
   any OpenID Connect provider, and **SCIM**.
 - An **activity log** for administrators, with filters and a CSV export.
@@ -85,12 +111,13 @@ See [Single sign-on](../../docs/SSO.md) and [Securing your instance](../../docs/
 ![The AI assistant's chat beside a page, answering a question about it](../../docs/screenshots/ai-chat-page.png)
 
 - **Plugins**: editor blocks, column types, API routes, scheduled tasks and formula functions. Nootion ships with
-  Embeds, Nextcloud, Google Calendar, Ratings, Test management, Map and an AI assistant.
-- **AI assistant** (off by default): summarise, translate, improve or ask about a selection, with your own key or a
-  model on your network. Nothing is sent without a click.
+  Embeds, Nextcloud, Google Calendar, CalDAV calendars, Ratings, Test management, Map and an AI assistant. Others
+  install from a .zip in Administration › Plugins, with no restart.
+- **AI assistant** (off by default): summarise, translate, improve or ask about a selection, or ask about everything
+  you can read with the pages cited, with your own key or a model on your network. Nothing is sent without a click.
 - **REST API** with personal tokens, and a built-in **MCP server** for AI agents.
 
-See [Writing plugins](../../docs/PLUGINS.md), [AI assistant](../../docs/AI_ASSISTANT.md), [REST API](../../docs/API.md)
+See [Writing plugins](../../docs/PLUGINS.md), [CalDAV calendars](../../docs/CALDAV.md), [AI assistant](../../docs/AI_ASSISTANT.md), [REST API](../../docs/API.md)
 and [MCP server](../../docs/MCP.md).
 
 ## For administrators
@@ -98,5 +125,6 @@ and [MCP server](../../docs/MCP.md).
 - One container, amd64 and arm64, data in one folder; attached files can go to **S3-compatible storage**.
 - A **setup assistant** after the first launch, a **guided tour** for each new account.
 - Your **own name and logo** for the instance.
-- The interface in **English, French, German, Spanish and Italian**, chosen by each user.
+- The interface in **English, French, German, Spanish and Italian**, chosen by each user, and **colour themes**
+  each person makes and shares as files.
 - A "What's new" window after each update.

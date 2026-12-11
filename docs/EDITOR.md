@@ -1,7 +1,7 @@
 # Writing, finding and printing
 
 This page explains, for everyday users, the editor and search features that are not obvious at first sight:
-selecting several blocks, text colours, code blocks, equations, the list of all your to-dos, locking a page or a database, the command palette,
+selecting several blocks, text colours, code blocks, equations, the list of all your to-dos, reading and annotating PDFs, locking a page or a database, the command palette,
 search filters and saved searches, and printing a page or saving it as PDF. Importing Markdown, HTML, Word or CSV
 files is described in
 [DEPLOYMENT.md](DEPLOYMENT.md#importing-from-files).
@@ -100,6 +100,78 @@ You can only check the to-dos of pages you may edit; the others show a box you c
 of pages in the trash are not listed. The home page has a **Tasks** widget with the first to-dos (the dated ones
 first) and a link to the whole list; add it to any page with *Tasks* in the "/" menu.
 
+## Daily notes
+
+![Today's note, with "Previous note", "Choose a day" and the Journal page in the sidebar](screenshots/daily-notes.png)
+
+Daily notes are **off until you turn them on**, so that nobody gets a sidebar entry they don't use: tick *Show daily
+notes* in *My account › Appearance*, choose *Show daily notes* in the command palette, or turn them on from their card
+in the guided tour. Turned off again, the entry and the shortcut go away; the notes already written stay where they
+are.
+
+Once on, **Today's note**, in the sidebar under *Quick capture*, opens the page of the day: *Friday, December 11, 2026*. It is
+made the first time it is opened, under a **Journal** page at the top of your personal space, and opened again the
+rest of the day. Ctrl+Alt+J (⌃⌥J on a Mac) and *Open today's note* in the command palette do the same.
+
+- **Write anything**: it is an ordinary page, with its blocks, to-dos, dates and databases. Its title can be changed:
+  the note stays the note of its day.
+- **Previous note / Next note**, above the title, go to the nearest days that have a note, skipping the empty ones.
+- **Choose a day** opens a calendar of the month, the days with a note marked with a dot. A click opens the note of
+  that day, made if needed: a note for yesterday, or one prepared for a meeting next week. *Today* comes back to
+  today's note.
+- **A template**: at the bottom of the calendar, *New notes start from* picks one of your page templates (mark a page
+  as a template in its menu). Each new note is then a copy of it, its icon and cover included. Notes already written
+  don't change.
+- Newer notes sit higher in the sidebar, under *Journal*, and the journal page links to each of them.
+
+"Today" is the day on your device, wherever you are. Each person has their own journal; a note can be shared or moved
+like any page, and a note in the trash is no longer the note of its day (opening that day makes a new one). Guests
+have no journal.
+
+## Template gallery
+
+![The template gallery: seven ready-made templates, by kind, with a search box](screenshots/template-gallery.png)
+
+A page can start from a template: on an empty page, *Start from a template* offers the template pages of your spaces
+and **More templates…**, which opens the gallery. *Template gallery* in the command palette (Ctrl+K) opens it too, to
+make a new page at the top of a space (*Create in* chooses which one).
+
+The gallery shows three kinds of templates, filtered on the left and found by the search box:
+
+- **Ready-made**, written in your language: *Project tracking* (tasks on a board, a timeline, a checklist in each new
+  task), *CRM* (contacts and deals through the stages of a sale, with amounts and follow-up dates), *Meeting notes*
+  (one page per meeting, with an agenda, decisions and action items), *Wiki* (a home page, a guide for newcomers, a
+  glossary and articles by category), *Journal* (an entry per day, with a mood and a few prompts), *Reading list*
+  (books, articles and podcasts on a shelf, with ratings and notes) and *Budget* (income and expenses by category, with
+  totals and charts). Each one comes with a few example rows, to see how it works and delete afterwards.
+- **This server**: the templates administrators shared with everyone, whatever spaces they are in.
+- **Your spaces**: the template pages you can read (mark a page as a template in its menu).
+
+A click on a template shows what it holds (its subpages and databases, with their number of rows); *Use this template*
+fills the empty page (its title is kept) or makes the new page, with every subpage, database, view, row template and
+file. Using a template again makes a new copy: pages already made from it don't change.
+
+### Template files
+
+A template travels as a small `.nootion-template.json` file, like colour themes:
+
+- **Export**: *Export to a file* in the banner of a template page, or *Download the file* in the gallery for any
+  template. The file holds the page, its subpages, its databases (columns, views, rows, row templates) and its
+  attached files (20 MB at most). People in cells, relations to databases outside the template and the fonts added
+  on the server are left out, since they mean nothing elsewhere.
+- **Import**: *Import a file* in the gallery makes a template page at the top of the chosen space, offered from then on
+  like any template page of that space.
+
+### Sharing a template with the whole server
+
+Administrators see **Share with the whole server** in the banner of a template page: everyone then finds a copy of it
+in the gallery, under *This server*, even without access to the page. Sharing it again (*Update the shared copy*)
+replaces the copy with the page as it is now.
+
+*Administration › Templates* lists these templates (renamed, given a description, downloaded or removed there), imports
+template files for the whole server, and turns off the ready-made templates or the gallery itself. With the gallery
+off, empty pages offer only the template pages of the spaces, as before.
+
 ## Page covers from photo libraries
 
 *Add a cover* (or *Change cover*) opens the gallery (gradients, an upload, a link) and one tab per photo library the
@@ -118,6 +190,84 @@ at the bottom ("Photo: Jane Doe · CC BY 2.0 · Openverse"), as each library req
   still shows it.
 
 ![The cover picker searching Openverse](screenshots/cover-search.png)
+
+## Fonts of pages
+
+The **⋯** menu of a page starts with its font: tiles showing "Ag" in each one. **Default** follows the server's font;
+**Sans**, **Serif** and **Mono** are built in, and the fonts added by administrators come after them. The choice is the
+page's own: everyone sees it, on public links too, and the desktop app keeps it. Code blocks keep their monospaced
+font. A database page keeps the interface's font.
+
+Administrators set the default font of every page, and add fonts, in *Administration › Fonts*:
+
+- **Import a font file**: WOFF2, WOFF, TTF or OTF, up to 5 MB. It is named after its file (rename it in the list).
+  One file per font: a variable font holds every weight, otherwise bold is drawn by the browser. Check that the
+  font's licence allows its use on a website. The files are kept in the data folder (`fonts/`) and in backups.
+- **A font installed on the computers** (Calibri, Aptos…): only its name. Readers who don't have it see Sans.
+
+When a font is removed, the pages that used it, and the server's default if it was this one, go back to the
+default font.
+
+![Choosing the font of a page](screenshots/page-fonts.png)
+
+## Colour themes
+
+![Editing a theme: its name, the theme it starts from, a light or dark base, and three colours](screenshots/color-themes.png)
+
+Besides Light, Dark and System, everyone can make **colour themes** of their own in **My account › Themes**:
+
+- **New theme** starts from one of six ready-made themes (Sepia, Mint, Lavender, Midnight, Forest, Plum) or from the
+  default colours. A theme is three colours, a **background**, a **text** colour and an **accent**, on a **light or
+  dark base** (shadows and the browser's own controls, such as scrollbars and date pickers, follow the base). Borders,
+  hovers, grey text and the shades of the accent all come from these three colours.
+- The whole page shows the theme while it is being changed; *Cancel* puts the previous one back.
+- Themes are saved on the account, so they are there on every device; the theme **in use** is chosen on each device,
+  and applies at once on the next visit. Choosing Light, Dark or System again (in My account
+  or in the command palette) goes back to the default colours.
+- **Export to a file** saves a theme as a small `.nootion-theme.json` file; **Import a theme** reads one (or several),
+  to share themes with other people or other servers.
+
+Printing stays on white paper, whatever the theme. *My account* has a menu on the left (a row of tabs on phones) to go
+straight to each of its sections, as in Administration.
+
+## Restoring one block from the history
+
+![The history of a page: a deleted block struck through in red, with "Go back to this text" on a changed one](screenshots/block-restore.png)
+
+The history (the clock at the top of a page) shows what changed in each version: added blocks in green, removed or
+changed ones struck through in red. Pointing at a red block shows a button that puts that block alone back into the
+page, without going back on the rest of it:
+
+- **Restore this block**, for a deleted paragraph, heading, list item, image…: it goes back next to the nearest block
+  around it that is still in the page (a list item goes back into its list).
+- **Go back to this text**, for a block that was changed: the older wording takes the place of the new one, when the
+  new one is still in the page (it keeps its anchor, so links to it still work).
+
+Nothing is lost: the page as it was before is kept as a version, and a block already back in the page isn't added
+twice. It needs edit rights, and an unlocked page. The button can be turned off in **My account › Appearance**
+("Restore this block" in the history); restoring a whole version stays available either way.
+
+## Reading and annotating PDFs
+
+A PDF attached to a page shows its pages right there, one at a time, with arrows to turn them. Clicking it opens
+it on the whole screen, to scroll through all its pages and zoom in or out.
+
+![A PDF open on the whole screen: highlighted lines in yellow and green, and the list of highlights with a comment](screenshots/pdf-viewer.png)
+
+In the full-screen view, select words to:
+
+- **highlight** them in yellow, green, blue or pink;
+- **comment** on them: the comment starts a thread in the page's comments, like a comment on a passage of text, with
+  the name of the file and its page; mentions and replies work the same way;
+- **quote** them in another page: the words are added at its end in a quote, with a link (“file.pdf, p. 3”) that
+  opens the file on that passage.
+
+The highlights are listed beside the file, by page, with their comments. Clicking one goes to it; its menu changes
+its colour, copies it as a quote to paste anywhere, or deletes it. Everyone who can read the page sees the
+highlights; highlighting takes the right to comment, and a highlight is changed or deleted by its author or by an
+editor of the page. The editors of a page can hide the pages of a PDF (the eye at its top right), leaving its name
+and size. Showing the pages can be turned off for yourself in **My account › Appearance**. Public pages and
+mini-sites keep a link to download the file.
 
 ## Locking a page or a database
 
@@ -182,6 +332,35 @@ kept up to date everywhere. Editing it in any page changes it in all of them, li
   any page.
 - The import from other tools keeps synced blocks synced: the original and its copies become one synced block. A copy
   whose original was left out of the import becomes the original.
+
+## Page graph
+
+The **Graph** page (in the sidebar, or from the command palette) shows the pages of your spaces as dots, with a line
+for each link or mention between them and a dotted line from a page to its subpages. Hover a dot to see its links,
+click it to open the page, scroll to zoom and drag to move. Three boxes above it choose what it shows:
+
+- **Subpages**: the dotted lines between a page and its subpages.
+- **Pages without links**: the pages that nothing links to and that link to nothing.
+- **Database rows** (off by default): the rows of your databases, as orange dots. Each row is tied to its database by
+  a dotted line, which stays when subpages are hidden; the subpages of a row hang from it, mentions of a row link to
+  it, and a relation cell links the two rows it joins.
+
+![The local graph of a page: only the pages up to two links away, the page circled in blue](screenshots/graph-local.png)
+
+Under them, filters narrow it down (they are kept in the page's address, so a filtered graph can be bookmarked):
+
+- **Space**: only the pages of one space.
+- **Tag**: an option of a select or multi-select column of one of your databases (*Reading › Theme: Science*). Only
+  the rows with that tag remain, with the pages they link to or that mention them; the database itself is left out,
+  so that its other rows don't come along. Choosing a tag shows the rows.
+- **Local graph**: right-click a dot (long press on a phone), or choose *Local graph* in the "…" menu of a page, in
+  its menu in the sidebar or in the command palette, to see only the pages around it, 1, 2 or 3 links away. The page
+  is circled in blue; the cross goes back to the whole graph.
+
+*Local graph* in the menus can be turned off in My account › Appearance, or from the command palette.
+
+The graph only shows the pages and rows you can open. The [API](API.md) gives the same graph with
+`GET /api/pages/graph` (`?rows=1` for the rows, each with its `tags`).
 
 ## Command palette (Ctrl+K)
 
@@ -306,3 +485,26 @@ Wrong passwords are limited to 10 a minute for each link, whoever types them. Th
 kept in the browser's offline copy.
 
 Public forms of buttons have the same two options, under their address (see [BUTTONS.md](BUTTONS.md#public-link)).
+
+## Mini-sites
+
+![A mini-site: its name, a search box and the list of its pages on the side, and the home page](screenshots/mini-site.png)
+
+Under the public link, **Publish as a mini-site** turns the page and its subpages into a small website, for
+documentation, a public wiki or a portfolio:
+
+- the site's name (and the server's logo, when administrators gave it one) above a search box and the list of its
+  pages, which stays on the side, and goes into a menu on phones;
+- a trail of the pages above the one shown, and the previous and next pages at the bottom, in reading order;
+- a search box (**/** or Ctrl+K goes to it) over the titles and text of the site's pages, never over other pages nor
+  over the values of database rows;
+- the site's own **colour**, over the buttons, links and selections, and a **title** and **description** for the
+  browser tab and for the cards that chats and social networks show when the address is shared;
+- a **preview image** for those cards: an image chosen for the site, or else the page's cover;
+- a **domain of its own** (`docs.example.org`), when administrators allow them: point that name at the server
+  (a CNAME record) and have the reverse proxy forward it to Nootion, with its HTTPS certificate. That domain then only
+  shows the site, its pages at `/<page id>`; the public link keeps working too.
+
+The site keeps the public link's password and end date: behind a password, shared-address cards only say the site's
+name. **Administration › Mini-sites** lists the sites of the server and turns sites, or domains of their own, off;
+sites turned off show as plain public pages.

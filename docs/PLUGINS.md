@@ -10,9 +10,36 @@ The **Embeds** plugin that ships with Nootion is a complete example: [`apps/serv
 
 ## Installing a plugin
 
-1. Copy the plugin's folder to `/data/plugins/<id>/` (Nootion's data volume).
-2. Restart the container.
-3. Turn it on in **Administration › Plugins**. Turning it on or off, or changing a setting, needs no restart.
+**From the interface** (the simplest, on a server as in the desktop app):
+
+1. Zip the plugin's folder: `manifest.json` at the root of the archive, or in its only folder (as when you zip
+   `my_plugin/` itself).
+2. In **Administration › Plugins**, click **Install a plugin (.zip)** and pick the archive.
+3. Turn it on in the list. Nothing needs a restart: installing, turning on or off, or changing a setting.
+
+Installing an archive whose `id` is already installed **updates** that plugin: its folder is replaced (files the new
+version no longer has go), it keeps its settings, and it restarts if it was on. Pages already open load the new
+browser code once reloaded. A plugin added this way can be removed with **Uninstall** (in its row): its folder is
+deleted, its settings are kept in case it comes back. Plugins that ship with Nootion can only be turned off.
+
+What is checked before anything is written to the plugins folder: the archive is unpacked aside, and refused if it
+holds a path leaving its folder, a link or a special file, more than 2,000 files or more than 100 MB once unpacked
+(the archive itself is limited by `MAX_UPLOAD_MB`); then the manifest must be valid, and its `server` and `client`
+files present. Only administrators can install, update or uninstall, and each of these goes in the activity log.
+Installing from the interface can be turned off with `PLUGIN_INSTALL=off` (installing then means copying folders).
+
+**By hand:**
+
+1. Copy the plugin's folder to `/data/plugins/<id>/` (Nootion's data volume; the folder's path is written in
+   **Administration › Plugins**).
+2. Click **Look for new plugins** in **Administration › Plugins** (or restart Nootion). It also notices plugins
+   whose folder was removed, and restarts those whose `version` changed.
+3. Turn it on in the list.
+
+**In the desktop app, "On this computer"**, plugins live in the local server's data folder:
+`%APPDATA%\app.nootion.desktop\local\data\plugins` on Windows, `~/Library/Application Support/app.nootion.desktop/local/data/plugins`
+on macOS, `~/.local/share/app.nootion.desktop/local/data/plugins` on Linux. The menu **Nootion › Open plugins folder**
+opens it. Connected to a server, the desktop app shows that server's plugins: install them on the server.
 
 ## Structure
 
@@ -109,6 +136,9 @@ What `activate` receives:
 | `every(ms, task)` | repeated task |
 | `formulaFunction(name, { min, max, help, run })` | formula function computed on the server. `run` receives the already evaluated arguments (numbers, texts, booleans, lists, dates). |
 | `pages.role(userId, pageId)` | a user's role on a page |
+| `pages.readable(userId, pageIds)` | those of the pages given that a user may read (out of the trash), in the same order |
+| `content.changed(after, limit)` | pages, databases and rows changed after `after` (`{ updatedAt, id }` of the last one read, or null to start), oldest first, at most `limit` (200 by default, 1,000 at most), templates and trash left out: `{ id, kind, title, icon, workspaceId, parentId, updatedAt, text }`, `text` being the page's text and a row's values. To build an index of one's own; show a user only what `pages.readable` lets through. |
+| `content.ids()` | ids of all the pages, databases and rows out of the trash, to forget the others |
 | `HttpError` | error with an HTTP status |
 | `locale()` | language of the user being served (`"en"`, `"fr"`…) |
 | `userSecrets.get / set / delete(userId, value)` | data kept for one user (an account on another service, a token…), any JSON, stored encrypted with `APP_SECRET` and deleted with the user |
@@ -117,13 +147,26 @@ What `activate` receives:
 | `connectedAccount({ describe, disconnect })` | lists the user's account on another service in **My account › Connected services**: `describe(userId)` returns what to show ("ada@gmail.com") or null when not connected, `disconnect(userId)` forgets and revokes it. |
 | `redirect(url)` | return it from a route to send the browser elsewhere (a sign-in page of another service…) |
 | `appUrl` | Nootion's address (`APP_URL`), e.g. to build an OAuth redirect address |
-| `net.request(url, options)` | an http(s) request to an address **a user typed** (a link to preview, a webhook): it refuses the server's own network and throws, unless `allowPrivate: true`. Options: `method` (`GET`, `POST`), `headers`, `body`, `timeoutMs`, `maxRedirects` (0 by default, each hop is checked), `maxBytes` (how much of the answer is read, 0 by default), `stream` (hands the answer over as it arrives, in `stream`, instead of reading it; `timeoutMs` then counts until the headers, and `idleMs` of silence ends it, 60 s by default). Resolves with `{ status, ok, url, headers, body, stream }` (`body` is a Buffer). Use it instead of `fetch` for such addresses. |
+| `net.request(url, options)` | an http(s) request to an address **a user typed** (a link to preview, a webhook): it refuses the server's own network and throws, unless `allowPrivate: true`. Options: `method` (`GET` by default, `POST`, `PUT`, `DELETE`, or a WebDAV method such as `PROPFIND`), `headers`, `body`, `timeoutMs`, `maxRedirects` (0 by default, each hop is checked), `maxBytes` (how much of the answer is read, 0 by default), `stream` (hands the answer over as it arrives, in `stream`, instead of reading it; `timeoutMs` then counts until the headers, and `idleMs` of silence ends it, 60 s by default). Resolves with `{ status, ok, url, headers, body, stream }` (`body` is a Buffer). Use it instead of `fetch` for such addresses. |
 | `net.isPrivateAddress(ip)` | whether an IP address is local (loopback, private ranges, link-local, IPv4 inside IPv6…) |
 | `binary(data, contentType)` | return it from a route to send a file instead of JSON. PNG, JPEG, GIF, WebP and AVIF images are shown in the browser; anything else is downloaded. |
 | `stream(data, contentType)` | return it from a route to send text as it is written (a model's answer): `data` is a stream or an async generator of strings, `contentType` is `text/plain; charset=utf-8` by default. Each chunk reaches the browser at once; when the browser goes away, the stream is destroyed (a generator's `finally` runs). Read it in the browser with `nootion.fetch`. |
 | `markdown(text)` | page blocks, as the editor keeps them, from Markdown (headings, lists, to-dos, quotes, code, tables, links): to put text written elsewhere in a page. |
 
 A plugin must never send a user data they couldn't see themselves.
+
+### Example: syncing with another service
+
+The **CalDAV calendar** plugin ([`apps/server/plugins/caldav`](../apps/server/plugins/caldav)) shows how a plugin
+links each person's account on another service to Nootion, and keeps both in step:
+
+- the account (server address, login, password) is kept with `userSecrets.set(user.id, …)`, and listed in
+  **My account › Connected services** with `connectedAccount`;
+- requests to an address the person typed go through `net.request` (here with WebDAV methods), with
+  `allowPrivate` only when the administrator chose so in a `boolean` setting;
+- the rows are read and written with `request(userId, …)`, so the person's rights apply;
+- what links rows to events is kept in a JSON file of `dataDir`, and `every(60_000, …)` runs the sync;
+- tests run it against a small fake server: [`apps/server/test/caldav.test.ts`](../apps/server/test/caldav.test.ts).
 
 ### Trust
 
@@ -266,7 +309,8 @@ text (a paragraph per blank line) or editor blocks as JSON (for instance from `n
 per plugin), which opens a panel beside the page (over it on a phone); Escape or its ✕ closes it. `render(ctx)`
 draws its content, with `ctx.pageId`, `ctx.title()` and `ctx.text()` (the page as plain text, as it is now),
 `ctx.canEdit`, `ctx.insert(content)` (below the cursor, or at the end of the page; plain text or editor blocks) and
-`ctx.close()`.
+`ctx.close()`. The panel closes when another page is opened, unless `keepOpen()` returns true (a chat about every
+page, which follows the person from page to page: `render` is then called with the new page).
 
 To read a route that returns `nootion.stream(…)` as it arrives, `nootion.fetch(path, { method, body, signal })` gives
 the `Response` (it throws, like `nootion.api`, when the route answers with an error); pass an `AbortController`'s

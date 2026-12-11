@@ -59,7 +59,7 @@ export function yDocToProsemirrorJSON(doc: Y.Doc, field = CONTENT_FIELD): ProseM
 }
 
 /** Writes ProseMirror JSON into a Yjs element the way y-prosemirror does (the editor reads it back as is). */
-function fillY(parent: Y.XmlFragment | Y.XmlElement, nodes: ProseMirrorNode[], at = parent.length) {
+export function fillY(parent: Y.XmlFragment | Y.XmlElement, nodes: ProseMirrorNode[], at = parent.length) {
   let run: ProseMirrorNode[] = [];
   const items: (Y.XmlElement | Y.XmlText)[] = [];
   const pending: { el: Y.XmlElement; node: ProseMirrorNode }[] = [];
@@ -106,7 +106,18 @@ export function setProsemirrorJSON(doc: Y.Doc, json: ProseMirrorNode, field = CO
   });
 }
 
-const BLOCK_TYPES = new Set(["paragraph", "heading", "listItem", "taskItem", "blockquote", "codeBlock", "tableCell", "tableHeader", "callout", "detailsSummary"]);
+const BLOCK_TYPES = new Set([
+  "paragraph",
+  "heading",
+  "listItem",
+  "taskItem",
+  "blockquote",
+  "codeBlock",
+  "tableCell",
+  "tableHeader",
+  "callout",
+  "detailsSummary",
+]);
 
 /** Plain text of a document, one line per block. Used for search. */
 export function prosemirrorToText(node: ProseMirrorNode): string {
@@ -170,7 +181,13 @@ export function createCollab(db: Db) {
     async onStoreDocument({ document, documentName }) {
       const { state, json, text } = encodeContent(document);
       db.update(pages)
-        .set({ contentState: state, contentJson: json, contentText: text, updatedAt: new Date(), ...(lastEditors.has(documentName) ? { updatedBy: lastEditors.get(documentName) } : {}) })
+        .set({
+          contentState: state,
+          contentJson: json,
+          contentText: text,
+          updatedAt: new Date(),
+          ...(lastEditors.has(documentName) ? { updatedBy: lastEditors.get(documentName) } : {}),
+        })
         .where(eq(pages.id, documentName))
         .run();
       lastEditors.delete(documentName);
@@ -244,10 +261,7 @@ export async function editContent(collab: Collab, db: Db, pageId: string, change
   if (row?.state) Y.applyUpdate(y, new Uint8Array(row.state));
   change(y);
   const { state, json, text } = encodeContent(y);
-  db.update(pages)
-    .set({ contentState: state, contentJson: json, contentText: text })
-    .where(eq(pages.id, pageId))
-    .run();
+  db.update(pages).set({ contentState: state, contentJson: json, contentText: text }).where(eq(pages.id, pageId)).run();
   syncReminders(db, pageId, json);
   collab.storeHooks.onStored?.(pageId, json);
 }
@@ -290,9 +304,7 @@ function isLinkLine(node: unknown, pageId: string): boolean {
 /** Whether a page's content has a line with only a link to `pageId`. */
 export function hasLinkLine(collab: Collab, db: Db, parentId: string, pageId: string): boolean {
   const content = readContent(collab, db, parentId).content ?? [];
-  return content.some(
-    (n) => n.type === "paragraph" && n.content?.length === 1 && n.content[0]!.type === "pageLink" && n.content[0]!.attrs?.pageId === pageId,
-  );
+  return content.some((n) => n.type === "paragraph" && n.content?.length === 1 && n.content[0]!.type === "pageLink" && n.content[0]!.attrs?.pageId === pageId);
 }
 
 /** Removes the lines holding only a link to a page that moved out of this one (links within text stay). */

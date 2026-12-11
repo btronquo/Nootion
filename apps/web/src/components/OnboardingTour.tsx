@@ -6,6 +6,7 @@ import {
   AppWindow,
   ArrowRight,
   Bot,
+  CalendarDays,
   Check,
   Calculator,
   CheckSquare,
@@ -20,7 +21,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { t, type MessageKey } from "@nootion/shared";
+import { journalTitle, t, type MessageKey } from "@nootion/shared";
 import { api } from "../lib/api";
 import { onboardingKey, useOnboarding, useTourRequests } from "../lib/onboarding";
 import { useSession } from "../lib/session";
@@ -28,6 +29,7 @@ import { useRefreshPages } from "../lib/queries";
 import { setTabsEnabled, useTabs } from "../lib/tabs";
 import { usePlugins } from "../plugins/registry";
 import { captureShortcutLabel, isMac } from "./QuickCapture";
+import { journalShortcutLabel, today, useDailyNotes } from "./Journal";
 import { Button, Rich, useClosing } from "./ui";
 
 /** A keyboard key, drawn as on a keyboard. */
@@ -229,6 +231,52 @@ function TasksArt() {
   );
 }
 
+function JournalArt() {
+  const date = today();
+  const day = Number(date.slice(8));
+  // A week ending today, the days written marked.
+  const week = Array.from({ length: 7 }, (_, i) => day - 6 + i).filter((d) => d > 0);
+  const written = new Set([day - 5, day - 3, day - 1, day]);
+  return (
+    <div className="w-80 space-y-2">
+      <div className={`${card} flex justify-between p-2 text-xs`}>
+        {week.map((d) => (
+          <span
+            key={d}
+            className={`relative flex h-7 w-7 items-center justify-center rounded-md ${d === day ? "bg-neutral-900 font-semibold text-white dark:bg-white dark:text-neutral-900" : ""}`}
+          >
+            {d}
+            {written.has(d) && <span className={`absolute bottom-0.5 h-1 w-1 rounded-full ${d === day ? "bg-white dark:bg-neutral-900" : "bg-blue-500"}`} />}
+          </span>
+        ))}
+      </div>
+      <div className={`${card} space-y-1.5 p-3`}>
+        <div className="text-sm font-semibold">{journalTitle(date)}</div>
+        <div className="h-1.5 w-full rounded bg-neutral-100 dark:bg-neutral-800" />
+        <div className="h-1.5 w-3/5 rounded bg-neutral-100 dark:bg-neutral-800" />
+      </div>
+    </div>
+  );
+}
+
+/** Turns daily notes on (or off again) without leaving the tour. */
+function JournalSwitch() {
+  const { enabled, setEnabled } = useDailyNotes();
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={enabled}
+      onClick={() => void setEnabled(!enabled)}
+      data-tour-journal
+      className={`mt-4 flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${enabled ? "border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300" : "border-neutral-300 hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800"}`}
+    >
+      {enabled ? <Check size={16} /> : <CalendarDays size={16} />}
+      {enabled ? t("tour.journal.enabled") : t("tour.journal.enable")}
+    </button>
+  );
+}
+
 function CollabArt() {
   const people: [string, string][] = [
     ["A", "bg-rose-400"],
@@ -412,6 +460,16 @@ function steps(assistant: boolean, wide: boolean): Step[] {
       body: "tour.tasks.body",
       tips: [{ keys: ["[ ]"], text: "tour.tasks.tipTodo" }, { keys: ["@"], text: "tour.tasks.tipDate" }, { text: "tour.tasks.tipList" }],
       art: () => <TasksArt />,
+    },
+    {
+      id: "journal",
+      icon: CalendarDays,
+      tint: "from-orange-50 to-amber-100 dark:from-orange-950 dark:to-amber-950",
+      title: "tour.journal.title",
+      body: "tour.journal.body",
+      tips: [{ keys: [journalShortcutLabel()], text: "tour.journal.tipShortcut" }, { text: "tour.journal.tipCalendar" }],
+      art: () => <JournalArt />,
+      action: () => <JournalSwitch />,
     },
     {
       id: "collab",
