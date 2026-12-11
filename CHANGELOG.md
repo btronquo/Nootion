@@ -7,6 +7,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- AI assistant: questions on everything one can read. At the top of the chat of the ✨ button, "Everything" asks about
+  all the pages, databases and rows the person may read: the server looks for the passages that answer the question
+  and sends only those with it, and the answer cites the pages, a click opening them while the chat stays open. The
+  passages are found by words, and by meaning too when an administrator chooses a service for it (Ollama on your
+  network, OpenAI or a compatible server, Mistral AI or Voyage AI). Rights are checked at each question. It can be
+  turned off in the plugin's settings.
 - Mini-sites: under its public link, a page and its subpages can be published as a small website (documentation,
   public wiki, portfolio). The site has its name and the server's logo above a search box (titles and text of its
   pages; "/" or Ctrl+K) and the list of its pages, a trail above each page and links to the previous and next pages,

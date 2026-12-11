@@ -23,6 +23,7 @@ import {
   localized,
   currentLocale,
   type Locale,
+  atLeast,
 } from "@nootion/shared";
 import type { Db } from "./db/index.js";
 import { attachments, pluginUserData, plugins } from "./db/schema.js";
@@ -33,6 +34,24 @@ import { parseMarkdown } from "./markdown-in.js";
 import type { ProseMirrorNode } from "./collab.js";
 import { t } from "@nootion/shared";
 import { unpackPluginArchive } from "./plugin-install.js";
+
+/** Pages changed after a point, with their text, for a plugin's own index (see ServerPluginApi.content). */
+function changedContent(db: Db, after: { updatedAt: number; id: string } | null, limit: number): PluginContentPage[] {
+  const n = Math.min(1000, Math.max(1, Math.floor(limit) || 200));
+  const t = after ? Number(after.updatedAt) || 0 : -1;
+  const id = after ? String(after.id ?? "") : "";
+  const rows = db.$client
+    .prepare(
+      `SELECT id, kind, title, icon, workspace_id AS workspaceId, parent_id AS parentId, updated_at AS updatedAt,
+              coalesce(content_text, '') AS body, coalesce(cells_text, '') AS cells
+         FROM pages
+        WHERE deleted_at IS NULL AND template = 0 AND kind <> 'block' AND (updated_at > ? OR (updated_at = ? AND id > ?))
+        ORDER BY updated_at, id
+        LIMIT ?`,
+    )
+    .all(t, t, id, n) as (Omit<PluginContentPage, "text"> & { body: string; cells: string })[];
+  return rows.map(({ body, cells, ...r }) => ({ ...r, text: [cells, body].filter(Boolean).join("\n\n") }));
+}
 
 /** An error's message, with where a manifest is wrong ("blocks.0.id: …"). */
 function describeError(e: unknown): string {
@@ -122,7 +141,24 @@ export interface ServerPluginApi {
   /** Adds a formula function, computed on the server: register("tva", { min: 1, max: 1, help, run: ([x]) => x * 0.2 }). */
   formulaFunction: (name: string, spec: { min: number; max: number; help: string; run: (args: FValue[]) => FValue }) => void;
   /** Access checks: a plugin only shows users what they may see. */
-  pages: { role: (userId: string, pageId: string) => PageRole | null };
+  pages: {
+    role: (userId: string, pageId: string) => PageRole | null;
+    /** Those of the pages given that the user may read (out of the trash), in the same order. */
+    readable: (userId: string, pageIds: string[]) => string[];
+  };
+  /**
+   * The text of every page, to build an index of one's own (the AI assistant's questions on everything one can read).
+   * What a plugin reads here must only be shown to users through `pages.readable`.
+   */
+  content: {
+    /**
+     * Pages, databases and rows changed after `after` (oldest first, at most `limit`), templates and trash left out:
+     * their title, text (and a row's values), where they are. Pass the last one's { updatedAt, id } to read on.
+     */
+    changed: (after: { updatedAt: number; id: string } | null, limit?: number) => PluginContentPage[];
+    /** Ids of all the pages, databases and rows out of the trash (to forget the others). */
+    ids: () => string[];
+  };
   /** Throw this from a route to answer with an error status and message. */
   HttpError: typeof HttpError;
   /** Language of the user being served ("en", "fr"…), to write messages in it. */
@@ -171,6 +207,20 @@ export interface ServerPluginApi {
    * ("ada@gmail.com"), or null when they haven't connected one; `disconnect` forgets (and revokes) it.
    */
   connectedAccount: (spec: { describe: (userId: string) => string | null; disconnect: (userId: string) => unknown }) => void;
+}
+
+/** A page as `content.changed` gives it. */
+export interface PluginContentPage {
+  id: string;
+  kind: "page" | "database" | "row";
+  title: string;
+  icon: string | null;
+  workspaceId: string;
+  parentId: string | null;
+  /** Milliseconds since 1970. */
+  updatedAt: number;
+  /** The page's text (blocks separated by blank lines), and for a row its values ("Status: Done · Owner: Ada"). */
+  text: string;
 }
 
 /** Types a plugin route may send to be shown in the browser; anything else is downloaded. */
@@ -366,7 +416,24 @@ export class PluginManager {
         const remove = registerFormulaFunction(name, { min: spec.min, max: spec.max, help: spec.help, run: (args) => spec.run(args) });
         runtime.formulas.push({ info: { name, min: spec.min, max: spec.max === Infinity ? 99 : spec.max, help: spec.help }, remove });
       },
-      pages: { role: (userId, pageId) => getPageRole(this.db, userId, pageId) },
+      pages: {
+        role: (userId, pageId) => getPageRole(this.db, userId, pageId),
+        readable: (userId, pageIds) => {
+          const roles = new Map<string, boolean>();
+          return pageIds.filter((pageId) => {
+            if (typeof pageId !== "string") return false;
+            if (!roles.has(pageId)) roles.set(pageId, atLeast(getPageRole(this.db, userId, pageId), "viewer"));
+            return roles.get(pageId)!;
+          });
+        },
+      },
+      content: {
+        changed: (after, limit = 200) => changedContent(this.db, after, limit),
+        ids: () =>
+          (this.db.$client.prepare(`SELECT id FROM pages WHERE deleted_at IS NULL AND template = 0 AND kind <> 'block'`).all() as { id: string }[]).map(
+            (r) => r.id,
+          ),
+      },
       HttpError,
       locale: currentLocale,
       userSecrets: {

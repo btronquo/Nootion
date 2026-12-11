@@ -7,13 +7,13 @@
     "es": "Asistente de IA",
     "it": "Assistente IA"
   },
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": {
-    "en": "Summarise, translate, improve or continue a passage, or ask a question about it, from the menu of a selection. With your own key (Anthropic, OpenAI, Mistral) or a model on your network (Ollama). A ✨ button at the bottom right of pages opens a chat about the page. Nothing is sent without a click, and the menu says where the text goes.",
-    "fr": "Résumer, traduire, améliorer ou continuer un passage, ou poser une question à son sujet, depuis le menu d'une sélection. Avec votre propre clé (Anthropic, OpenAI, Mistral) ou un modèle de votre réseau (Ollama). Un bouton ✨ en bas à droite des pages ouvre un chat sur la page. Rien n'est envoyé sans un clic, et le menu dit où part le texte.",
-    "de": "Einen Abschnitt zusammenfassen, übersetzen, verbessern oder fortsetzen oder eine Frage dazu stellen, über das Menü einer Auswahl. Mit Ihrem eigenen Schlüssel (Anthropic, OpenAI, Mistral) oder einem Modell in Ihrem Netzwerk (Ollama). Eine ✨-Schaltfläche unten rechts auf den Seiten öffnet einen Chat zur Seite. Nichts wird ohne Klick gesendet, und das Menü zeigt, wohin der Text geht.",
-    "es": "Resumir, traducir, mejorar o continuar un pasaje, o hacer una pregunta sobre él, desde el menú de una selección. Con su propia clave (Anthropic, OpenAI, Mistral) o un modelo de su red (Ollama). Un botón ✨ abajo a la derecha de las páginas abre un chat sobre la página. No se envía nada sin un clic, y el menú indica adónde va el texto.",
-    "it": "Riassumere, tradurre, migliorare o continuare un passaggio, o fare una domanda su di esso, dal menu di una selezione. Con la propria chiave (Anthropic, OpenAI, Mistral) o un modello della propria rete (Ollama). Un pulsante ✨ in basso a destra delle pagine apre una chat sulla pagina. Nulla viene inviato senza un clic e il menu indica dove va il testo."
+    "en": "Summarise, translate, improve or continue a passage, or ask a question about it, from the menu of a selection. With your own key (Anthropic, OpenAI, Mistral) or a model on your network (Ollama). A ✨ button at the bottom right of pages opens a chat about the page, or about everything you can read, with the pages cited. Nothing is sent without a click, and the menu says where the text goes.",
+    "fr": "Résumer, traduire, améliorer ou continuer un passage, ou poser une question à son sujet, depuis le menu d'une sélection. Avec votre propre clé (Anthropic, OpenAI, Mistral) ou un modèle de votre réseau (Ollama). Un bouton ✨ en bas à droite des pages ouvre un chat sur la page, ou sur tout ce que vous pouvez lire, en citant les pages. Rien n'est envoyé sans un clic, et le menu dit où part le texte.",
+    "de": "Einen Abschnitt zusammenfassen, übersetzen, verbessern oder fortsetzen oder eine Frage dazu stellen, über das Menü einer Auswahl. Mit Ihrem eigenen Schlüssel (Anthropic, OpenAI, Mistral) oder einem Modell in Ihrem Netzwerk (Ollama). Eine ✨-Schaltfläche unten rechts auf den Seiten öffnet einen Chat zur Seite oder zu allem, was Sie lesen dürfen, mit Angabe der Seiten. Nichts wird ohne Klick gesendet, und das Menü zeigt, wohin der Text geht.",
+    "es": "Resumir, traducir, mejorar o continuar un pasaje, o hacer una pregunta sobre él, desde el menú de una selección. Con su propia clave (Anthropic, OpenAI, Mistral) o un modelo de su red (Ollama). Un botón ✨ abajo a la derecha de las páginas abre un chat sobre la página, o sobre todo lo que puede leer, citando las páginas. No se envía nada sin un clic, y el menú indica adónde va el texto.",
+    "it": "Riassumere, tradurre, migliorare o continuare un passaggio, o fare una domanda su di esso, dal menu di una selezione. Con la propria chiave (Anthropic, OpenAI, Mistral) o un modello della propria rete (Ollama). Un pulsante ✨ in basso a destra delle pagine apre una chat sulla pagina, o su tutto ciò che si può leggere, citando le pagine. Nulla viene inviato senza un clic e il menu indica dove va il testo."
   },
   "author": "Nootion",
   "server": "server.js",
@@ -151,6 +151,138 @@
         "de": "Aus: nur Mitglieder dieses Nootion, nicht von außen auf eine Seite eingeladene Personen.",
         "es": "Desactivado: solo los miembros de este Nootion, no las personas invitadas desde fuera a una página.",
         "it": "Disattivato: solo i membri di questo Nootion, non le persone invitate dall'esterno su una pagina."
+      }
+    },
+    {
+      "key": "askWorkspace",
+      "label": {
+        "en": "Questions on everything one can read",
+        "fr": "Questions sur tout ce qu'on peut lire",
+        "de": "Fragen zu allem, was man lesen darf",
+        "es": "Preguntas sobre todo lo que se puede leer",
+        "it": "Domande su tutto ciò che si può leggere"
+      },
+      "type": "boolean",
+      "default": true,
+      "help": {
+        "en": "Adds \"Everything\" to the chat: the server looks for the passages that answer the question among the pages the person may read, and sends only those with it. The answer cites the pages.",
+        "fr": "Ajoute « Tout l'espace » au chat : le serveur cherche les passages qui répondent à la question parmi les pages que la personne peut lire, et n'envoie que ceux-là avec elle. La réponse cite les pages.",
+        "de": "Fügt dem Chat „Alles“ hinzu: Der Server sucht die Abschnitte, die die Frage beantworten, unter den Seiten, die die Person lesen darf, und sendet nur diese mit. Die Antwort nennt die Seiten.",
+        "es": "Añade «Todo» al chat: el servidor busca los pasajes que responden a la pregunta entre las páginas que la persona puede leer, y solo envía esos con ella. La respuesta cita las páginas.",
+        "it": "Aggiunge «Tutto» alla chat: il server cerca i passaggi che rispondono alla domanda tra le pagine che la persona può leggere e invia solo quelli. La risposta cita le pagine."
+      }
+    },
+    {
+      "key": "embeddings",
+      "label": {
+        "en": "Search by meaning",
+        "fr": "Recherche par le sens",
+        "de": "Suche nach Bedeutung",
+        "es": "Búsqueda por significado",
+        "it": "Ricerca per significato"
+      },
+      "type": "select",
+      "default": "off",
+      "options": [
+        {
+          "value": "off",
+          "label": {
+            "en": "Off: by words only",
+            "fr": "Désactivée : par les mots seulement",
+            "de": "Aus: nur nach Wörtern",
+            "es": "Desactivada: solo por palabras",
+            "it": "Disattivata: solo per parole"
+          }
+        },
+        {
+          "value": "ollama",
+          "label": {
+            "en": "Ollama (local model)",
+            "fr": "Ollama (modèle local)",
+            "de": "Ollama (lokales Modell)",
+            "es": "Ollama (modelo local)",
+            "it": "Ollama (modello locale)"
+          }
+        },
+        {
+          "value": "openai",
+          "label": {
+            "en": "OpenAI, or a compatible server",
+            "fr": "OpenAI, ou un serveur compatible",
+            "de": "OpenAI oder ein kompatibler Server",
+            "es": "OpenAI, o un servidor compatible",
+            "it": "OpenAI, o un server compatibile"
+          }
+        },
+        {
+          "value": "mistral",
+          "label": "Mistral AI"
+        },
+        {
+          "value": "voyage",
+          "label": "Voyage AI"
+        }
+      ],
+      "help": {
+        "en": "Finds passages that say the same thing in other words. The text of every page is sent to this service to be indexed (all of it, in the background): with a service outside your network, only choose it if that is acceptable. Ollama keeps everything at home.",
+        "fr": "Trouve les passages qui disent la même chose avec d'autres mots. Le texte de toutes les pages est envoyé à ce service pour être indexé (en entier, en arrière-plan) : avec un service hors de votre réseau, ne le choisissez que si c'est acceptable. Ollama garde tout chez vous.",
+        "de": "Findet Abschnitte, die dasselbe mit anderen Worten sagen. Der Text aller Seiten wird zur Indexierung an diesen Dienst gesendet (vollständig, im Hintergrund): Wählen Sie einen Dienst außerhalb Ihres Netzwerks nur, wenn das vertretbar ist. Ollama behält alles bei Ihnen.",
+        "es": "Encuentra pasajes que dicen lo mismo con otras palabras. El texto de todas las páginas se envía a este servicio para indexarlo (entero, en segundo plano): con un servicio fuera de su red, elíjalo solo si es aceptable. Ollama lo guarda todo en casa.",
+        "it": "Trova i passaggi che dicono la stessa cosa con altre parole. Il testo di tutte le pagine viene inviato a questo servizio per l'indicizzazione (per intero, in background): con un servizio fuori dalla propria rete, sceglierlo solo se è accettabile. Ollama tiene tutto in casa."
+      }
+    },
+    {
+      "key": "embeddingModel",
+      "label": {
+        "en": "Model for the search by meaning",
+        "fr": "Modèle de la recherche par le sens",
+        "de": "Modell der Suche nach Bedeutung",
+        "es": "Modelo de la búsqueda por significado",
+        "it": "Modello della ricerca per significato"
+      },
+      "type": "text",
+      "help": {
+        "en": "Leave empty for the default: nomic-embed-text (Ollama), text-embedding-3-small (OpenAI), mistral-embed (Mistral), voyage-4 (Voyage). Changing it indexes everything again.",
+        "fr": "Laisser vide pour le modèle par défaut : nomic-embed-text (Ollama), text-embedding-3-small (OpenAI), mistral-embed (Mistral), voyage-4 (Voyage). Le changer réindexe tout.",
+        "de": "Leer lassen für das Standardmodell: nomic-embed-text (Ollama), text-embedding-3-small (OpenAI), mistral-embed (Mistral), voyage-4 (Voyage). Eine Änderung indexiert alles neu.",
+        "es": "Déjelo vacío para el modelo predeterminado: nomic-embed-text (Ollama), text-embedding-3-small (OpenAI), mistral-embed (Mistral), voyage-4 (Voyage). Cambiarlo vuelve a indexarlo todo.",
+        "it": "Lasciare vuoto per il modello predefinito: nomic-embed-text (Ollama), text-embedding-3-small (OpenAI), mistral-embed (Mistral), voyage-4 (Voyage). Cambiarlo reindicizza tutto."
+      }
+    },
+    {
+      "key": "embeddingAddress",
+      "label": {
+        "en": "Address for the search by meaning",
+        "fr": "Adresse de la recherche par le sens",
+        "de": "Adresse der Suche nach Bedeutung",
+        "es": "Dirección de la búsqueda por significado",
+        "it": "Indirizzo della ricerca per significato"
+      },
+      "type": "text",
+      "help": {
+        "en": "Empty: the address of the model above when it is the same service, else the service's own (http://localhost:11434 for Ollama). Like the model's, this address may be on your local network.",
+        "fr": "Vide : l'adresse du modèle ci-dessus quand c'est le même service, sinon celle du service (http://localhost:11434 pour Ollama). Comme celle du modèle, cette adresse peut être sur votre réseau local.",
+        "de": "Leer: die Adresse des Modells oben, wenn es derselbe Dienst ist, sonst die des Dienstes (http://localhost:11434 für Ollama). Wie die des Modells darf diese Adresse in Ihrem lokalen Netzwerk liegen.",
+        "es": "Vacío: la dirección del modelo de arriba si es el mismo servicio, si no la del servicio (http://localhost:11434 para Ollama). Como la del modelo, esta dirección puede estar en su red local.",
+        "it": "Vuoto: l'indirizzo del modello sopra se è lo stesso servizio, altrimenti quello del servizio (http://localhost:11434 per Ollama). Come quello del modello, questo indirizzo può trovarsi nella rete locale."
+      }
+    },
+    {
+      "key": "embeddingKey",
+      "label": {
+        "en": "API key for the search by meaning",
+        "fr": "Clé d'API de la recherche par le sens",
+        "de": "API-Schlüssel der Suche nach Bedeutung",
+        "es": "Clave de API de la búsqueda por significado",
+        "it": "Chiave API della ricerca per significato"
+      },
+      "type": "password",
+      "help": {
+        "en": "Empty: the key above when it is the same service. Not needed for Ollama.",
+        "fr": "Vide : la clé ci-dessus quand c'est le même service. Inutile pour Ollama.",
+        "de": "Leer: der Schlüssel oben, wenn es derselbe Dienst ist. Für Ollama nicht nötig.",
+        "es": "Vacío: la clave de arriba si es el mismo servicio. No hace falta para Ollama.",
+        "it": "Vuoto: la chiave sopra se è lo stesso servizio. Non serve per Ollama."
       }
     }
   ]
