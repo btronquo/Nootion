@@ -83,6 +83,7 @@ import { settingsRoutes } from "./routes/settings.js";
 import { brandingRoutes } from "./routes/branding.js";
 import { fontRoutes } from "./routes/fonts.js";
 import { themeRoutes } from "./routes/themes.js";
+import { galleryRoutes } from "./routes/gallery.js";
 import { getInstanceSettings, loadAppName } from "./settings.js";
 import { brandIndexHtml, brandManifest, getBranding, logoType } from "./branding.js";
 import { agentAction, findTokenUser, recordActivity, tokenRefusal, withTokenScope, type TokenScope } from "./api-tokens.js";
@@ -420,6 +421,7 @@ export async function buildApp(opts: {
   await app.register(brandingRoutes, { prefix: "/api" });
   await app.register(fontRoutes, { prefix: "/api" });
   await app.register(themeRoutes, { prefix: "/api" });
+  await app.register(galleryRoutes, { prefix: "/api" });
   await app.register(oauthRoutes, { prefix: "/api/oauth" });
   await app.register(oauthDiscoveryRoutes);
   await app.register(mcpRoutes);

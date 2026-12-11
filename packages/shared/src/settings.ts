@@ -24,6 +24,10 @@ export const instanceSettingsInput = z.object({
   pageFont: fontIdSchema.default("sans"),
   /** The fonts administrators added for pages. Changed through their own routes (routes/fonts.ts). */
   customFonts: z.array(customFontSchema).max(CUSTOM_FONTS_MAX).default([]),
+  /** The template gallery ("Administration › Templates"): off, empty pages only offer the templates of the spaces. */
+  templateGallery: z.boolean().default(true),
+  /** The gallery offers the ready-made templates that come with Nootion (project tracking, CRM…). */
+  builtinTemplates: z.boolean().default(true),
 });
 export type InstanceSettings = z.infer<typeof instanceSettingsInput>;
 

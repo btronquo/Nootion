@@ -1033,3 +1033,25 @@ export const auditEvents = sqliteTable(
     index("audit_events_action_idx").on(t.action, t.createdAt),
   ],
 );
+
+/**
+ * Templates administrators share with the whole server (gallery.ts): a copy of a template page, or of a template
+ * file, offered in every space's template gallery whoever can read the page it came from.
+ */
+export const serverTemplates = sqliteTable("server_templates", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description").notNull().default(""),
+  icon: text("icon"),
+  // The template itself, as in a .nootion-template.json file (TemplateFile).
+  data: text("data", { mode: "json" }).notNull(),
+  // What it holds, for the gallery's cards (GalleryTemplate["contents"]), so that listing doesn't read every copy.
+  contents: text("contents", { mode: "json" }).$type<unknown[]>().notNull(),
+  // The template page it was shared from: sharing it again updates this copy. Null for an imported file.
+  sourcePageId: text("source_page_id"),
+  createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+});

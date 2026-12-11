@@ -79,6 +79,9 @@ Ids are UUIDs. Dates are ISO 8601.
 | `GET /api/journal?from=YYYY-MM-DD&to=YYYY-MM-DD` | Your daily notes between two days (`days`: `date`, `pageId`, `title`), the nearest ones before and after (`before`, `after`), the journal page (`pageId`, made on first use in your personal space) and the template new notes start from (`templateId`). |
 | `POST /api/journal/day` | Needs a token that reaches your personal space. `{ "date": "YYYY-MM-DD" }`: the note of that day (`page`), made if it doesn't exist yet (`created: true`). The date is the caller's: the server doesn't guess a time zone. `PUT /api/journal/settings` with `{ "templateId" }` (a page template, or `null`) chooses what new notes start from. |
 | `GET /api/pages/templates` | Page templates; `POST /api/pages/:id/apply-template` with `{ "templateId" }` fills an empty page from one. |
+| `GET /api/gallery` | The template gallery (`templates`: `id`, `source` — `builtin`, `server` or `space` —, `name`, `description`, `icon`, `contents`) and whether it is on (`enabled`). |
+| `POST /api/gallery/use` | `{ "id", "pageId" }` fills an empty page from a template of the gallery, `{ "id", "workspaceId" }` makes a new page at the top of a space; answers `{ "pageId" }`. |
+| `GET /api/gallery/:id/file` | A template as a `.nootion-template.json` file: a gallery template, or a page by its id. `POST /api/gallery/import` (a form with `file` and `workspaceId`) makes a template page from such a file. |
 
 An `icon` is an emoji, or `icon:<id>` for an image uploaded in the icon picker: `GET /api/icons` lists them, and the image is at `/api/icons/<id>/image`.
 

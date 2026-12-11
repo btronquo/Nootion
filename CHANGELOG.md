@@ -7,6 +7,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- Template gallery: "More templates…" on an empty page, or "Template gallery" in the command palette (to make a new
+  page in the chosen space), opens a gallery of templates, by kind and with a search box. It comes with seven
+  ready-made templates written in each person's language: project tracking, CRM, meeting notes, wiki, journal,
+  reading list and budget, each with its databases, views, row templates and a few example rows. The template pages
+  of one's spaces are there too, and those administrators share with the whole server: "Share with the whole server"
+  in the banner of a template page offers a copy of it to everyone, even without access to the page, and sharing it
+  again updates the copy. A template is exported as a `.nootion-template.json` file (page, subpages, databases, rows
+  and attached files, without the people in cells) and imported from one as a template page of a space, to carry it
+  to another server. Administration › Templates lists the templates of the server (renamed, described, downloaded or
+  removed there), imports files for everyone, and turns off the ready-made templates or the whole gallery.
 - Daily notes, off until each person turns them on (My account › Appearance, the command palette or their card in the
   guided tour): "Today's note" in the sidebar, Ctrl+Alt+J (⌃⌥J on a Mac) or the command palette opens the page of
   the day, made the first time under a Journal page in the personal space and titled with the date in each person's

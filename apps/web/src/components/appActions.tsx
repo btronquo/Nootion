@@ -9,6 +9,7 @@ import {
   Home,
   CalendarDays,
   Inbox,
+  LayoutGrid,
   Library,
   ListChecks,
   Monitor,
@@ -35,6 +36,7 @@ import { getTabs, setTabsEnabled } from "../lib/tabs";
 import { captureShortcutLabel } from "./QuickCapture";
 import { journalShortcutLabel, useDailyNotes } from "./Journal";
 import { startTour } from "../lib/onboarding";
+import { openTemplateGallery, useGallery } from "./TemplateGallery";
 
 const canAddPages = (w: WorkspaceSummary) => w.role === "owner" || w.role === "editor";
 
@@ -58,6 +60,7 @@ export function useAppActions({
   const qc = useQueryClient();
   const refresh = useRefreshPages();
   const { user } = useSession();
+  const gallery = useGallery(!!user && user.role !== "guest");
   const workspaces = useWorkspaces().data ?? [];
   const openPage = useMatch("/page/:id")?.params.id;
 
@@ -128,6 +131,15 @@ export function useAppActions({
         shortcut: journalShortcutLabel(),
         when: () => dailyNotes.enabled,
         run: dailyNote,
+      },
+      {
+        id: "gallery",
+        title: () => t("gallery.title"),
+        keywords: () => `${create} ${t("gallery.keywords")}`,
+        section: "create",
+        icon: <LayoutGrid size={16} />,
+        when: () => !!gallery.data?.enabled && spaces.length > 0,
+        run: () => openTemplateGallery({ workspaceId: spaces[0]?.id }),
       },
       { id: "space.new", title: () => t("workspace.new"), keywords: () => create, section: "create", icon: <Plus size={16} />, run: newSpace },
     );

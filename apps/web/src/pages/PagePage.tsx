@@ -7,7 +7,9 @@ import {
   CornerUpRight,
   Download,
   FilePlus,
+  Globe,
   History,
+  LayoutGrid,
   LayoutTemplate,
   Link2,
   Lock,
@@ -21,7 +23,7 @@ import {
   Star,
   Trash2,
 } from "lucide-react";
-import { atLeast, t, type CoverCredit, type PageDetail, type PageSummary } from "@nootion/shared";
+import { atLeast, intlLocale, t, templateFileName, type CoverCredit, type GalleryTemplate, type PageDetail, type PageSummary } from "@nootion/shared";
 import { api } from "../lib/api";
 import { sendOrQueue } from "../lib/offline";
 import { keys, usePage, useRefreshPages, useWorkspacePages } from "../lib/queries";
@@ -53,6 +55,7 @@ import { nextRunText, recurrenceText, RecurrenceDialog, useRecurrence } from "..
 import { PageGlyph, pageIcon } from "../lib/icons";
 import { DatabaseIntro } from "../components/DatabaseIntro";
 import { JournalBar } from "../components/Journal";
+import { galleryKey, openTemplateGallery, useGallery } from "../components/TemplateGallery";
 import { PageSkeleton } from "../components/Skeleton";
 import { FontTiles } from "../components/FontPicker";
 import { usePageFontFamily, usePageFonts } from "../lib/fonts";
@@ -586,7 +589,10 @@ function TemplateBanner({ page, canEdit }: { page: PageDetail; canEdit: boolean 
               </Link>
             </>
           ) : (
-            t("template.pageBanner")
+            <>
+              {t("template.pageBanner")}
+              <TemplateFileActions page={page} />
+            </>
           )}
           {r && (
             <span className="mt-1 flex items-start gap-1.5 text-xs opacity-80" data-recurrence-summary>
@@ -615,14 +621,85 @@ function TemplateBanner({ page, canEdit }: { page: PageDetail; canEdit: boolean 
   );
 }
 
-/** Page templates offered on an empty page. */
+/** Under a page template's banner: export it to a file, and (administrators) share it with the whole server. */
+function TemplateFileActions({ page }: { page: PageDetail }) {
+  const qc = useQueryClient();
+  const { user } = useSession();
+  const gallery = useGallery();
+  const admin = user?.role === "admin" && !!gallery.data?.enabled;
+  const shared = useQuery({
+    queryKey: ["gallery-shared", page.id],
+    queryFn: async () => (await api<{ template: GalleryTemplate | null }>(`/gallery/shared/${page.id}`)).template,
+    enabled: admin,
+  });
+  const [busy, setBusy] = useState<"export" | "share" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const run = async (what: "export" | "share", fn: () => Promise<void>) => {
+    setBusy(what);
+    setError(null);
+    try {
+      await fn();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(null);
+    }
+  };
+  const exportFile = () =>
+    run("export", async () => {
+      const file = await api<{ name: string }>(`/gallery/${page.id}/file`);
+      const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2) + "\n"], { type: "application/json" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = templateFileName(file.name);
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+  const share = () =>
+    run("share", async () => {
+      const { template } = await api<{ template: GalleryTemplate }>("/admin/gallery/publish", { method: "POST", body: { pageId: page.id } });
+      qc.setQueryData(["gallery-shared", page.id], template);
+      await qc.invalidateQueries({ queryKey: galleryKey });
+    });
+  const action = "rounded-md px-2 py-1 text-xs font-medium hover:bg-amber-100 disabled:opacity-50 dark:hover:bg-amber-900/40";
+  const copy = shared.data;
+  return (
+    <span className="mt-1.5 flex flex-wrap items-center gap-x-1 gap-y-1 text-xs" data-template-file-actions>
+      <button type="button" className={`-ml-2 flex items-center gap-1 ${action}`} onClick={() => void exportFile()} disabled={!!busy} data-template-export>
+        <Download size={13} /> {t("gallery.exportTemplate")}
+      </button>
+      {admin && (
+        <button
+          type="button"
+          className={`flex items-center gap-1 ${action}`}
+          onClick={() => void share()}
+          disabled={!!busy}
+          title={t("gallery.shareHelp")}
+          data-template-share
+        >
+          <Globe size={13} /> {busy === "share" ? t("gallery.sharing") : copy ? t("gallery.shareUpdate") : t("gallery.share")}
+        </button>
+      )}
+      {admin && copy?.updatedAt && (
+        <span className="opacity-70" data-template-shared>
+          {t("gallery.sharedAt", { date: new Date(copy.updatedAt).toLocaleString(intlLocale(), { dateStyle: "medium", timeStyle: "short" }) })}
+        </span>
+      )}
+      {error && <span className="text-red-600 dark:text-red-400">{error}</span>}
+    </span>
+  );
+}
+
+/** Page templates offered on an empty page, and the gallery for more. */
 function TemplatePicker({ page }: { page: PageDetail }) {
   const qc = useQueryClient();
   const refresh = useRefreshPages();
   const templates = useQuery({ queryKey: ["page-templates"], queryFn: async () => (await api<{ pages: PageSummary[] }>("/pages/templates")).pages });
+  const gallery = useGallery();
   const [applying, setApplying] = useState<string | null>(null);
   const list = (templates.data ?? []).filter((tpl) => tpl.id !== page.id);
-  if (!list.length) return null;
+  const withGallery = !!gallery.data?.enabled;
+  if (!list.length && !withGallery) return null;
 
   async function apply(templateId: string) {
     setApplying(templateId);
@@ -634,6 +711,8 @@ function TemplatePicker({ page }: { page: PageDetail }) {
     }
   }
 
+  const chip =
+    "flex items-center gap-2 rounded-lg border border-neutral-200 px-3 py-2 hover:bg-neutral-50 disabled:opacity-50 dark:border-neutral-700 dark:hover:bg-neutral-800";
   return (
     <div className="mt-4 text-sm" data-template-picker>
       <div className="mb-2 flex items-center gap-1.5 text-neutral-500">
@@ -641,16 +720,21 @@ function TemplatePicker({ page }: { page: PageDetail }) {
       </div>
       <div className="flex flex-wrap gap-2">
         {list.map((tpl) => (
-          <button
-            key={tpl.id}
-            disabled={!!applying}
-            onClick={() => apply(tpl.id)}
-            className="flex items-center gap-2 rounded-lg border border-neutral-200 px-3 py-2 hover:bg-neutral-50 disabled:opacity-50 dark:border-neutral-700 dark:hover:bg-neutral-800"
-          >
+          <button key={tpl.id} disabled={!!applying} onClick={() => apply(tpl.id)} className={chip}>
             <span>{pageIcon(tpl.icon) ?? "📄"}</span>
             <span className="max-w-48 truncate">{applying === tpl.id ? t("template.applying") : pageTitle(tpl.title)}</span>
           </button>
         ))}
+        {withGallery && (
+          <button
+            disabled={!!applying}
+            onClick={() => openTemplateGallery({ pageId: page.id, pageTitle: page.title })}
+            className={`${chip} border-dashed text-neutral-600 dark:text-neutral-300`}
+            data-open-gallery
+          >
+            <LayoutGrid size={15} /> {t("gallery.browse")}
+          </button>
+        )}
       </div>
     </div>
   );
