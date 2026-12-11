@@ -56,8 +56,14 @@ export function themeVariables(base: ThemeBase, colors: ThemeColors): Record<str
   // "White" is the page in a light theme, and the lightest grey (buttons, text on the accent) in a dark one.
   vars["--color-white"] = css(mix(bg, fg, greyStep(base, 1)));
 
+  return { ...vars, ...accentVariables(colors.accent) };
+}
+
+/** The shades of an accent colour, over Tailwind's blue (buttons, links, selections): themes and mini-sites. */
+export function accentVariables(accent: string): Record<string, string> {
+  const vars: Record<string, string> = {};
   // The accent takes the place of blue-600; the other shades keep blue's steps around it, in the accent's hue.
-  const [aL, aa, ab] = hexToOklab(colors.accent);
+  const [aL, aa, ab] = hexToOklab(accent);
   const aC = Math.hypot(aa, ab);
   const hue = Math.atan2(ab, aa);
   const lightest = Math.max(aL, BLUE_L[0]!);

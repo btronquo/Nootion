@@ -13,7 +13,10 @@ import {
   type PendingGuest,
   type PublicLinkInfo,
   type PublicLinkProtectionInput,
+  type PublicSiteInput,
+  type PublicSitePolicy,
 } from "@nootion/shared";
+import { SiteSettings } from "./SiteSettings";
 import { LinkProtection } from "./LinkProtection";
 import { PersonChooser, pickedGroup } from "./PersonChooser";
 import { api } from "../lib/api";
@@ -42,7 +45,11 @@ export function ShareDialog({ page, onClose }: { page: PageDetail; onClose: () =
   const groups = useGroups(me?.role !== "guest");
   const sharing = useQuery({ queryKey: ["shares", page.id], queryFn: () => api<SharesResponse>(`/pages/${page.id}/shares`) });
   const shares = { data: sharing.data?.shares };
-  const link = useQuery({ queryKey: ["public-link", page.id], queryFn: async () => (await api<{ link: PublicLinkInfo | null }>(`/pages/${page.id}/public-link`)).link });
+  const linkQuery = useQuery({
+    queryKey: ["public-link", page.id],
+    queryFn: () => api<{ link: PublicLinkInfo | null; sitePolicy: PublicSitePolicy }>(`/pages/${page.id}/public-link`),
+  });
+  const link = { data: linkQuery.data?.link };
   const [newUser, setNewUser] = useState("");
   const [newRole, setNewRole] = useState<PageRole>("viewer");
   const [copied, setCopied] = useState(false);
@@ -80,7 +87,11 @@ export function ShareDialog({ page, onClose }: { page: PageDetail; onClose: () =
   });
   const protect = async (input: PublicLinkProtectionInput) => {
     const res = await api<{ link: PublicLinkInfo }>(`/pages/${page.id}/public-link`, { method: "PUT", body: input });
-    qc.setQueryData(["public-link", page.id], res.link);
+    qc.setQueryData(["public-link", page.id], (old: typeof linkQuery.data) => (old ? { ...old, link: res.link } : old));
+  };
+  const setSite = async (input: PublicSiteInput) => {
+    const res = await api<{ link: PublicLinkInfo }>(`/pages/${page.id}/public-link/site`, { method: "PUT", body: input });
+    qc.setQueryData(["public-link", page.id], (old: typeof linkQuery.data) => (old ? { ...old, link: res.link } : old));
   };
   const removeGuest = useMutation({
     mutationFn: (invitationId: string) => api(`/pages/${page.id}/guests/${invitationId}`, { method: "DELETE" }),
@@ -240,10 +251,13 @@ export function ShareDialog({ page, onClose }: { page: PageDetail; onClose: () =
               </Button>
             </div>
             <label className="flex items-center gap-2 text-sm text-neutral-600 dark:text-neutral-400">
-              <input type="checkbox" checked={link.data.includeSubpages} onChange={(e) => setLink.mutate(e.target.checked)} />
+              <input type="checkbox" checked={link.data.includeSubpages} disabled={link.data.site.enabled} onChange={(e) => setLink.mutate(e.target.checked)} />
               {t("share.includeSubpages")}
             </label>
             <LinkProtection value={link.data} onChange={protect} />
+            {linkQuery.data && (
+              <SiteSettings pageId={page.id} pageTitle={page.title} site={link.data.site} policy={linkQuery.data.sitePolicy} onChange={setSite} />
+            )}
             <p className="text-xs text-neutral-500">{t("share.publicHelp")}</p>
           </div>
         )}

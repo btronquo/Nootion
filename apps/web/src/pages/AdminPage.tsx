@@ -6,6 +6,7 @@ import {
   ImageIcon,
   KeyRound,
   LayoutTemplate,
+  LayoutPanelLeft,
   Mail,
   Palette,
   Puzzle,
@@ -30,6 +31,7 @@ import { BrandingAdmin } from "./BrandingAdmin";
 import { CoverSearchAdmin } from "./CoverSearchAdmin";
 import { FontsAdmin } from "./FontsAdmin";
 import { GalleryAdmin } from "./GalleryAdmin";
+import { SitesAdmin } from "./SitesAdmin";
 import { GuestsAdmin } from "./GuestsAdmin";
 import { GroupsAdmin } from "./GroupsAdmin";
 import { AuditLogAdmin } from "./AuditLogAdmin";
@@ -51,6 +53,7 @@ const SECTIONS: NavSection[] = [
   { id: "covers", icon: ImageIcon, label: () => t("admin.nav.covers") },
   { id: "fonts", icon: Type, label: () => t("admin.nav.fonts") },
   { id: "templates", icon: LayoutTemplate, label: () => t("admin.nav.templates") },
+  { id: "sites", icon: LayoutPanelLeft, label: () => t("admin.nav.sites") },
   { id: "security", icon: ShieldCheck, label: () => t("admin.nav.security") },
   { id: "activity", icon: ScrollText, label: () => t("admin.nav.activity") },
   { id: "plugins", icon: Puzzle, label: () => t("admin.nav.plugins") },
@@ -239,6 +242,10 @@ export function AdminPage() {
 
           <SectionCard id="templates" prefix="admin-">
             <GalleryAdmin />
+          </SectionCard>
+
+          <SectionCard id="sites" prefix="admin-">
+            <SitesAdmin />
           </SectionCard>
 
           <SectionCard id="security" prefix="admin-">

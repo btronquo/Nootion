@@ -1,5 +1,9 @@
 import type { FastifyPluginAsync } from "fastify";
-import { instanceSettingsInput } from "@nootion/shared";
+import { and, asc, eq, isNull } from "drizzle-orm";
+import { instanceSettingsInput, type AdminSite } from "@nootion/shared";
+import { pages, publicLinks } from "../db/schema.js";
+import { siteInfo } from "../sites.js";
+import { isExpired } from "../public-access.js";
 import { parseBody, requireAdmin, requireUser } from "../http.js";
 import { getInstanceSettings, saveInstanceSettings } from "../settings.js";
 import { audit, changedKeys, settingsTarget } from "../audit.js";
@@ -28,6 +32,28 @@ export const settingsRoutes: FastifyPluginAsync = async (app) => {
     const values = Object.fromEntries(keys.map((k) => [k, settings[k as keyof typeof settings]]));
     if (keys.length) audit(db, req, { action: "settings.changed", target: settingsTarget("server"), details: { keys, values } });
     return { settings };
+  });
+
+  // The pages published as mini-sites, for "Administration › Mini-sites".
+  app.get("/admin/sites", async (req) => {
+    requireAdmin(req);
+    const rows = db
+      .select({ link: publicLinks, title: pages.title, icon: pages.icon })
+      .from(publicLinks)
+      .innerJoin(pages, eq(pages.id, publicLinks.pageId))
+      .where(and(eq(publicLinks.site, true), isNull(pages.deletedAt)))
+      .orderBy(asc(pages.title))
+      .all();
+    const sites: AdminSite[] = rows.map(({ link, title, icon }) => ({
+      pageId: link.pageId,
+      title: link.siteTitle || title,
+      icon,
+      url: siteInfo(db, app.config.appUrl, link).url,
+      domain: link.siteDomain,
+      hasPassword: !!link.passwordHash,
+      expired: isExpired(link),
+    }));
+    return { sites };
   });
 
   // What the button editor tells people about webhooks.

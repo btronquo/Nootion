@@ -7,6 +7,10 @@ import {
   isLocale,
   movePageInput,
   publicLinkInput,
+  publicSiteInput,
+  normalizeSiteDomain,
+  isSiteDomain,
+  type PublicSitePolicy,
   sharePageGroupInput,
   sharePageInput,
   updatePageInput,
@@ -24,6 +28,8 @@ import { hashToken, newToken } from "../auth/tokens.js";
 import { guestsAllowed, guestsOff, isGuest } from "../guests.js";
 import { INVITATION_TTL_MS } from "./admin.js";
 import { protectionInfo, protectionUpdate } from "../public-access.js";
+import { siteInfo } from "../sites.js";
+import { getInstanceSettings } from "../settings.js";
 import { attachments, effectivePagePermissions, groups, invitations, pageGroupPermissions, pagePermissions, pages, publicLinks, users } from "../db/schema.js";
 import { findGroup, memberCounts, requireGroup } from "../groups.js";
 import { HttpError, notFound, parseBody, requireUser } from "../http.js";
@@ -649,13 +655,63 @@ export const pageRoutes: FastifyPluginAsync = async (app) => {
     includeSubpages: l.includeSubpages,
     url: `${app.config.appUrl}/p/${l.token}`,
     ...protectionInfo(l),
+    site: siteInfo(db, app.config.appUrl, l),
   });
+
+  const sitePolicy = (): PublicSitePolicy => {
+    const s = getInstanceSettings(db);
+    return { sites: s.publicSites, domains: s.publicSites && s.siteDomains };
+  };
 
   app.get<{ Params: { id: string } }>("/:id/public-link", async (req) => {
     const user = requireUser(req);
     requirePageRole(db, user.id, req.params.id, "full");
     const link = db.select().from(publicLinks).where(eq(publicLinks.pageId, req.params.id)).get();
-    return { link: link ? linkInfo(link) : null };
+    return { link: link ? linkInfo(link) : null, sitePolicy: sitePolicy() };
+  });
+
+  // The public link as a mini-site: on or off, its title, description, image, colour and domain.
+  app.put<{ Params: { id: string } }>("/:id/public-link/site", async (req) => {
+    const user = requireUser(req);
+    const input = parseBody(publicSiteInput, req.body);
+    const { page } = requirePageRole(db, user.id, req.params.id, "full");
+    const link = db.select().from(publicLinks).where(eq(publicLinks.pageId, req.params.id)).get();
+    if (!link) throw notFound();
+    const policy = sitePolicy();
+    if (input.enabled && !policy.sites) throw new HttpError(403, "sites_off", t("site.off"));
+    const changes: Partial<typeof publicLinks.$inferInsert> = {};
+    if (input.enabled !== undefined) changes.site = input.enabled;
+    // A site is made of the page and its subpages.
+    if (input.enabled) changes.includeSubpages = true;
+    if (input.title !== undefined) changes.siteTitle = input.title || null;
+    if (input.description !== undefined) changes.siteDescription = input.description || null;
+    if (input.accent !== undefined) changes.siteAccent = input.accent;
+    if (input.imageId !== undefined) {
+      if (input.imageId) {
+        const a = db.select().from(attachments).where(eq(attachments.id, input.imageId)).get();
+        if (!a || a.pageId !== req.params.id || !a.mimeType.startsWith("image/")) throw new HttpError(400, "bad_image", t("site.badImage"));
+      }
+      changes.siteImage = input.imageId;
+    }
+    if (input.domain !== undefined) {
+      const domain = input.domain === null ? null : normalizeSiteDomain(input.domain);
+      if (domain) {
+        if (!policy.domains) throw new HttpError(403, "site_domains_off", t("site.domainsOff"));
+        if (!isSiteDomain(domain) || domain === new URL(app.config.appUrl).hostname) throw new HttpError(400, "bad_domain", t("site.badDomain"));
+        const other = db.select({ pageId: publicLinks.pageId }).from(publicLinks).where(eq(publicLinks.siteDomain, domain)).get();
+        if (other && other.pageId !== req.params.id) throw new HttpError(409, "domain_taken", t("site.domainTaken"));
+      }
+      changes.siteDomain = domain;
+    }
+    const updated = Object.keys(changes).length ? db.update(publicLinks).set(changes).where(eq(publicLinks.pageId, req.params.id)).returning().get()! : link;
+    if (Object.keys(changes).length) {
+      audit(db, req, {
+        action: "page.public_link_changed",
+        target: pageTarget(page),
+        details: { site: updated.site, siteDomain: updated.siteDomain, keys: Object.keys(changes) },
+      });
+    }
+    return { link: linkInfo(updated) };
   });
 
   app.put<{ Params: { id: string } }>("/:id/public-link", async (req) => {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { PublicSiteInfo } from "./sites.js";
 import type { WorkspaceRole } from "./workspaces.js";
 import { coverCreditSchema, type CoverCredit } from "./covers.js";
 import { pageFontSchema } from "./fonts.js";
@@ -103,6 +104,8 @@ export interface PublicLinkInfo {
   expiresAt: string | null;
   /** The end date has passed: the link shows "expired" until it is extended. */
   expired: boolean;
+  /** The link published as a mini-site (see sites.ts). */
+  site: PublicSiteInfo;
 }
 
 /** Longest and shortest password a public link accepts. */

@@ -34,7 +34,7 @@ export function useSearchShortcut(open: () => void) {
 }
 
 /** The snippet with the matched words (between \u0001 and \u0002) highlighted. */
-function Snippet({ text }: { text: string }) {
+export function Snippet({ text }: { text: string }) {
   const parts = text.split(/(\u0001[^\u0002]*\u0002)/);
   return (
     <>

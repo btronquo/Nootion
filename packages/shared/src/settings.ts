@@ -28,6 +28,10 @@ export const instanceSettingsInput = z.object({
   templateGallery: z.boolean().default(true),
   /** The gallery offers the ready-made templates that come with Nootion (project tracking, CRM…). */
   builtinTemplates: z.boolean().default(true),
+  /** Pages may be published as mini-sites ("Administration › Mini-sites"). Off: their links show plain public pages. */
+  publicSites: z.boolean().default(true),
+  /** Mini-sites may have a domain of their own, pointed at this server. */
+  siteDomains: z.boolean().default(true),
 });
 export type InstanceSettings = z.infer<typeof instanceSettingsInput>;
 

@@ -420,3 +420,24 @@ Wrong passwords are limited to 10 a minute for each link, whoever types them. Th
 kept in the browser's offline copy.
 
 Public forms of buttons have the same two options, under their address (see [BUTTONS.md](BUTTONS.md#public-link)).
+
+## Mini-sites
+
+Under the public link, **Publish as a mini-site** turns the page and its subpages into a small website, for
+documentation, a public wiki or a portfolio:
+
+- the site's name (and the server's logo, when administrators gave it one) above a search box and the list of its
+  pages, which stays on the side, and goes into a menu on phones;
+- a trail of the pages above the one shown, and the previous and next pages at the bottom, in reading order;
+- a search box (**/** or Ctrl+K goes to it) over the titles and text of the site's pages, never over other pages nor
+  over the values of database rows;
+- the site's own **colour**, over the buttons, links and selections, and a **title** and **description** for the
+  browser tab and for the cards that chats and social networks show when the address is shared;
+- a **preview image** for those cards: an image chosen for the site, or else the page's cover;
+- a **domain of its own** (`docs.example.org`), when administrators allow them: point that name at the server
+  (a CNAME record) and have the reverse proxy forward it to Nootion, with its HTTPS certificate. That domain then only
+  shows the site, its pages at `/<page id>`; the public link keeps working too.
+
+The site keeps the public link's password and end date: behind a password, shared-address cards only say the site's
+name. **Administration › Mini-sites** lists the sites of the server and turns sites, or domains of their own, off;
+sites turned off show as plain public pages.
