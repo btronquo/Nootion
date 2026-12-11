@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
-import { AppWindow, Copy, CornerUpRight, Database, ExternalLink, FileText, FileUp, Link2, Pencil, Star, Trash2 } from "lucide-react";
+import { AppWindow, Copy, CornerUpRight, Database, ExternalLink, FileText, FileUp, Link2, Pencil, Star, Trash2, Waypoints } from "lucide-react";
+import { localGraphPath, useLocalGraph } from "../lib/localGraph";
 import { useTabs } from "../lib/tabs";
 import { openInTab } from "./TabBar";
 import { FileImportDialog } from "./FileImport";
@@ -66,6 +67,7 @@ export function PageMenu({
   const [importing, setImporting] = useState(false);
   const element = useMemo(() => toElement(anchor), [anchor]);
   const tabs = useTabs().enabled;
+  const localGraph = useLocalGraph().enabled;
 
   const run = (action: () => Promise<unknown> | void) => () => {
     onClose();
@@ -92,6 +94,11 @@ export function PageMenu({
         <Item icon={<Link2 size={15} />} onClick={run(actions.copyLink)}>
           {t("page.copyLink")}
         </Item>
+        {localGraph && (
+          <Item icon={<Waypoints size={15} />} onClick={run(() => navigate(localGraphPath(page.id)))}>
+            {t("graph.local")}
+          </Item>
+        )}
         {editable && (
           <>
             <Item icon={<Copy size={15} />} onClick={run(actions.duplicate)}>

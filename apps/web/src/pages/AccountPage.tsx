@@ -38,6 +38,7 @@ import { useSession } from "../lib/session";
 import { getTheme, setTheme, useColorTheme, type ThemeChoice } from "../lib/theme";
 import { setTabsEnabled, useTabs } from "../lib/tabs";
 import { useDailyNotes } from "../components/Journal";
+import { useLocalGraph } from "../lib/localGraph";
 import { pickFiles } from "../editor/upload";
 import { Avatar } from "../components/Avatar";
 import { Button, ErrorText, Field, LanguageSelect, Rich, Select } from "../components/ui";
@@ -579,6 +580,7 @@ function ThemeSection() {
   const colorTheme = useColorTheme();
   const tabs = useTabs();
   const dailyNotes = useDailyNotes();
+  const localGraph = useLocalGraph();
   const { user } = useSession();
   return (
     <Section title={t("account.appearance")} id="appearance">
@@ -626,6 +628,21 @@ function ThemeSection() {
           <span>
             {t("journal.setting")}
             <span className="mt-0.5 block text-xs text-neutral-500">{t("journal.settingHelp")}</span>
+          </span>
+        </label>
+      )}
+      {user?.role !== "guest" && (
+        <label className="mt-4 flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="mt-0.5 h-4 w-4 accent-blue-600"
+            checked={localGraph.enabled}
+            onChange={(e) => void localGraph.setEnabled(e.target.checked)}
+            data-local-graph-setting
+          />
+          <span>
+            {t("graph.localSetting")}
+            <span className="mt-0.5 block text-xs text-neutral-500">{t("graph.localSettingHelp")}</span>
           </span>
         </label>
       )}

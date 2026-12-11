@@ -370,10 +370,33 @@ export interface LibraryPage extends PageSummary {
 
 /** The pages and how they are linked, for the graph. */
 export interface PageGraph {
-  nodes: { id: string; title: string; icon: string | null; kind: PageKind; workspaceId: string }[];
+  nodes: {
+    id: string;
+    title: string;
+    icon: string | null;
+    kind: PageKind;
+    workspaceId: string;
+    /** A database row's tags (with `rows`): the options of its select and multi-select cells, as GraphTag keys. */
+    tags?: string[];
+  }[];
   /**
    * "child": a subpage of `source`, or a row of the database `source`; "link": `source` links to or mentions `target`,
    * or a relation cell of the row `source` holds the row `target`.
    */
   links: { source: string; target: string; kind: "child" | "link" }[];
+  /** The tags the graph can be filtered by: the select and multi-select columns of the databases in it. */
+  tags: GraphTagProperty[];
 }
+
+/** A select or multi-select column of a database, and its options, to filter the graph by. */
+export interface GraphTagProperty {
+  databaseId: string;
+  databaseTitle: string;
+  propertyId: string;
+  propertyName: string;
+  /** `key` is "propertyId:optionId", as in the rows' `tags`. */
+  options: { key: string; name: string; color: string }[];
+}
+
+/** The key of a tag: an option of a column. */
+export const graphTagKey = (propertyId: string, optionId: string) => `${propertyId}:${optionId}`;

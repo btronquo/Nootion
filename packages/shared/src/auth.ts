@@ -116,6 +116,7 @@ export const updateMeInput = z
     currentPassword: z.string().max(256).optional(),
     locale: localeSchema.optional(),
     dailyNotes: z.boolean().optional(),
+    localGraph: z.boolean().optional(),
   })
   .strict();
 export type UpdateMeInput = z.infer<typeof updateMeInput>;
@@ -137,6 +138,8 @@ export interface PublicUser {
   twoFactor: boolean;
   /** "Today's note" is shown (sidebar, palette, Ctrl+Alt+J): off until the person turns it on. */
   dailyNotes: boolean;
+  /** "Local graph" is offered in the page menus and the palette: on until the person turns it off. */
+  localGraph: boolean;
   createdAt: string;
 }
 

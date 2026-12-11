@@ -282,8 +282,20 @@ click it to open the page, scroll to zoom and drag to move. Three boxes above it
   a dotted line, which stays when subpages are hidden; the subpages of a row hang from it, mentions of a row link to
   it, and a relation cell links the two rows it joins.
 
+Under them, filters narrow it down (they are kept in the page's address, so a filtered graph can be bookmarked):
+
+- **Space**: only the pages of one space.
+- **Tag**: an option of a select or multi-select column of one of your databases (*Reading › Theme: Science*). Only
+  the rows with that tag remain, with the pages they link to or that mention them; the database itself is left out,
+  so that its other rows don't come along. Choosing a tag shows the rows.
+- **Local graph**: right-click a dot (long press on a phone), or choose *Local graph* in the "…" menu of a page, in
+  its menu in the sidebar or in the command palette, to see only the pages around it, 1, 2 or 3 links away. The page
+  is circled in blue; the cross goes back to the whole graph.
+
+*Local graph* in the menus can be turned off in My account › Appearance, or from the command palette.
+
 The graph only shows the pages and rows you can open. The [API](API.md) gives the same graph with
-`GET /api/pages/graph` (`?rows=1` for the rows).
+`GET /api/pages/graph` (`?rows=1` for the rows, each with its `tags`).
 
 ## Command palette (Ctrl+K)
 

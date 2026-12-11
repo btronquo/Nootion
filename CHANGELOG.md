@@ -7,6 +7,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- Filterable graph: the graph keeps only the pages of one space, or the rows of a database with a tag (an option of a
+  select or multi-select column) and the pages linked to them. The local graph shows only the pages around one page,
+  1 to 3 links away: right-click a dot in the graph, or "Local graph" in the menu of a page or in the command palette
+  (that entry can be turned off in My account › Appearance). The filters are kept in the address.
 - Template gallery: "More templates…" on an empty page, or "Template gallery" in the command palette (to make a new
   page in the chosen space), opens a gallery of templates, by kind and with a search box. It comes with seven
   ready-made templates written in each person's language: project tracking, CRM, meeting notes, wiki, journal,
