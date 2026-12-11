@@ -27,6 +27,12 @@ export const users = sqliteTable(
     homePageId: text("home_page_id"),
     // The page quick notes land in (in their personal workspace), created on first capture.
     inboxPageId: text("inbox_page_id"),
+    // The page daily notes live under (in their personal workspace), created on the first one (see journal.ts).
+    journalPageId: text("journal_page_id"),
+    // The page template each new daily note is a copy of; null for an empty page.
+    journalTemplateId: text("journal_template_id"),
+    // "Today's note" shows in the sidebar, the palette and with Ctrl+Alt+J; off until the person turns it on.
+    dailyNotes: integer("daily_notes", { mode: "boolean" }).notNull().default(false),
     // E-mails the user turned off, by kind (EmailPrefs); missing kinds are on.
     emailPrefs: text("email_prefs", { mode: "json" }).$type<Record<string, boolean>>().notNull().default({}),
     // The colour themes the user made (My account › Themes), in order.
@@ -213,9 +219,12 @@ export const pages = sqliteTable(
     defaultTemplateId: text("default_template_id"),
     // Locked: the content (and, for a database, its columns and views) can't be changed until someone unlocks it.
     locked: integer("locked", { mode: "boolean" }).notNull().default(false),
+    // Daily notes only: the day ("YYYY-MM-DD") the note is about, whatever its title becomes (see journal.ts).
+    journalDate: text("journal_date"),
   },
   (t) => [
     index("pages_workspace_idx").on(t.workspaceId),
+    index("pages_journal_idx").on(t.parentId, t.journalDate),
     // Children of a page; with the clocks, so that a database's version is read from the index alone (databaseVersion).
     index("pages_parent_clock_idx").on(t.parentId, t.syncClock, t.updatedAt),
   ],

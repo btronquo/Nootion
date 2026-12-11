@@ -10,7 +10,7 @@ export function toSummary(p: Pick<PageRow, "id" | "kind" | "workspaceId" | "pare
   return { id: p.id, kind: p.kind, workspaceId: p.workspaceId, parentId: p.parentId, title: p.title, icon: p.icon, position: p.position };
 }
 
-export function toDetail(p: PageMeta, role: PageRole, breadcrumb: PageDetail["breadcrumb"], home = false): PageDetail {
+export function toDetail(p: PageMeta, role: PageRole, breadcrumb: PageDetail["breadcrumb"], home = false, journal = false): PageDetail {
   return {
     ...toSummary(p),
     role,
@@ -26,6 +26,8 @@ export function toDetail(p: PageMeta, role: PageRole, breadcrumb: PageDetail["br
     home,
     template: p.template,
     locked: p.locked,
+    journalDate: p.journalDate ?? null,
+    journal,
   };
 }
 
@@ -81,6 +83,7 @@ export const pageMeta = {
   template: pages.template,
   defaultTemplateId: pages.defaultTemplateId,
   locked: pages.locked,
+  journalDate: pages.journalDate,
 };
 export type PageMeta = Omit<PageRow, "contentState" | "contentJson" | "contentText" | "cellsText" | "props" | "syncClock" | "fieldClock" | "updatedBy">;
 

@@ -7,6 +7,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- Daily notes, off until each person turns them on (My account › Appearance, the command palette or their card in the
+  guided tour): "Today's note" in the sidebar, Ctrl+Alt+J (⌃⌥J on a Mac) or the command palette opens the page of
+  the day, made the first time under a Journal page in the personal space and titled with the date in each person's
+  language. Above its title, "Previous note" and "Next note" go to the nearest days written, and a calendar of the
+  month marks the days with a note and opens (or makes) the note of any day. New notes can start from a page template
+  chosen at the bottom of the calendar. The note stays that of its day when its title changes, and the day is the
+  one of the person's device.
 - Colour themes: everyone can make their own in My account › Themes, from a background, a text colour and an accent,
   on a light or dark base; borders, hovers, grey text and the shades of the accent all come from them. Six ready-made
   themes to start from (Sepia, Mint, Lavender, Midnight, Forest, Plum), and the whole page shows the theme while it is

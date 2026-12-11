@@ -52,6 +52,7 @@ import { useComments } from "../comments/queries";
 import { nextRunText, recurrenceText, RecurrenceDialog, useRecurrence } from "../components/RecurrenceDialog";
 import { PageGlyph, pageIcon } from "../lib/icons";
 import { DatabaseIntro } from "../components/DatabaseIntro";
+import { JournalBar } from "../components/Journal";
 import { PageSkeleton } from "../components/Skeleton";
 import { FontTiles } from "../components/FontPicker";
 import { usePageFontFamily, usePageFonts } from "../lib/fonts";
@@ -277,6 +278,7 @@ function PageView({ page }: { page: PageDetail }) {
           {!page.home && <IconPicker icon={page.icon} editable={canEdit} onChange={(icon) => save({ icon })} />}
           {canEdit && !page.cover && <AddCoverButton pageId={page.id} onChange={save} />}
         </div>
+        {(page.journalDate || page.journal) && <JournalBar page={page} />}
         {page.home ? (
           <>
             <h1 className="text-3xl font-bold sm:text-4xl">{greeting(user?.name ?? "")}</h1>

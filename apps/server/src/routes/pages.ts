@@ -307,7 +307,8 @@ export const pageRoutes: FastifyPluginAsync = async (app) => {
     const breadcrumb = breadcrumbFor(chain, (c) => chain.indexOf(c) < visibleFrom);
     // Scripts reading pages with a token don't fill "Recently visited".
     if (!req.tokenScope) recordVisit(db, user.id, page.id);
-    return { page: toDetail(page, role, breadcrumb, homePageOf(db, user.id) === page.id) };
+    const journal = db.select({ id: users.journalPageId }).from(users).where(eq(users.id, user.id)).get()?.id === page.id;
+    return { page: toDetail(page, role, breadcrumb, homePageOf(db, user.id) === page.id, journal) };
   });
 
   app.patch<{ Params: { id: string } }>("/:id", async (req) => {
