@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from "fastify";
 import { inArray } from "drizzle-orm";
-import type { LibraryPage, PageGraph } from "@nootion/shared";
+import { graphTagKey, type GraphTagProperty, type LibraryPage, type PageGraph } from "@nootion/shared";
 import type { Db } from "../db/index.js";
 import { databaseProperties, pages, users, workspaces } from "../db/schema.js";
 import { requireUser } from "../http.js";
@@ -42,25 +42,53 @@ function linkedIds(node: ProseMirrorNode, found = new Set<string>()): Set<string
   return found;
 }
 
-/**
- * Links between rows that a relation cell joins. A two-way relation is kept once, and a row already linked to another
- * (by a mention in its content) isn't linked to it twice.
- */
-function relationLinks(db: Db, list: PageMeta[], ids: Set<string>, seen: Set<string>, links: PageGraph["links"]) {
-  const rowIds = list.filter((p) => p.kind === "row").map((p) => p.id);
+/** The columns of the databases in the graph that matter to it: relations, and those holding tags. */
+function graphProperties(db: Db, list: PageMeta[]) {
   const databaseIds = [...new Set(list.filter((p) => p.kind === "database").map((p) => p.id))];
-  if (!rowIds.length || !databaseIds.length) return;
   const relations = new Set<string>();
+  const tags: GraphTagProperty[] = [];
+  const titles = new Map(list.map((p) => [p.id, p.title]));
   for (let i = 0; i < databaseIds.length; i += 500) {
     for (const p of db
-      .select({ id: databaseProperties.id, type: databaseProperties.type })
+      .select()
       .from(databaseProperties)
       .where(inArray(databaseProperties.databaseId, databaseIds.slice(i, i + 500)))
+      .orderBy(databaseProperties.position)
       .all()) {
       if (p.type === "relation") relations.add(p.id);
+      if (p.type !== "select" && p.type !== "multi_select") continue;
+      const options = Array.isArray(p.config.options) ? (p.config.options as { id?: unknown; name?: unknown; color?: unknown }[]) : [];
+      const valid = options.filter((o) => typeof o.id === "string" && typeof o.name === "string");
+      if (!valid.length) continue;
+      tags.push({
+        databaseId: p.databaseId,
+        databaseTitle: titles.get(p.databaseId) ?? "",
+        propertyId: p.id,
+        propertyName: p.name,
+        options: valid.map((o) => ({ key: graphTagKey(p.id, o.id as string), name: o.name as string, color: typeof o.color === "string" ? o.color : "gray" })),
+      });
     }
   }
-  if (!relations.size) return;
+  return { relations, tags };
+}
+
+/**
+ * The rows' tags (their select and multi-select options), and the links between rows that a relation cell joins.
+ * A two-way relation is kept once, and a row already linked to another (by a mention in its content) isn't linked
+ * to it twice.
+ */
+function rowLinksAndTags(
+  db: Db,
+  list: PageMeta[],
+  ids: Set<string>,
+  seen: Set<string>,
+  links: PageGraph["links"],
+  properties: ReturnType<typeof graphProperties>,
+) {
+  const tagsOf = new Map<string, string[]>();
+  const rowIds = list.filter((p) => p.kind === "row").map((p) => p.id);
+  const tagProps = new Set(properties.tags.map((p) => p.propertyId));
+  if (!rowIds.length || (!properties.relations.size && !tagProps.size)) return tagsOf;
   for (let i = 0; i < rowIds.length; i += 500) {
     const rows = db
       .select({ id: pages.id, props: pages.props })
@@ -69,7 +97,12 @@ function relationLinks(db: Db, list: PageMeta[], ids: Set<string>, seen: Set<str
       .all();
     for (const row of rows) {
       for (const [propId, value] of Object.entries(row.props ?? {})) {
-        if (!relations.has(propId) || !Array.isArray(value)) continue;
+        if (tagProps.has(propId)) {
+          const chosen = (Array.isArray(value) ? value : [value]).filter((v): v is string => typeof v === "string");
+          if (chosen.length) tagsOf.set(row.id, [...(tagsOf.get(row.id) ?? []), ...chosen.map((o) => graphTagKey(propId, o))]);
+          continue;
+        }
+        if (!properties.relations.has(propId) || !Array.isArray(value)) continue;
         for (const target of value) {
           if (typeof target !== "string" || target === row.id || !ids.has(target)) continue;
           if (seen.has(`${row.id} ${target}`) || seen.has(`${target} ${row.id}`)) continue;
@@ -79,6 +112,7 @@ function relationLinks(db: Db, list: PageMeta[], ids: Set<string>, seen: Set<str
       }
     }
   }
+  return tagsOf;
 }
 
 /** "All pages" and the graph of the links between them. */
@@ -156,8 +190,17 @@ export const libraryRoutes: FastifyPluginAsync = async (app) => {
         }
       }
     }
-    if (withRows) relationLinks(db, list, ids, seen, links);
-    const graph: PageGraph = { nodes: list.map((p) => ({ id: p.id, title: p.title, icon: p.icon, kind: p.kind, workspaceId: p.workspaceId })), links };
+    // The tags are offered even without rows: choosing one shows them.
+    const properties = graphProperties(db, list);
+    const tagsOf = withRows ? rowLinksAndTags(db, list, ids, seen, links, properties) : new Map<string, string[]>();
+    const graph: PageGraph = {
+      nodes: list.map((p) => {
+        const tags = tagsOf.get(p.id);
+        return { id: p.id, title: p.title, icon: p.icon, kind: p.kind, workspaceId: p.workspaceId, ...(tags ? { tags } : {}) };
+      }),
+      links,
+      tags: properties.tags,
+    };
     return graph;
   });
 };

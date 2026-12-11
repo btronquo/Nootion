@@ -35,6 +35,7 @@ import { setTheme, type ThemeChoice } from "../lib/theme";
 import { getTabs, setTabsEnabled } from "../lib/tabs";
 import { captureShortcutLabel } from "./QuickCapture";
 import { journalShortcutLabel, useDailyNotes } from "./Journal";
+import { useLocalGraph } from "../lib/localGraph";
 import { startTour } from "../lib/onboarding";
 import { openTemplateGallery, useGallery } from "./TemplateGallery";
 
@@ -56,6 +57,7 @@ export function useAppActions({
   hasSync: boolean;
 }) {
   const dailyNotes = useDailyNotes();
+  const localGraph = useLocalGraph();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const refresh = useRefreshPages();
@@ -223,6 +225,17 @@ export function useAppActions({
       icon: <CalendarDays size={16} />,
       when: () => !guest,
       run: () => void dailyNotes.setEnabled(!dailyNotes.enabled),
+    });
+
+    // "Local graph" in the page menus, on until turned off.
+    actions.push({
+      id: "local-graph:toggle",
+      title: () => (localGraph.enabled ? t("graph.localHide") : t("graph.localShow")),
+      keywords: () => `${t("graph.title")} ${t("account.appearance")}`,
+      section: "settings",
+      icon: <Waypoints size={16} />,
+      when: () => !guest,
+      run: () => void localGraph.setEnabled(!localGraph.enabled),
     });
 
     // The tab bar, on wide screens only.

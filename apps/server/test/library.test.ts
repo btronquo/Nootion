@@ -108,4 +108,48 @@ describe("all pages and the graph", () => {
     // Alice, who can read nothing, sees no row.
     expect((await alice.get("/api/pages/graph?rows=1")).json().nodes).toEqual([]);
   });
+
+  it("gives the tags of the rows, to filter the graph by, and keeps the local-graph setting of each person", async () => {
+    const ws = await boris.personalWorkspace();
+    const lectures = (await boris.post("/api/databases", { workspaceId: ws, parentId: null, title: "Lectures" })).json().database;
+    const genre = (
+      await boris.post(`/api/databases/${lectures.id}/properties`, {
+        name: "Genre",
+        type: "multi_select",
+        config: {
+          options: [
+            { id: "roman", name: "Roman", color: "blue" },
+            { id: "essai", name: "Essai", color: "green" },
+          ],
+        },
+      })
+    ).json().property;
+    const titre = lectures.properties[0]!.id;
+    const dune = (await boris.post(`/api/databases/${lectures.id}/rows`, { values: { [titre]: "Dune", [genre.id]: ["roman"] } })).json().row.id;
+    const sapiens = (await boris.post(`/api/databases/${lectures.id}/rows`, { values: { [titre]: "Sapiens" } })).json().row.id;
+
+    // The tags are offered without the rows, which come with theirs.
+    const plain = (await boris.get("/api/pages/graph")).json();
+    expect(plain.tags).toEqual([
+      {
+        databaseId: lectures.id,
+        databaseTitle: "Lectures",
+        propertyId: genre.id,
+        propertyName: "Genre",
+        options: [
+          { key: `${genre.id}:roman`, name: "Roman", color: "blue" },
+          { key: `${genre.id}:essai`, name: "Essai", color: "green" },
+        ],
+      },
+    ]);
+    const graph = (await boris.get("/api/pages/graph?rows=1")).json();
+    expect(graph.nodes.find((n: { id: string }) => n.id === dune).tags).toEqual([`${genre.id}:roman`]);
+    expect(graph.nodes.find((n: { id: string }) => n.id === sapiens).tags).toBeUndefined();
+
+    // "Local graph" is in the menus until turned off.
+    expect((await boris.get("/api/auth/me")).json().user.localGraph).toBe(true);
+    await boris.patch("/api/auth/me", { localGraph: false });
+    expect((await boris.get("/api/auth/me")).json().user.localGraph).toBe(false);
+    expect((await alice.get("/api/auth/me")).json().user.localGraph).toBe(true);
+  });
 });

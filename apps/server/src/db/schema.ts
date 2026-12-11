@@ -33,6 +33,8 @@ export const users = sqliteTable(
     journalTemplateId: text("journal_template_id"),
     // "Today's note" shows in the sidebar, the palette and with Ctrl+Alt+J; off until the person turns it on.
     dailyNotes: integer("daily_notes", { mode: "boolean" }).notNull().default(false),
+    // "Local graph" is offered in the page menus and the palette; on until the person turns it off.
+    localGraph: integer("local_graph", { mode: "boolean" }).notNull().default(true),
     // E-mails the user turned off, by kind (EmailPrefs); missing kinds are on.
     emailPrefs: text("email_prefs", { mode: "json" }).$type<Record<string, boolean>>().notNull().default({}),
     // The colour themes the user made (My account › Themes), in order.

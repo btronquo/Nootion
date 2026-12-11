@@ -22,7 +22,9 @@ import {
   Share2,
   Star,
   Trash2,
+  Waypoints,
 } from "lucide-react";
+import { localGraphPath, useLocalGraph } from "../lib/localGraph";
 import { atLeast, intlLocale, t, templateFileName, type CoverCredit, type GalleryTemplate, type PageDetail, type PageSummary } from "@nootion/shared";
 import { api } from "../lib/api";
 import { sendOrQueue } from "../lib/offline";
@@ -96,6 +98,7 @@ function PageView({ page }: { page: PageDetail }) {
   const [history, setHistory] = useState(false);
   const [printing, setPrinting] = useState(false);
   const [menu, setMenu] = useState<HTMLElement | null>(null);
+  const localGraph = useLocalGraph().enabled;
   const [moving, setMoving] = useState(false);
   const qc = useQueryClient();
   const refresh = useRefreshPages();
@@ -414,6 +417,16 @@ function PageView({ page }: { page: PageDetail }) {
             </span>
             <kbd className="text-xs text-neutral-400">{isMac() ? "⌘P" : "Ctrl+P"}</kbd>
           </button>
+          {localGraph && !page.home && (
+            <Link
+              to={localGraphPath(page.id)}
+              onClick={() => setMenu(null)}
+              className="flex items-center gap-2 rounded px-2 py-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              data-local-graph
+            >
+              <Waypoints size={15} className="text-neutral-500" /> {t("graph.local")}
+            </Link>
+          )}
         </Popover>
       )}
       {hasComments && commentsOpen && (
@@ -465,7 +478,17 @@ function usePalette(
   const refresh = useRefreshPages();
   const navigate = useNavigate();
   const organisable = ui.canEdit && page.kind !== "row" && !page.home;
+  const localGraph = useLocalGraph().enabled;
   useRegisterActions(() => [
+    {
+      id: "page:local-graph",
+      title: () => t("graph.local"),
+      keywords: () => t("graph.title"),
+      section: "page",
+      icon: <Waypoints size={16} />,
+      when: () => localGraph && !page.home,
+      run: () => navigate(localGraphPath(page.id)),
+    },
     {
       id: "page:subpage",
       title: () => t("tree.addSubpage"),
