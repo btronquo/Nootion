@@ -581,7 +581,11 @@ function ThemeSection() {
   const tabs = useTabs();
   const dailyNotes = useDailyNotes();
   const localGraph = useLocalGraph();
-  const { user } = useSession();
+  const { user, refresh } = useSession();
+  const setBlockRestore = async (on: boolean) => {
+    await api("/auth/me", { method: "PATCH", body: { blockRestore: on } });
+    await refresh();
+  };
   return (
     <Section title={t("account.appearance")} id="appearance">
       <div role="radiogroup" aria-label={t("account.theme")} className="grid grid-cols-3 gap-2">
@@ -643,6 +647,21 @@ function ThemeSection() {
           <span>
             {t("graph.localSetting")}
             <span className="mt-0.5 block text-xs text-neutral-500">{t("graph.localSettingHelp")}</span>
+          </span>
+        </label>
+      )}
+      {user?.role !== "guest" && (
+        <label className="mt-4 flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="mt-0.5 h-4 w-4 accent-blue-600"
+            checked={user?.blockRestore !== false}
+            onChange={(e) => void setBlockRestore(e.target.checked)}
+            data-block-restore-setting
+          />
+          <span>
+            {t("history.blockRestoreSetting")}
+            <span className="mt-0.5 block text-xs text-neutral-500">{t("history.blockRestoreSettingHelp")}</span>
           </span>
         </label>
       )}

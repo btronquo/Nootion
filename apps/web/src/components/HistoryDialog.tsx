@@ -2,14 +2,25 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { EditorContent, useEditor } from "@tiptap/react";
 import type { JSONContent } from "@tiptap/core";
-import { Bot, History, RotateCcw, X } from "lucide-react";
-import { atLeast, intlLocale, t, type ClientPluginInfo, type PageDetail, type PageVersion } from "@nootion/shared";
+import { Bot, Check, History, RotateCcw, X } from "lucide-react";
+import {
+  atLeast,
+  diffBlocks,
+  intlLocale,
+  t,
+  type BlockChange,
+  type ClientPluginInfo,
+  type PageDetail,
+  type PageVersion,
+  type RestoreBlockResult,
+} from "@nootion/shared";
 import { api } from "../lib/api";
 import { keys, useRefreshPages } from "../lib/queries";
 import { pageTitle } from "../lib/tree";
 import { baseExtensions } from "../editor/extensions";
 import { usePlugins } from "../plugins/registry";
 import { formatMentionDate } from "../lib/reminders";
+import { useSession } from "../lib/session";
 
 interface Node {
   type: string;
@@ -26,7 +37,11 @@ function textLines(node: Node | null | undefined, prefix = ""): string[] {
   const children = node.content ?? [];
   if (children.some((c) => c.type === "text" || c.type === "hardBreak" || c.type === "pageMention" || c.type === "dateMention")) {
     const text = children
-      .map((c) => c.text ?? (c.type === "pageMention" ? `@${String(c.attrs?.title ?? "")}` : c.type === "dateMention" ? `@${formatMentionDate(String(c.attrs?.date))}` : " "))
+      .map(
+        (c) =>
+          c.text ??
+          (c.type === "pageMention" ? `@${String(c.attrs?.title ?? "")}` : c.type === "dateMention" ? `@${formatMentionDate(String(c.attrs?.date))}` : " "),
+      )
       .join("");
     const mark = node.type === "heading" ? `${"#".repeat(Number(node.attrs?.level) || 1)} ` : "";
     return [`${prefix}${mark}${text}`];
@@ -38,30 +53,6 @@ function textLines(node: Node | null | undefined, prefix = ""): string[] {
   }
   const marker = node.type === "listItem" ? "• " : node.type === "taskItem" ? (node.attrs?.checked ? "☑ " : "☐ ") : node.type === "blockquote" ? "> " : "";
   return children.flatMap((c, i) => textLines(c, marker ? (i === 0 ? prefix + marker : prefix + "  ") : prefix));
-}
-
-type DiffLine = { kind: "same" | "added" | "removed"; text: string };
-
-/** Line diff (longest common subsequence). */
-function diffLines(before: string[], after: string[]): DiffLine[] {
-  const n = before.length;
-  const m = after.length;
-  if (n * m > 4_000_000) return [...before.map((text) => ({ kind: "removed" as const, text })), ...after.map((text) => ({ kind: "added" as const, text }))];
-  const lcs = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
-  for (let i = n - 1; i >= 0; i--)
-    for (let j = m - 1; j >= 0; j--) lcs[i]![j] = before[i] === after[j] ? lcs[i + 1]![j + 1]! + 1 : Math.max(lcs[i + 1]![j]!, lcs[i]![j + 1]!);
-  const out: DiffLine[] = [];
-  let i = 0;
-  let j = 0;
-  while (i < n || j < m) {
-    if (i < n && j < m && before[i] === after[j]) {
-      out.push({ kind: "same", text: before[i]! });
-      i++;
-      j++;
-    } else if (j < m && (i >= n || lcs[i]![j + 1]! >= lcs[i + 1]![j]!)) out.push({ kind: "added", text: after[j++]! });
-    else out.push({ kind: "removed", text: before[i++]! });
-  }
-  return out;
 }
 
 const fetchVersion = (pageId: string, id: string) => api<{ content: Node; title: string }>(`/pages/${pageId}/history/${id}`);
@@ -83,6 +74,9 @@ export function HistoryDialog({ page, onClose }: { page: PageDetail; onClose: ()
   const previous = current ? versions[versions.indexOf(current) + 1] : undefined;
   // A locked page is restored once it is unlocked.
   const canRestore = atLeast(page.role, "editor") && !page.locked;
+  // One block of an older version can be put back on its own (unless turned off in My account).
+  const { user } = useSession();
+  const blockRestore = canRestore && page.kind !== "database" && user?.blockRestore !== false;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -116,7 +110,13 @@ export function HistoryDialog({ page, onClose }: { page: PageDetail; onClose: ()
   }
 
   return (
-    <div className="nt-backdrop fixed inset-0 z-50 flex flex-col bg-white dark:bg-neutral-900" role="dialog" aria-modal="true" aria-label={t("history.title")} data-history>
+    <div
+      className="nt-backdrop fixed inset-0 z-50 flex flex-col bg-white dark:bg-neutral-900"
+      role="dialog"
+      aria-modal="true"
+      aria-label={t("history.title")}
+      data-history
+    >
       <header className="flex items-center gap-2 border-b border-neutral-200 px-4 py-2 dark:border-neutral-800">
         <History size={16} className="text-neutral-500" />
         <h2 className="min-w-0 flex-1 truncate font-semibold">
@@ -149,7 +149,12 @@ export function HistoryDialog({ page, onClose }: { page: PageDetail; onClose: ()
               <h1 className="mb-4 text-3xl font-bold">{pageTitle(version.data?.title ?? current.title)}</h1>
               {version.data &&
                 (changes && previous ? (
-                  <Changes before={before.data?.content} after={version.data.content} loading={!before.data} />
+                  <Changes
+                    before={before.data?.content}
+                    after={version.data.content}
+                    loading={!before.data}
+                    restore={blockRestore ? { pageId: page.id, from: previous.id, to: current.id, keep: () => setSelected(current.id) } : undefined}
+                  />
                 ) : (
                   <>
                     {changes && <p className="mb-3 text-sm text-neutral-500">{t("history.firstVersion")}</p>}
@@ -188,27 +193,43 @@ export function HistoryDialog({ page, onClose }: { page: PageDetail; onClose: ()
   );
 }
 
-/** What changed in a version compared to the one before: added lines in green, removed ones struck in red. */
-function Changes({ before, after, loading }: { before: Node | undefined; after: Node; loading: boolean }) {
-  const lines = useMemo(() => diffLines(textLines(before), textLines(after)), [before, after]);
+/** The lines of one block, as `textLines` writes them (a list item keeps its marker). */
+const blockLines = (c: BlockChange) => textLines(c.block.list ? { ...c.block.list, content: [c.block.node] } : c.block.node);
+
+/** Putting a removed block back: the page, the version it is in, the one shown, and how to stay on the latter. */
+type BlockRestore = { pageId: string; from: string; to: string; keep: () => void };
+
+type Shown = { kind: "fold"; count: number } | { kind: "change"; change: BlockChange };
+
+/**
+ * What changed in a version compared to the one before: added blocks in green, removed ones struck in red. With
+ * `restore`, a removed block can be put back into the page on its own, in place of what it became if it was changed.
+ */
+function Changes({ before, after, loading, restore }: { before: Node | undefined; after: Node; loading: boolean; restore?: BlockRestore }) {
+  const changes = useMemo(() => diffBlocks(before, after), [before, after]);
   if (loading) return null;
-  if (!lines.some((l) => l.kind !== "same")) return <p className="text-sm text-neutral-500">{t("history.noChange")}</p>;
-  // Long runs of unchanged lines are folded, keeping two lines of context around each change.
-  const shown: (DiffLine | { kind: "fold"; count: number })[] = [];
-  let run: DiffLine[] = [];
+  if (!changes.some((c) => c.kind !== "same")) return <p className="text-sm text-neutral-500">{t("history.noChange")}</p>;
+  // Long runs of unchanged blocks are folded, keeping two blocks of context around each change.
+  const shown: Shown[] = [];
+  let run: BlockChange[] = [];
   const flush = (end: boolean) => {
     const keepStart = shown.length ? 2 : 0;
     const keepEnd = end ? 0 : 2;
+    const wrap = (cs: BlockChange[]) => cs.map((change): Shown => ({ kind: "change", change }));
     if (run.length > keepStart + keepEnd + 1)
-      shown.push(...run.slice(0, keepStart), { kind: "fold", count: run.length - keepStart - keepEnd }, ...run.slice(run.length - keepEnd));
-    else shown.push(...run);
+      shown.push(
+        ...wrap(run.slice(0, keepStart)),
+        { kind: "fold", count: run.slice(keepStart, run.length - keepEnd).reduce((n, c) => n + Math.max(1, blockLines(c).length), 0) },
+        ...wrap(run.slice(run.length - keepEnd)),
+      );
+    else shown.push(...wrap(run));
     run = [];
   };
-  for (const l of lines) {
-    if (l.kind === "same") run.push(l);
+  for (const c of changes) {
+    if (c.kind === "same") run.push(c);
     else {
       flush(false);
-      shown.push(l);
+      shown.push({ kind: "change", change: c });
     }
   }
   flush(true);
@@ -220,14 +241,74 @@ function Changes({ before, after, loading }: { before: Node | undefined; after: 
             ⋯ {t("history.unchanged", { count: l.count })}
           </div>
         ) : (
-          <div
-            key={i}
-            data-change={l.kind}
-            className={`whitespace-pre-wrap rounded px-2 ${l.kind === "added" ? "bg-green-100 text-green-900 dark:bg-green-950/60 dark:text-green-200" : l.kind === "removed" ? "bg-red-100 text-red-900 line-through dark:bg-red-950/60 dark:text-red-200" : "text-neutral-600 dark:text-neutral-400"}`}
-          >
-            {l.text || " "}
-          </div>
+          <ChangedBlock key={i} change={l.change} restore={l.change.kind === "removed" ? restore : undefined} />
         ),
+      )}
+    </div>
+  );
+}
+
+function ChangedBlock({ change, restore }: { change: BlockChange; restore?: BlockRestore }) {
+  const qc = useQueryClient();
+  const [state, setState] = useState<"idle" | "busy" | RestoreBlockResult["result"]>("idle");
+  const lines = blockLines(change);
+  const { kind } = change;
+  const style =
+    kind === "added"
+      ? "bg-green-100 text-green-900 dark:bg-green-950/60 dark:text-green-200"
+      : kind === "removed"
+        ? "bg-red-100 text-red-900 dark:bg-red-950/60 dark:text-red-200"
+        : "text-neutral-600 dark:text-neutral-400";
+
+  async function put() {
+    if (!restore) return;
+    setState("busy");
+    try {
+      const body = { path: change.block.path, ...(change.replaces ? { replaces: { versionId: restore.to, path: change.replaces.path } } : {}) };
+      const res = await api<RestoreBlockResult>(`/pages/${restore.pageId}/history/${restore.from}/restore-block`, { method: "POST", body });
+      setState(res.result);
+      // Stay on this version while the new one (the page with the block back) shows in the list.
+      restore.keep();
+      // The new version (the page with the block back) shows in the list.
+      void qc.invalidateQueries({ queryKey: ["history", restore.pageId], exact: true });
+    } catch (e) {
+      setState("idle");
+      alert(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  const label = change.replaces ? t("history.restoreBlockOlder") : t("history.restoreBlock");
+  return (
+    <div data-change={kind} data-block-path={change.block.path.join(".")} className={`group relative rounded ${style}`}>
+      {(lines.length ? lines : [""]).map((text, k) => (
+        <div key={k} className={`whitespace-pre-wrap px-2 ${restore ? "pr-10 sm:pr-48" : ""} ${kind === "removed" ? "line-through" : ""}`}>
+          {text || " "}
+        </div>
+      ))}
+      {restore && (
+        <div className="absolute right-1 top-0.5 flex items-center">
+          {state === "inserted" || state === "replaced" || state === "already" ? (
+            <span
+              className="flex items-center gap-1 rounded bg-white/90 px-1.5 py-0.5 text-xs text-green-700 no-underline dark:bg-neutral-900/90 dark:text-green-400"
+              role="status"
+              data-block-restored={state}
+            >
+              <Check size={12} /> {state === "already" ? t("history.blockAlready") : t("history.blockRestored")}
+            </span>
+          ) : (
+            <button
+              onClick={() => void put()}
+              disabled={state === "busy"}
+              title={change.replaces ? t("history.restoreBlockOlderHint") : t("history.restoreBlockHint")}
+              aria-label={label}
+              data-restore-block
+              className="flex items-center gap-1 rounded border border-red-200 bg-white px-1.5 py-0.5 text-xs text-neutral-700 shadow-sm hover:bg-neutral-50 disabled:opacity-50 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100 dark:border-red-900 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800"
+            >
+              <RotateCcw size={12} />
+              <span className="hidden sm:inline">{label}</span>
+            </button>
+          )}
+        </div>
       )}
     </div>
   );

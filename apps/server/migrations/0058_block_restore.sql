@@ -1,0 +1,1 @@
+ALTER TABLE `users` ADD `block_restore` integer DEFAULT true NOT NULL;

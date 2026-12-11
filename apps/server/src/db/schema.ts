@@ -35,6 +35,8 @@ export const users = sqliteTable(
     dailyNotes: integer("daily_notes", { mode: "boolean" }).notNull().default(false),
     // "Local graph" is offered in the page menus and the palette; on until the person turns it off.
     localGraph: integer("local_graph", { mode: "boolean" }).notNull().default(true),
+    // "Restore this block" is offered on the changes shown in a page's history; on until the person turns it off.
+    blockRestore: integer("block_restore", { mode: "boolean" }).notNull().default(true),
     // E-mails the user turned off, by kind (EmailPrefs); missing kinds are on.
     emailPrefs: text("email_prefs", { mode: "json" }).$type<Record<string, boolean>>().notNull().default({}),
     // The colour themes the user made (My account › Themes), in order.
