@@ -26,15 +26,13 @@ export function toPublicUser(u: UserRow): PublicUser {
     twoFactor: !!u.totpSecret,
     dailyNotes: u.dailyNotes,
     localGraph: u.localGraph,
+    blockRestore: u.blockRestore,
     createdAt: u.createdAt.toISOString(),
   };
 }
 
 /** Creates a user together with their private personal workspace (a guest has none: see guests.ts). */
-export async function createUser(
-  db: Db,
-  input: { name: string; email: string; password: string; role: UserRole; locale: Locale },
-): Promise<UserRow> {
+export async function createUser(db: Db, input: { name: string; email: string; password: string; role: UserRole; locale: Locale }): Promise<UserRow> {
   const passwordHash = await hashPassword(input.password);
   return db.transaction((tx) => {
     const user = tx
@@ -44,7 +42,9 @@ export async function createUser(
       .get();
     if (input.role === "guest") return user;
     const workspaceId = randomUUID();
-    tx.insert(workspaces).values({ id: workspaceId, name: t("workspace.personal"), kind: "personal", createdBy: user.id }).run();
+    tx.insert(workspaces)
+      .values({ id: workspaceId, name: t("workspace.personal"), kind: "personal", createdBy: user.id })
+      .run();
     tx.insert(workspaceMembers).values({ workspaceId, userId: user.id, role: "owner" }).run();
     return user;
   });

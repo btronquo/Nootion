@@ -206,6 +206,21 @@ default font.
 
 ![Choosing the font of a page](screenshots/page-fonts.png)
 
+## Restoring one block from the history
+
+The history (the clock at the top of a page) shows what changed in each version: added blocks in green, removed or
+changed ones struck through in red. Pointing at a red block shows a button that puts that block alone back into the
+page, without going back on the rest of it:
+
+- **Restore this block**, for a deleted paragraph, heading, list item, image…: it goes back next to the nearest block
+  around it that is still in the page (a list item goes back into its list).
+- **Go back to this text**, for a block that was changed: the older wording takes the place of the new one, when the
+  new one is still in the page (it keeps its anchor, so links to it still work).
+
+Nothing is lost: the page as it was before is kept as a version, and a block already back in the page isn't added
+twice. It needs edit rights, and an unlocked page. The button can be turned off in **My account › Appearance**
+("Restore this block" in the history); restoring a whole version stays available either way.
+
 ## Locking a page or a database
 
 A reference page (a procedure, a contract, a checklist used by everyone) can be changed by accident. Lock it: in the

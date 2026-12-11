@@ -117,6 +117,7 @@ export const updateMeInput = z
     locale: localeSchema.optional(),
     dailyNotes: z.boolean().optional(),
     localGraph: z.boolean().optional(),
+    blockRestore: z.boolean().optional(),
   })
   .strict();
 export type UpdateMeInput = z.infer<typeof updateMeInput>;
@@ -140,6 +141,8 @@ export interface PublicUser {
   dailyNotes: boolean;
   /** "Local graph" is offered in the page menus and the palette: on until the person turns it off. */
   localGraph: boolean;
+  /** "Restore this block" is offered on the changes shown in a page's history: on until the person turns it off. */
+  blockRestore: boolean;
   createdAt: string;
 }
 

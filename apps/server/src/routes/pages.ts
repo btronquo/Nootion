@@ -1,13 +1,14 @@
 import { randomUUID } from "node:crypto";
 import type { FastifyPluginAsync } from "fastify";
 import {
-
   createPageInput,
   inviteGuestInput,
   isLocale,
   movePageInput,
   publicLinkInput,
   publicSiteInput,
+  restoreBlockInput,
+  type RestoreBlockResult,
   normalizeSiteDomain,
   isSiteDomain,
   type PublicSitePolicy,
@@ -51,7 +52,18 @@ import { isSyncedSpace, moveSubtreeToSpace, subtreeIds } from "../spaces-move.js
 import { syncReminders } from "../reminders.js";
 import { listBacklinks } from "../backlinks.js";
 import { getSnapshot, listVersions, recordAgentVersion, recordSnapshot } from "../history.js";
-import { appendContent, hasLinkLine, linkChildPage, unlinkChildPage, readContent, writeContent, type ProseMirrorNode } from "../collab.js";
+import { applyBlockPlan, planBlockRestore, type BlockPlan } from "../block-restore.js";
+import {
+  appendContent,
+  editContent,
+  hasLinkLine,
+  yDocToProsemirrorJSON,
+  linkChildPage,
+  unlinkChildPage,
+  readContent,
+  writeContent,
+  type ProseMirrorNode,
+} from "../collab.js";
 import { toMarkdown } from "../markdown.js";
 import { fromAutomation, rowSnapshot } from "../automations.js";
 import { checkContent, parseMarkdown } from "../markdown-in.js";
@@ -246,7 +258,9 @@ export const pageRoutes: FastifyPluginAsync = async (app) => {
         tx
           .select(pageMeta)
           .from(pages)
-          .where(and(eq(pages.workspaceId, page.workspaceId), page.parentId ? eq(pages.parentId, page.parentId) : isNull(pages.parentId), isNull(pages.deletedAt)))
+          .where(
+            and(eq(pages.workspaceId, page.workspaceId), page.parentId ? eq(pages.parentId, page.parentId) : isNull(pages.parentId), isNull(pages.deletedAt)),
+          )
           .all(),
       ).filter((p) => p.id !== id);
       placeAmongSiblings(tx, getPageMeta(tx, id)!, siblings.findIndex((p) => p.id === page.id) + 1);
@@ -294,6 +308,41 @@ export const pageRoutes: FastifyPluginAsync = async (app) => {
     return { ok: true };
   });
 
+  // Puts one block of an older version back, leaving the rest of the page as it is now. The content before is kept
+  // as a version, so it can be undone from the history too.
+  app.post<{ Params: { id: string; versionId: string } }>("/:id/history/:versionId/restore-block", async (req): Promise<RestoreBlockResult> => {
+    const user = requireUser(req);
+    const { page } = requirePageRole(db, user.id, req.params.id, "editor");
+    if (page.kind === "database") throw notFound();
+    assertUnlocked(page);
+    const input = parseBody(restoreBlockInput, req.body);
+    const snapshot = getSnapshot(db, page.id, req.params.versionId);
+    if (!snapshot) throw notFound();
+    const later = input.replaces ? getSnapshot(db, page.id, input.replaces.versionId) : null;
+    if (input.replaces && !later) throw notFound();
+    const before = readContent(app.collab, db, page.id);
+    const first = planBlockRestore(before, snapshot.content as ProseMirrorNode, input.path);
+    if (!first) throw notFound();
+    if (first.kind === "already") return { result: "already" };
+    recordSnapshot(db, page.id, { content: before, force: true });
+    let plan: BlockPlan | null = null;
+    await editContent(app.collab, db, page.id, (d) => {
+      // Worked out on the document being edited, so that what was typed meanwhile is taken into account.
+      plan = planBlockRestore(
+        yDocToProsemirrorJSON(d),
+        snapshot.content as ProseMirrorNode,
+        input.path,
+        later ? { doc: later.content as ProseMirrorNode, path: input.replaces!.path } : undefined,
+      );
+      if (plan) applyBlockPlan(d, plan);
+    });
+    const done = plan as BlockPlan | null;
+    if (!done || done.kind === "already") return { result: "already" };
+    db.update(pages).set({ updatedAt: new Date(), updatedBy: user.id }).where(eq(pages.id, page.id)).run();
+    recordSnapshot(db, page.id, { content: readContent(app.collab, db, page.id), authors: [user.id], force: true });
+    return { result: done.kind === "replace" ? "replaced" : "inserted" };
+  });
+
   app.get<{ Params: { id: string } }>("/:id", async (req) => {
     const user = requireUser(req);
     const { page, chain, role } = requirePageRole(db, user.id, req.params.id, "viewer");
@@ -304,7 +353,15 @@ export const pageRoutes: FastifyPluginAsync = async (app) => {
         db
           .select({ id: effectivePagePermissions.pageId })
           .from(effectivePagePermissions)
-          .where(and(eq(effectivePagePermissions.userId, user.id), inArray(effectivePagePermissions.pageId, chain.map((c) => c.id))))
+          .where(
+            and(
+              eq(effectivePagePermissions.userId, user.id),
+              inArray(
+                effectivePagePermissions.pageId,
+                chain.map((c) => c.id),
+              ),
+            ),
+          )
           .all()
           .map((r) => r.id),
       );
@@ -324,7 +381,12 @@ export const pageRoutes: FastifyPluginAsync = async (app) => {
     if (input.template !== undefined && current.kind !== "page") throw new HttpError(400, "not_a_page", t("error.templateKind"));
     if (input.description !== undefined && current.kind !== "database") throw new HttpError(400, "not_a_database", t("error.descriptionKind"));
     // A locked page keeps its title, icon and cover; the same request may unlock it first.
-    const touchesContent = input.title !== undefined || input.icon !== undefined || input.description !== undefined || input.cover !== undefined || input.coverPosition !== undefined;
+    const touchesContent =
+      input.title !== undefined ||
+      input.icon !== undefined ||
+      input.description !== undefined ||
+      input.cover !== undefined ||
+      input.coverPosition !== undefined;
     if (current.locked && input.locked !== false && touchesContent) throw lockedError(current.kind);
     // An uploaded cover must be a file of this page: its access follows the page's.
     const coverFile = input.cover?.match(/^\/api\/attachments\/(.+)$/)?.[1];
@@ -449,7 +511,12 @@ export const pageRoutes: FastifyPluginAsync = async (app) => {
       .select({ pageId: pagePermissions.pageId, userId: users.id, name: users.name, email: users.email, role: pagePermissions.role, userRole: users.role })
       .from(pagePermissions)
       .innerJoin(users, eq(users.id, pagePermissions.userId))
-      .where(inArray(pagePermissions.pageId, chain.map((c) => c.id)))
+      .where(
+        inArray(
+          pagePermissions.pageId,
+          chain.map((c) => c.id),
+        ),
+      )
       .all();
     // Closest grant wins for display (the effective role is still the best of all of them).
     const depth = new Map(chain.map((c, i) => [c.id, i]));
@@ -485,7 +552,12 @@ export const pageRoutes: FastifyPluginAsync = async (app) => {
       .select({ pageId: pageGroupPermissions.pageId, groupId: groups.id, name: groups.name, role: pageGroupPermissions.role })
       .from(pageGroupPermissions)
       .innerJoin(groups, eq(groups.id, pageGroupPermissions.groupId))
-      .where(inArray(pageGroupPermissions.pageId, chain.map((c) => c.id)))
+      .where(
+        inArray(
+          pageGroupPermissions.pageId,
+          chain.map((c) => c.id),
+        ),
+      )
       .all()
       .sort((a, b) => depth.get(a.pageId)! - depth.get(b.pageId)!);
     const counts = memberCounts(
@@ -521,7 +593,8 @@ export const pageRoutes: FastifyPluginAsync = async (app) => {
       .from(pageGroupPermissions)
       .where(and(eq(pageGroupPermissions.pageId, req.params.id), eq(pageGroupPermissions.groupId, input.groupId)))
       .get()?.role;
-    if (was !== input.role) audit(db, req, { action: "page.shared", target: pageTarget(page), details: { group: group.name, role: input.role, ...(was && { from: was }) } });
+    if (was !== input.role)
+      audit(db, req, { action: "page.shared", target: pageTarget(page), details: { group: group.name, role: input.role, ...(was && { from: was }) } });
     db.insert(pageGroupPermissions)
       .values({ pageId: req.params.id, groupId: input.groupId, role: input.role, grantedBy: user.id })
       .onConflictDoUpdate({ target: [pageGroupPermissions.pageId, pageGroupPermissions.groupId], set: { role: input.role, grantedBy: user.id } })
@@ -536,7 +609,8 @@ export const pageRoutes: FastifyPluginAsync = async (app) => {
       .delete(pageGroupPermissions)
       .where(and(eq(pageGroupPermissions.pageId, req.params.id), eq(pageGroupPermissions.groupId, req.params.groupId)))
       .run().changes;
-    if (removed) audit(db, req, { action: "page.unshared", target: pageTarget(page), details: { group: findGroup(db, req.params.groupId)?.name ?? req.params.groupId } });
+    if (removed)
+      audit(db, req, { action: "page.unshared", target: pageTarget(page), details: { group: findGroup(db, req.params.groupId)?.name ?? req.params.groupId } });
     return { ok: true };
   });
 
@@ -562,7 +636,8 @@ export const pageRoutes: FastifyPluginAsync = async (app) => {
       .delete(pagePermissions)
       .where(and(eq(pagePermissions.pageId, req.params.id), eq(pagePermissions.userId, req.params.userId)))
       .run().changes;
-    if (removed) audit(db, req, { action: "page.unshared", target: pageTarget(page), details: { with: personTarget(db, req.params.userId).label ?? req.params.userId } });
+    if (removed)
+      audit(db, req, { action: "page.unshared", target: pageTarget(page), details: { with: personTarget(db, req.params.userId).label ?? req.params.userId } });
     return { ok: true };
   });
 
@@ -584,7 +659,11 @@ export const pageRoutes: FastifyPluginAsync = async (app) => {
     const input = parseBody(inviteGuestInput, req.body);
     const { page } = requirePageRole(db, user.id, req.params.id, "full");
     if (!guestsAllowed(db)) throw guestsOff();
-    const existing = db.select().from(users).where(sql`lower(${users.email}) = ${input.email}`).get();
+    const existing = db
+      .select()
+      .from(users)
+      .where(sql`lower(${users.email}) = ${input.email}`)
+      .get();
     if (existing) {
       if (existing.disabled) throw new HttpError(404, "user_not_found", t("error.userNotFound"));
       db.insert(pagePermissions)
@@ -644,7 +723,8 @@ export const pageRoutes: FastifyPluginAsync = async (app) => {
       .where(and(eq(invitations.id, req.params.invitationId), eq(invitations.pageId, req.params.id), isNull(invitations.usedAt)))
       .returning()
       .get();
-    if (gone) audit(db, req, { action: "user.invitation_revoked", target: { type: "invitation", id: gone.id, label: gone.email }, details: { pageId: req.params.id } });
+    if (gone)
+      audit(db, req, { action: "user.invitation_revoked", target: { type: "invitation", id: gone.id, label: gone.email }, details: { pageId: req.params.id } });
     return { ok: true };
   });
 
@@ -743,4 +823,3 @@ export const pageRoutes: FastifyPluginAsync = async (app) => {
     return { ok: true };
   });
 };
-

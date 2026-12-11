@@ -7,6 +7,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- Restore one block from the history: in a page's history, a deleted block (paragraph, heading, list item…) shows
+  "Restore this block", which puts it alone back into the page, next to the blocks that surrounded it, and a changed
+  block shows "Go back to this text", which puts its older wording in place of the new one. The rest of the page
+  stays as it is, and the page as it was before is kept as a version. It can be turned off in My account ›
+  Appearance.
 - AI assistant: questions on everything one can read. At the top of the chat of the ✨ button, "Everything" asks about
   all the pages, databases and rows the person may read: the server looks for the passages that answer the question
   and sends only those with it, and the answer cites the pages, a click opening them while the chat stays open. The
