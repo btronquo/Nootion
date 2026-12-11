@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [5.0.0] - 2026-12-11
+
 ### Added
 
 - PDFs in pages: an attached PDF shows its pages where it is, and opens on the whole screen to read, zoom, and
@@ -92,6 +94,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Graph: a "Database rows" box, off by default, adds the rows of the databases as orange dots, each tied to its
   database by a dotted line. Subpages of a row hang from it, mentions of a row link to it, and a relation cell links
   the two rows it joins. The API gives them with `GET /api/pages/graph?rows=1`.
+- My account: a menu to reach each of its sections, as in Administration (a list on the left on wide screens, a row
+  of tabs at the top on phones). Its sections become cards; links to a section (`#import`, `#email`, `#api`…) still
+  open on it.
+
+### Changed
+
+- TypeScript 6 and lucide-react 1 (the icons), emojibase-data 18, @fastify/rate-limit 11, and the other dependencies
+  up to date (mermaid, nodemailer, jose, vite…).
 
 ### Fixed
 
@@ -101,6 +111,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   the whole database, and no longer selects the database block. The same goes for calendar entries and table rows.
 - Database tables: a long link in a URL, e-mail or phone column no longer spills over the next columns; it is cut
   with an ellipsis inside its cell, stays clickable, and shows in full on hover (#90).
+- Administration, My account: a link to a section (`/admin#sso`) stayed on it only until the cards above it grew
+  with their data, which pushed it down. The section is now kept in view while the page loads, until the person
+  scrolls or clicks.
 
 ## [4.4.0] - 2026-12-06
 
@@ -928,6 +941,7 @@ First public version.
 - Markdown (.zip), CSV and JSON export, CSV import, full backup download.
 - Single Docker image (amd64 and arm64), data in `/data`, migrations applied at startup.
 
+[5.0.0]: ../../releases/tag/v5.0.0
 [4.4.0]: ../../releases/tag/v4.4.0
 [4.3.1]: ../../releases/tag/v4.3.1
 [4.3.0]: ../../releases/tag/v4.3.0

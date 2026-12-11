@@ -5,7 +5,7 @@
 **Your pages, wikis and real databases, on your own server.**<br>
 An open-source, self-hosted workspace that fits in a single Docker container.
 
-[![Version 4.4.0](https://img.shields.io/badge/version-4.4.0-7c3aed)](CHANGELOG.md)
+[![Version 5.0.0](https://img.shields.io/badge/version-5.0.0-7c3aed)](CHANGELOG.md)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 [![CI](https://github.com/btronquo/Nootion/actions/workflows/ci.yml/badge.svg)](https://github.com/btronquo/Nootion/actions/workflows/ci.yml)
 [![Docker image](https://img.shields.io/badge/docker-ghcr.io%2Fbtronquo%2Fnootion-2496ED?logo=docker&logoColor=white)](https://github.com/btronquo/Nootion/pkgs/container/nootion)
@@ -22,7 +22,7 @@ An open-source, self-hosted workspace that fits in a single Docker container.
 
 </div>
 
-> Version 4.4.0. See [CHANGELOG.md](CHANGELOG.md) for what changed.
+> Version 5.0.0. See [CHANGELOG.md](CHANGELOG.md) for what changed.
 
 ![A Nootion page with its sidebar, a callout, a table of contents and formatted text](docs/screenshots/editor.png)
 
@@ -56,6 +56,26 @@ an open-source app you host yourself, and the databases that make a workspace re
 The interface is available in English, French, German, Spanish and Italian; each user picks their language.
 
 ## Screenshots
+
+### New in 5.0
+
+![A PDF open on the whole screen: lines highlighted in yellow, green and blue, and the list of highlights with a comment](docs/screenshots/pdf-viewer.png)
+
+**PDFs in pages**: read them where they are or full screen, highlight, comment on a passage and quote it in another
+page.
+
+| | |
+| --- | --- |
+| ![A public form with a title, a description, three questions and a send button](docs/screenshots/database-form.png) | ![The template gallery: seven ready-made templates, by kind, with a search box](docs/screenshots/template-gallery.png) |
+| **Public forms on databases**: anyone with the link answers, each answer becomes a row. | **Template gallery**: ready-made templates in your language, templates of the whole server, and template files. |
+| ![The local graph of a page: only the pages around it, the page circled in blue](docs/screenshots/graph-local.png) | ![A mini-site with its name, a search box, the list of its pages and the home page](docs/screenshots/mini-site.png) |
+| **Filterable graph**: by space, by database tag, or only the pages around one page. | **Mini-sites**: publish a page and its subpages as a small website, on a domain of its own if you wish. |
+| ![The AI assistant answering a question about all the pages, citing two of them](docs/screenshots/ai-assistant-ask.png) | ![The history of a page, with "Go back to this text" on a changed block](docs/screenshots/block-restore.png) |
+| **Ask the AI about everything you can read**: the answer cites the pages it comes from. | **Restore one block** from the history, without going back on the rest of the page. |
+| ![Today's note under Journal, with "Previous note" and "Choose a day"](docs/screenshots/daily-notes.png) | ![A row of a database open in a side panel beside the table](docs/screenshots/row-side-peek.png) |
+| **Daily notes**: a page per day, a calendar to reach any day, and a template. | **Rows in a side panel**: open a row beside the page instead of leaving it. |
+| ![Editing a colour theme: a dark base, a background, a text colour and an accent](docs/screenshots/color-themes.png) | ![Choosing the font of a page among Default, Sans, Serif, Mono and fonts added by administrators](docs/screenshots/page-fonts.png) |
+| **Colour themes** of your own, shared as files. | **Fonts of pages**, with fonts added by administrators. |
 
 ### Write
 
@@ -143,7 +163,10 @@ on a phone, offline use and imports.
   people who leave the company are disabled automatically. See [docs/SSO.md](docs/SSO.md).
 - Branding: your own name and logo instead of Nootion's (sidebar, sign-in page, browser tab, installed app and
   e-mails), set in Administration, with a discreet "Powered by Nootion" under it.
-- "My account" page: name, email, password, profile picture, language, light / dark / system theme, imports, emptying a space and deleting the account with its data.
+- "My account" page, with a menu to reach each section: name, email, password, profile picture, language, light /
+  dark / system theme, imports, emptying a space and deleting the account with its data.
+- Colour themes of one's own (My account › Themes): a background, a text colour and an accent on a light or dark
+  base, six ready-made ones to start from, exported and imported as `.nootion-theme.json` files.
 - Interface in English, French, German, Spanish and Italian, chosen per user; dates, numbers and plurals follow the language, and a partly translated language falls back to English text by text.
 
 ### Pages and editor
@@ -151,6 +174,8 @@ on a phone, offline use and imports.
 - Page tree (subpages, drag and drop, icons), cover images (uploaded, linked or found in free photo libraries),
   trash with restore, favorites at the top of the sidebar.
 - Pages are private by default: share a page with a user (inherited by subpages), or through a revocable read-only public link, optionally protected by a password and an end date.
+  A public page and its subpages can be published as a mini-site, with a search, its own colour and a domain of
+  its own. See [docs/EDITOR.md](docs/EDITOR.md#mini-sites).
   Every access check is done on the server (`apps/server/src/permissions.ts`) and covered by tests.
 - Block editor ("/" commands, to-do lists, tables, callouts, toggles, columns, images and attached files,
   links to pages and database rows with "@", people mentions, table of contents), with real-time collaborative editing.
@@ -186,7 +211,14 @@ on a phone, offline use and imports.
 - Template gallery: ready-made templates in your language (project tracking, CRM, meeting notes, wiki, journal,
   reading list, budget), templates shared with the whole server by administrators, and template files
   (`.nootion-template.json`) to carry a template from one server to another.
-- Page history: versions kept automatically with their authors, changes highlighted, any version restored.
+- Page history: versions kept automatically with their authors, changes highlighted, any version restored, or only
+  one block of it (a deleted paragraph, or the older wording of a changed one). See
+  [docs/EDITOR.md](docs/EDITOR.md#restoring-one-block-from-the-history).
+- PDFs shown in the page and read full screen (zoom, text selection), with highlights in four colours, comments on a
+  passage and quotes in other pages that link back to it. See
+  [docs/EDITOR.md](docs/EDITOR.md#reading-and-annotating-pdfs).
+- Fonts of pages: Default, Sans, Serif, Mono, or fonts added by administrators (a font file or a font installed on the
+  computers). See [docs/EDITOR.md](docs/EDITOR.md#fonts-of-pages).
 - Backlinks: each page lists the pages that mention it.
 - Page graph: the pages of your spaces and the links between them, as a map to explore, with the rows of your
   databases too if you wish (tied to their database, and to each other by their relations). Filter it by space or by
@@ -202,11 +234,15 @@ on a phone, offline use and imports.
   multi-select, status (options in To do / In progress / Done), checkbox, link, email, phone, person, files, ID
   (numbered rows with an optional prefix), created time, last edited time, created by, last edited by), table view (column order, width and visibility),
   each row opens as a page with its properties. Rows have a full menu (right click or ⋮⋮: favorite, icon, open,
-  copy link, duplicate, trash), a "+" to add one just below, and can be dragged to reorder them. A database can be
+  copy link, duplicate, trash), a "+" to add one just below, and can be dragged to reorder them. A row opens in a
+  side panel beside the page, or as a full page. A database can be
   a page of its own or embedded in a page
   (`/database` command), and shows read-only on public links.
 - Database pages are easy to spot: a small mark on their icon everywhere, a "Database" badge that explains them, and a
   short description under the title.
+- Public forms on databases: anyone with the link answers questions (one per column, some asked only depending on an
+  earlier answer), and each answer becomes a row; a thank-you page, a password, an end date, and a code to show it in
+  another site. See [docs/DATABASES.md](docs/DATABASES.md#public-forms).
 - Linked views (`/linked view`): an existing database shown in any page, with its own filters, sorts and views. See
   [docs/EDITOR.md](docs/EDITOR.md#linked-views-a-database-shown-in-another-page).
 - Calculations under columns (sum, average, median, min, max, count, percent checked, dates…).
@@ -222,7 +258,7 @@ on a phone, offline use and imports.
   `prop("Invoices").filter(current.prop("Paid")).map(current.prop("Total")).sum()`.
 - Several views per database (table, board, list, gallery, calendar or timeline), each with its own filters
   (and / or, relative dates such as "the next week"), sorts, groups and visible columns. Drag and drop between board
-  columns, between calendar days to change a date, and along the timeline to move or stretch a date range.
+  columns (animated, and between two cards), between calendar days to change a date, and along the timeline to move or stretch a date range.
 - A `/calendar` block for any page: the dated rows of several databases on one calendar, each in its colour,
   with a private iCal link to follow them in a phone or desktop calendar (Google, Apple, Outlook, Thunderbird).
 - Templates: row templates (content and default values, one used for every new row if chosen) and page templates
@@ -331,8 +367,8 @@ The guides below are also published, with a search, on [btronquo.github.io/Nooti
 | Guide | |
 | --- | --- |
 | [Deployment](docs/DEPLOYMENT.md) | Docker, variables, updates, HTTPS and security, S3 storage, passkeys, e-mail, imports, activity log |
-| [Writing, finding and printing](docs/EDITOR.md) | Editor, equations, synced blocks, linked views, tasks, search, palette, guests, groups, public links |
-| [Databases](docs/DATABASES.md) | Sub-items and dependencies |
+| [Writing, finding and printing](docs/EDITOR.md) | Editor, daily notes, templates, themes, fonts, PDFs, history, graph, search, palette, guests, groups, public links, mini-sites |
+| [Databases](docs/DATABASES.md) | Side panel, boards, public forms, sub-items and dependencies |
 | [Buttons](docs/BUTTONS.md) | Buttons, automations and forms |
 | [AI assistant](docs/AI_ASSISTANT.md) | Services, settings and privacy |
 | [Desktop app](docs/DESKTOP.md) | Windows, macOS and Linux, offline spaces |

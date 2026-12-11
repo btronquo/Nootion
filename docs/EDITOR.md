@@ -102,6 +102,8 @@ first) and a link to the whole list; add it to any page with *Tasks* in the "/" 
 
 ## Daily notes
 
+![Today's note, with "Previous note", "Choose a day" and the Journal page in the sidebar](screenshots/daily-notes.png)
+
 Daily notes are **off until you turn them on**, so that nobody gets a sidebar entry they don't use: tick *Show daily
 notes* in *My account › Appearance*, choose *Show daily notes* in the command palette, or turn them on from their card
 in the guided tour. Turned off again, the entry and the shortcut go away; the notes already written stay where they
@@ -127,6 +129,8 @@ like any page, and a note in the trash is no longer the note of its day (opening
 have no journal.
 
 ## Template gallery
+
+![The template gallery: seven ready-made templates, by kind, with a search box](screenshots/template-gallery.png)
 
 A page can start from a template: on an empty page, *Start from a template* offers the template pages of your spaces
 and **More templates…**, which opens the gallery. *Template gallery* in the command palette (Ctrl+K) opens it too, to
@@ -206,7 +210,29 @@ default font.
 
 ![Choosing the font of a page](screenshots/page-fonts.png)
 
+## Colour themes
+
+![Editing a theme: its name, the theme it starts from, a light or dark base, and three colours](screenshots/color-themes.png)
+
+Besides Light, Dark and System, everyone can make **colour themes** of their own in **My account › Themes**:
+
+- **New theme** starts from one of six ready-made themes (Sepia, Mint, Lavender, Midnight, Forest, Plum) or from the
+  default colours. A theme is three colours, a **background**, a **text** colour and an **accent**, on a **light or
+  dark base** (shadows and the browser's own controls, such as scrollbars and date pickers, follow the base). Borders,
+  hovers, grey text and the shades of the accent all come from these three colours.
+- The whole page shows the theme while it is being changed; *Cancel* puts the previous one back.
+- Themes are saved on the account, so they are there on every device; the theme **in use** is chosen on each device,
+  and applies at once on the next visit. Choosing Light, Dark or System again (in My account
+  or in the command palette) goes back to the default colours.
+- **Export to a file** saves a theme as a small `.nootion-theme.json` file; **Import a theme** reads one (or several),
+  to share themes with other people or other servers.
+
+Printing stays on white paper, whatever the theme. *My account* has a menu on the left (a row of tabs on phones) to go
+straight to each of its sections, as in Administration.
+
 ## Restoring one block from the history
+
+![The history of a page: a deleted block struck through in red, with "Go back to this text" on a changed one](screenshots/block-restore.png)
 
 The history (the clock at the top of a page) shows what changed in each version: added blocks in green, removed or
 changed ones struck through in red. Pointing at a red block shows a button that puts that block alone back into the
@@ -318,6 +344,8 @@ click it to open the page, scroll to zoom and drag to move. Three boxes above it
 - **Database rows** (off by default): the rows of your databases, as orange dots. Each row is tied to its database by
   a dotted line, which stays when subpages are hidden; the subpages of a row hang from it, mentions of a row link to
   it, and a relation cell links the two rows it joins.
+
+![The local graph of a page: only the pages up to two links away, the page circled in blue](screenshots/graph-local.png)
 
 Under them, filters narrow it down (they are kept in the page's address, so a filtered graph can be bookmarked):
 
@@ -459,6 +487,8 @@ kept in the browser's offline copy.
 Public forms of buttons have the same two options, under their address (see [BUTTONS.md](BUTTONS.md#public-link)).
 
 ## Mini-sites
+
+![A mini-site: its name, a search box and the list of its pages on the side, and the home page](screenshots/mini-site.png)
 
 Under the public link, **Publish as a mini-site** turns the page and its subpages into a small website, for
 documentation, a public wiki or a portfolio:

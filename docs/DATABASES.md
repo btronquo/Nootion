@@ -1,10 +1,73 @@
-# Databases: sub-items and dependencies
+# Databases
+
+This guide covers what goes beyond the basics of databases: opening rows in a side panel, moving cards on a board,
+public forms that add rows, and sub-items and dependencies.
+
+## Opening a row in a side panel
+
+![A row of the Projects database open in a side panel, beside the table](screenshots/row-side-peek.png)
+
+A row opens in a **side panel**, beside the page, instead of leaving it: from *Open* in a table, a card of a board,
+gallery or list, the calendar, the timeline or the row menu, in a database's page as in a view inside a page. The
+panel shows the row's icon, title, properties and content, all editable. It slides in from the right and closes with
+its **»** button, Escape, or a click on the page beside it.
+
+- Its buttons open the row as a full page, or in a new tab. Ctrl+click (⌘-click on a Mac) on *Open* still opens it in
+  a new tab directly.
+- The address keeps the row shown (`?peek=<row id>`): the link can be shared, and the browser's back button closes the
+  panel.
+- On phones, the panel takes the whole screen. Public pages keep opening rows as pages.
+
+## Moving cards on a board
+
+![A card lifted above a board, a dashed place open where it will land](screenshots/board-drag.png)
+
+Dragging a card is animated: the card follows the pointer, lifted and slightly tilted, a dashed place opens where it
+would land and the other cards glide aside to make room. Dropped, it settles in place; cancelled (Escape, or dropped
+outside), it glides back. When the view has no sort, a card can be dropped **between two cards**, in its column or
+another one, and keeps that place. Inside a page, only the card follows the pointer, not the whole database. Nothing
+moves when the system asks to reduce motion.
+
+## Public forms
+
+![A public form: a title, a description, three questions and the send button](screenshots/database-form.png)
+
+The **Form** button in a database's toolbar makes a page that anyone with its link can fill in, without an account.
+Each answer becomes a **new row** of the database, added in the name of the person who made the form: sign-ups,
+requests, surveys, applications…
+
+![The settings of a public form: its link, "Accepting answers", a password, an end date, its texts and questions](screenshots/database-form-settings.png)
+
+- **Questions are columns**: title, text, number, currency, percent, date, select, multi-select, status, checkbox,
+  link, e-mail and phone. Each question has its own wording, a line of help, and can be **required**. People, files
+  and relations can't be asked, so that the team's data is never shown to the public.
+- **Questions that depend on an answer**: *Ask only if* an earlier question *is*, *is not*, *is answered* or *is
+  empty*. Answers to questions that were hidden are not saved.
+- **Texts**: the form's title, description and send button. After sending, a **thank-you page** (its own title and
+  message, and *Send another answer* if wanted), or another address to send people to.
+- **The link**: *Accepting answers* off keeps the link but says the form is closed. A **password** and an **end date**
+  protect it as they protect a public link, and *Embed in a website* gives the `<iframe>` code to show it in another
+  site. The number of answers shows in the settings, and *Preview* shows the form as people will see it, questions
+  that depend on an answer included.
+- **Robots** filling a field hidden from people are thanked and ignored, and answers are limited to 10 a minute
+  from one address.
+- *Remove the form* stops the link; the rows it created stay.
+
+Making a form takes the right to edit the database. Making, pausing, protecting and removing a form are written in the
+activity log. **Administration › Forms** lists the forms of the server (answers, author, closed, password) and turns
+public forms off for the whole server: their links then say the form is unavailable. The [API](API.md#public-forms-of-databases) has the same
+routes as the interface (`/api/databases/:id/form`, `/api/database-forms/:token`).
+
+Forms of buttons, which can also have a public link, are another thing: they run the button's steps. See
+[BUTTONS.md](BUTTONS.md#forms).
+
+## Sub-items and dependencies
 
 Two options of a database organise its rows among themselves. Both are in the **⋯** menu of the database's toolbar,
 under "Organise rows", for people who can edit the database. Each adds two columns that link the rows of the
 database to each other; turning the option off deletes those two columns (the rows stay).
 
-## Sub-items
+### Sub-items
 
 ![A table with sub-items folded under their parent, with the share of sub-items done](screenshots/sub-items-table.png)
 
@@ -24,7 +87,7 @@ without a status column, when its first checkbox is checked.
   relations: filters, rollups (for instance the share of sub-items done), formulas, exports and the API use them as
   any other relation.
 
-## Dependencies
+### Dependencies
 
 ![A timeline with arrows from each task to the tasks waiting on it](screenshots/dependencies-timeline.png)
 
