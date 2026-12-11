@@ -67,13 +67,91 @@
         <div class="container">
           <h2 id="tour-title" class="section-title reveal">See it at work</h2>
           <div class="tour-tabs reveal" role="tablist" aria-label="Screenshots by theme">
-            <button role="tab" type="button" aria-selected="true" aria-controls="slider-write" id="tab-write">Write</button>
+            <button role="tab" type="button" aria-selected="true" aria-controls="slider-new" id="tab-new">New in 5.0</button>
+            <button role="tab" type="button" aria-selected="false" aria-controls="slider-write" id="tab-write" tabindex="-1">Write</button>
             <button role="tab" type="button" aria-selected="false" aria-controls="slider-organise" id="tab-organise" tabindex="-1">Organise</button>
             <button role="tab" type="button" aria-selected="false" aria-controls="slider-share" id="tab-share" tabindex="-1">Share</button>
             <button role="tab" type="button" aria-selected="false" aria-controls="slider-start" id="tab-start" tabindex="-1">Get started</button>
           </div>
 
-          <div class="slider" id="slider-write" role="tabpanel" aria-labelledby="tab-write" aria-roledescription="carousel">
+          <div class="slider" id="slider-new" role="tabpanel" aria-labelledby="tab-new" aria-roledescription="carousel">
+            <div class="slider-track">
+              <figure class="slide">
+                <img
+                  src="screenshots/pdf-viewer.png"
+                  alt="A PDF open on the whole screen, with highlights and the list of them beside it"
+                  width="1440"
+                  height="900"
+                  loading="lazy"
+                />
+                <figcaption><strong>PDFs in pages.</strong> Read, highlight, comment on a passage and quote it in another page.</figcaption>
+              </figure>
+              <figure class="slide">
+                <img
+                  src="screenshots/database-form.png"
+                  alt="A public form with a title, a description and three questions"
+                  width="1440"
+                  height="1125"
+                  loading="lazy"
+                />
+                <figcaption><strong>Public forms.</strong> Anyone with the link answers, and each answer becomes a row of the database.</figcaption>
+              </figure>
+              <figure class="slide">
+                <img
+                  src="screenshots/template-gallery.png"
+                  alt="The template gallery with seven ready-made templates"
+                  width="1440"
+                  height="900"
+                  loading="lazy"
+                />
+                <figcaption>
+                  <strong>Template gallery.</strong> Ready-made templates in your language, templates of the whole server, template files.
+                </figcaption>
+              </figure>
+              <figure class="slide">
+                <img src="screenshots/graph-local.png" alt="The local graph of a page, the page circled in blue" width="1440" height="900" loading="lazy" />
+                <figcaption><strong>Filterable graph.</strong> By space, by database tag, or only the pages around one page.</figcaption>
+              </figure>
+              <figure class="slide">
+                <img src="screenshots/mini-site.png" alt="A mini-site with a search box and the list of its pages" width="1366" height="860" loading="lazy" />
+                <figcaption><strong>Mini-sites.</strong> Publish a page and its subpages as a small website.</figcaption>
+              </figure>
+              <figure class="slide">
+                <img
+                  src="screenshots/ai-assistant-ask.png"
+                  alt="The AI assistant answering a question about all the pages, citing two of them"
+                  width="1360"
+                  height="820"
+                  loading="lazy"
+                />
+                <figcaption><strong>Ask about everything.</strong> The AI assistant answers from all you can read, and cites its pages.</figcaption>
+              </figure>
+              <figure class="slide">
+                <img src="screenshots/block-restore.png" alt="The history of a page with a block to restore" width="1440" height="900" loading="lazy" />
+                <figcaption><strong>Restore one block.</strong> Bring back one block from the history, the rest of the page untouched.</figcaption>
+              </figure>
+              <figure class="slide">
+                <img
+                  src="screenshots/daily-notes.png"
+                  alt="Today's note under Journal, with a calendar to reach any day"
+                  width="1280"
+                  height="800"
+                  loading="lazy"
+                />
+                <figcaption><strong>Daily notes.</strong> A page per day, from a template, with a calendar.</figcaption>
+              </figure>
+              <figure class="slide">
+                <img src="screenshots/row-side-peek.png" alt="A database row open in a side panel beside the table" width="1440" height="900" loading="lazy" />
+                <figcaption><strong>Rows in a side panel.</strong> Open a row beside the page instead of leaving it.</figcaption>
+              </figure>
+              <figure class="slide">
+                <img src="screenshots/color-themes.png" alt="Editing a colour theme with a dark base" width="1440" height="911" loading="lazy" />
+                <figcaption><strong>Colour themes.</strong> Make your own, and share them as files.</figcaption>
+              </figure>
+            </div>
+          </div>
+
+          <div class="slider" id="slider-write" role="tabpanel" aria-labelledby="tab-write" aria-roledescription="carousel" hidden>
             <div class="slider-track">
               <figure class="slide">
                 <img
