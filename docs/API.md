@@ -217,6 +217,29 @@ Triggers: `{ "type": "row_added" }`, `{ "type": "property_changed", "propertyId"
 option's name, `"true"`/`"false"` for a checkbox, or a text; null for any change), and
 `{ "type": "date_reached", "propertyId" }` (a date column: at its time, or at 9:00 for a day).
 
+## Public forms of databases
+
+A database can have one public form: people without an account answer its questions, and each answer becomes a row,
+added as the person who made the form (with their rights, which are checked at each answer). Each question fills a
+column; people, files and relations can't be asked. A question may be asked only when an earlier answer says so.
+Managing the form needs the "editor" role on the database. Administrators turn forms off with the `databaseForms`
+setting (`PUT /api/admin/settings`).
+
+| Request | What it does |
+| --- | --- |
+| `GET /api/databases/:id/form` | `{ "form": { "token", "url", "config", "accepting", "responses", "hasPassword", "expiresAt", "expired" } or null, "available" }`. |
+| `PUT /api/databases/:id/form` | Makes the form (its first questions: the columns that can be asked) or changes it: `{ "config"?, "accepting"?, "password"?, "expiresAt"? }`; fields left out keep their value. |
+| `DELETE /api/databases/:id/form` | Removes it; the rows it made stay. |
+| `GET /api/database-forms/:token` | The form as visitors get it (no account needed). |
+| `POST /api/database-forms/:token` | Sends an answer: `{ "answers": { "<column id>": value }, "now": "2026-12-11T14:30" }`. Options by id, dates as `2026-12-19` or `2026-12-19T19:00`, checkboxes as `true`/`false`. |
+| `POST /api/database-forms/:token/unlock` | Takes the form's password: `{ "password" }`. |
+| `GET /api/admin/database-forms` | The server's forms (administrators). |
+
+`config`: `{ "title", "description", "submitLabel", "questions": [{ "propertyId", "label", "help", "required",
+"condition": { "propertyId", "op": "is" | "is_not" | "filled" | "empty", "value" } or null }], "thanks": { "title",
+"message", "again", "redirectUrl" } }`. The visitor's form opens at `/form/<token>`, and can be shown in another site
+with an `<iframe>`.
+
 ## Recurring templates
 
 A page template or a row template can make a new page (or row) by itself on a schedule. Setting it needs the

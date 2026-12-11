@@ -32,6 +32,8 @@ export const instanceSettingsInput = z.object({
   publicSites: z.boolean().default(true),
   /** Mini-sites may have a domain of their own, pointed at this server. */
   siteDomains: z.boolean().default(true),
+  /** Databases may have a public form ("Administration › Forms"). Off: their links say the form is unavailable. */
+  databaseForms: z.boolean().default(true),
 });
 export type InstanceSettings = z.infer<typeof instanceSettingsInput>;
 

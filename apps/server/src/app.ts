@@ -79,6 +79,7 @@ import { ACT_AS_HEADER, INTERNAL_HEADER, INTERNAL_SECRET } from "./internal.js";
 import { publicLinks, users } from "./db/schema.js";
 import { eq } from "drizzle-orm";
 import { buttonRoutes, publicFormRoutes } from "./routes/buttons.js";
+import { databaseFormRoutes, publicDatabaseFormRoutes } from "./routes/database-forms.js";
 import { settingsRoutes } from "./routes/settings.js";
 import { brandingRoutes } from "./routes/branding.js";
 import { fontRoutes } from "./routes/fonts.js";
@@ -247,7 +248,7 @@ export async function buildApp(opts: {
     if (https) reply.header("strict-transport-security", "max-age=15552000");
     // Public pages and forms may be shown inside another site; the rest of Nootion may not, and the page where
     // users allow apps not even inside Nootion.
-    const frames = /^\/(p|f)\//.test(req.url) ? null : req.url.startsWith("/oauth/") ? "'none'" : "'self'";
+    const frames = /^\/(p|f|form)\//.test(req.url) ? null : req.url.startsWith("/oauth/") ? "'none'" : "'self'";
     if (frames) reply.header("x-frame-options", frames === "'none'" ? "DENY" : "SAMEORIGIN");
     // The interface only runs its own code and the plugins' (served by this server). Files and API answers set their own.
     if (!req.url.startsWith("/api/")) {
@@ -418,6 +419,8 @@ export async function buildApp(opts: {
   await app.register(apiTokenRoutes, { prefix: "/api/tokens" });
   await app.register(buttonRoutes, { prefix: "/api/buttons" });
   await app.register(publicFormRoutes, { prefix: "/api/forms" });
+  await app.register(databaseFormRoutes, { prefix: "/api" });
+  await app.register(publicDatabaseFormRoutes, { prefix: "/api/database-forms" });
   await app.register(settingsRoutes, { prefix: "/api" });
   await app.register(brandingRoutes, { prefix: "/api" });
   await app.register(fontRoutes, { prefix: "/api" });

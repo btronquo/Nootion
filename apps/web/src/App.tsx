@@ -18,6 +18,7 @@ import { domainSiteToken } from "./lib/site";
 import { AccountPage } from "./pages/AccountPage";
 import { OauthAuthorizePage } from "./pages/OauthAuthorizePage";
 import { PublicFormPage } from "./pages/PublicFormPage";
+import { DatabaseFormPage } from "./pages/DatabaseFormPage";
 import { t } from "@nootion/shared";
 import { LibraryPage } from "./pages/LibraryPage";
 import { SyncPage } from "./pages/SyncPage";
@@ -35,6 +36,14 @@ export function App() {
     return (
       <Routes>
         <Route path="/f/:token" element={<PublicFormPage />} />
+      </Routes>
+    );
+  }
+  // And the public forms of databases.
+  if (location.pathname.startsWith("/form/")) {
+    return (
+      <Routes>
+        <Route path="/form/:token" element={<DatabaseFormPage />} />
       </Routes>
     );
   }
