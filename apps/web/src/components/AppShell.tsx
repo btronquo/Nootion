@@ -64,6 +64,7 @@ import { Button, CancelButton, ErrorText, Field, Modal } from "./ui";
 import { usePlugins } from "../plugins/registry";
 import { SearchDialog, useSearchShortcut } from "./SearchDialog";
 import { useAppActions } from "./appActions";
+import { TemplateGalleryHost } from "./TemplateGallery";
 import {
   captureShortcutLabel,
   QuickCaptureDialog,
@@ -341,6 +342,7 @@ export function AppShell() {
         {searching && <SearchDialog onClose={() => setSearching(false)} />}
         <WhatsNewDialog />
         <OnboardingTour />
+        <TemplateGalleryHost />
         {capturing && !guest && <QuickCaptureDialog onClose={() => setCapturing(false)} />}
       </SidebarLayout>
     </PeekProvider>

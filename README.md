@@ -183,6 +183,9 @@ on a phone, offline use and imports.
   to file later.
 - Daily notes (optional, off by default; Ctrl+Alt+J, or ⌃⌥J on a Mac): one page per day under *Journal* in your
   personal space, made from the template you choose, with the previous and next notes and a calendar to go to any day.
+- Template gallery: ready-made templates in your language (project tracking, CRM, meeting notes, wiki, journal,
+  reading list, budget), templates shared with the whole server by administrators, and template files
+  (`.nootion-template.json`) to carry a template from one server to another.
 - Page history: versions kept automatically with their authors, changes highlighted, any version restored.
 - Backlinks: each page lists the pages that mention it.
 - Page graph: the pages of your spaces and the links between them, as a map to explore, with the rows of your

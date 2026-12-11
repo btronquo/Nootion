@@ -126,6 +126,48 @@ rest of the day. Ctrl+Alt+J (⌃⌥J on a Mac) and *Open today's note* in the co
 like any page, and a note in the trash is no longer the note of its day (opening that day makes a new one). Guests
 have no journal.
 
+## Template gallery
+
+A page can start from a template: on an empty page, *Start from a template* offers the template pages of your spaces
+and **More templates…**, which opens the gallery. *Template gallery* in the command palette (Ctrl+K) opens it too, to
+make a new page at the top of a space (*Create in* chooses which one).
+
+The gallery shows three kinds of templates, filtered on the left and found by the search box:
+
+- **Ready-made**, written in your language: *Project tracking* (tasks on a board, a timeline, a checklist in each new
+  task), *CRM* (contacts and deals through the stages of a sale, with amounts and follow-up dates), *Meeting notes*
+  (one page per meeting, with an agenda, decisions and action items), *Wiki* (a home page, a guide for newcomers, a
+  glossary and articles by category), *Journal* (an entry per day, with a mood and a few prompts), *Reading list*
+  (books, articles and podcasts on a shelf, with ratings and notes) and *Budget* (income and expenses by category, with
+  totals and charts). Each one comes with a few example rows, to see how it works and delete afterwards.
+- **This server**: the templates administrators shared with everyone, whatever spaces they are in.
+- **Your spaces**: the template pages you can read (mark a page as a template in its menu).
+
+A click on a template shows what it holds (its subpages and databases, with their number of rows); *Use this template*
+fills the empty page (its title is kept) or makes the new page, with every subpage, database, view, row template and
+file. Using a template again makes a new copy: pages already made from it don't change.
+
+### Template files
+
+A template travels as a small `.nootion-template.json` file, like colour themes:
+
+- **Export**: *Export to a file* in the banner of a template page, or *Download the file* in the gallery for any
+  template. The file holds the page, its subpages, its databases (columns, views, rows, row templates) and its
+  attached files (20 MB at most). People in cells, relations to databases outside the template and the fonts added
+  on the server are left out, since they mean nothing elsewhere.
+- **Import**: *Import a file* in the gallery makes a template page at the top of the chosen space, offered from then on
+  like any template page of that space.
+
+### Sharing a template with the whole server
+
+Administrators see **Share with the whole server** in the banner of a template page: everyone then finds a copy of it
+in the gallery, under *This server*, even without access to the page. Sharing it again (*Update the shared copy*)
+replaces the copy with the page as it is now.
+
+*Administration › Templates* lists these templates (renamed, given a description, downloaded or removed there), imports
+template files for the whole server, and turns off the ready-made templates or the gallery itself. With the gallery
+off, empty pages offer only the template pages of the spaces, as before.
+
 ## Page covers from photo libraries
 
 *Add a cover* (or *Change cover*) opens the gallery (gradients, an upload, a link) and one tab per photo library the
