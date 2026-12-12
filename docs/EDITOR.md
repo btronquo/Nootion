@@ -34,6 +34,14 @@ Typing a letter does not replace the selected blocks. To move them elsewhere on 
 of them: they all follow. A click on that handle opens a menu for all of them: colour, copy, cut, duplicate, move up
 or down, delete. On Mac, use ⌘ instead of Ctrl.
 
+### Moving blocks to a subpage
+
+Drag one block, or the selected blocks, by their handle onto a link to another page (a subpage's entry, for one): the
+link lights up, and on drop the blocks go to the end of that page (before its empty last line) and leave this one,
+without leaving it. They stay faded until that page has them; if it can't take them (no right to edit it, locked, a
+database), they stay where they were and a message says why. Items of a list arrive in a list like theirs. Undo
+(Ctrl+Z) brings them back here, and leaves the copy in the other page.
+
 ## Text colour and highlight
 
 Select some text: the selection toolbar has an **A** button. It opens the nine colours that blocks already have,

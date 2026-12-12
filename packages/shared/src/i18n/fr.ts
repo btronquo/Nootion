@@ -357,6 +357,7 @@ export const fr: Messages = {
   "block.editedBy": "Dernière modification par {name}",
   "block.linkCopied": "Lien copié",
   "block.moveDown": "Descendre",
+  "block.moveToPageFailed": "Les blocs n’ont pas pu être déplacés dans cette page.",
   "block.moveUp": "Monter",
   "block.noAction": "Aucune action",
   "block.search": "Rechercher une action…",

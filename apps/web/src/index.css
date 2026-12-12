@@ -225,6 +225,7 @@ body {
   .nt-skeleton,
   .nt-skeleton-bar,
   .nt-dropcursor,
+  .nootion-content .page-link.nt-drop-done,
   .nt-board-slot,
   .nt-backdrop[data-closing],
   [data-closing] .nt-dialog {
@@ -946,6 +947,26 @@ body.nt-resizing-columns * {
 }
 .nootion-content .page-link-private {
   @apply cursor-default text-neutral-400 no-underline;
+}
+/* Blocks dragged over a link to a page (moveToPage.ts): the link lights up, and the line where they'd land on this
+   page goes away; once dropped they fade until that page has them, and the link shows it took them. */
+.nootion-content .page-link.nt-drop-target {
+  @apply bg-blue-500/15 text-blue-700 decoration-blue-400 ring-2 ring-blue-500/60 dark:bg-blue-400/20 dark:text-blue-300;
+}
+body.nt-dragging-over-link .nt-dropcursor {
+  display: none;
+}
+.nootion-content .nt-block-moving {
+  opacity: 0.35;
+  transition: opacity var(--nt-dur-fast) ease-out;
+}
+.nootion-content .page-link.nt-drop-done {
+  animation: nt-drop-done 900ms ease-out;
+}
+@keyframes nt-drop-done {
+  from {
+    background-color: rgb(35 131 226 / 0.3);
+  }
 }
 /* A synced block: a thin frame on hover, and its bar ("Synced in 3 pages", copy, unsync) at its top right. */
 .nootion-content .synced-block {

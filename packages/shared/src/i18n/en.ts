@@ -354,6 +354,7 @@ export const en = {
   "block.editedBy": "Last edited by {name}",
   "block.linkCopied": "Link copied",
   "block.moveDown": "Move down",
+  "block.moveToPageFailed": "The blocks couldn't be moved to this page.",
   "block.moveUp": "Move up",
   "block.noAction": "No action",
   "block.search": "Search actions…",

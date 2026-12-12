@@ -95,7 +95,7 @@ Pages and database rows have content. It is read and written as **Markdown**, or
 | --- | --- |
 | `GET /api/pages/:id/content` | `{ "id", "title", "markdown", "content" }`. Includes what people are typing right now. |
 | `PUT /api/pages/:id/content` | Replaces the content: `{ "markdown": "…" }` or `{ "content": { "type": "doc", … } }`. The previous content stays in the page's history. |
-| `POST /api/pages/:id/content` | Adds at the end of the page, same body. |
+| `POST /api/pages/:id/content` | Adds at the end of the page, same body. With `"beforeBlankLine": true`, before the empty line kept at the end of the page (and in place of the only line of an empty page). |
 
 Changes show at once to people who have the page open.
 

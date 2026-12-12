@@ -271,9 +271,25 @@ export async function writeContent(collab: Collab, db: Db, pageId: string, doc: 
   await editContent(collab, db, pageId, (d) => setProsemirrorJSON(d, doc));
 }
 
-/** Adds blocks at the end of a page. */
-export async function appendContent(collab: Collab, db: Db, pageId: string, nodes: ProseMirrorNode[]) {
-  await editContent(collab, db, pageId, (d) => d.transact(() => fillY(d.getXmlFragment(CONTENT_FIELD), nodes)));
+/**
+ * Adds blocks at the end of a page. With `beforeBlankLine`, they go as if someone had written them there: before the
+ * empty line kept at the end of a page (the one people type on), and in place of the only line of an empty page.
+ */
+export async function appendContent(collab: Collab, db: Db, pageId: string, nodes: ProseMirrorNode[], opts: { beforeBlankLine?: boolean } = {}) {
+  await editContent(collab, db, pageId, (d) =>
+    d.transact(() => {
+      const fragment = d.getXmlFragment(CONTENT_FIELD);
+      if (!opts.beforeBlankLine || !fragment.length || !nodes.length) return fillY(fragment, nodes);
+      const last = fragment.get(fragment.length - 1);
+      const blankLast = last instanceof Y.XmlElement && last.nodeName === "paragraph" && last.length === 0;
+      if (!blankLast) return fillY(fragment, nodes);
+      if (fragment.length === 1) {
+        fragment.delete(0, 1);
+        return fillY(fragment, nodes);
+      }
+      fillY(fragment, nodes, fragment.length - 1);
+    }),
+  );
 }
 
 /**
