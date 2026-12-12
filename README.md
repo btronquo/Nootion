@@ -113,7 +113,7 @@ page.
 
 | | |
 | --- | --- |
-| ![A public form with a title, a description, three questions and a send button](docs/screenshots/database-form.png) | ![The template gallery: seven ready-made templates, by kind, with a search box](docs/screenshots/template-gallery.png) |
+| ![A public form with a title, a description, four questions and a send button](docs/screenshots/database-form.png) | ![The template gallery: seven ready-made templates, by kind, with a search box](docs/screenshots/template-gallery.png) |
 | **Public forms on databases**: anyone with the link answers, each answer becomes a row. | **Template gallery**: ready-made templates in your language, templates of the whole server, and template files. |
 | ![The local graph of a page: only the pages around it, the page circled in blue](docs/screenshots/graph-local.png) | ![A mini-site with its name, a search box, the list of its pages and the home page](docs/screenshots/mini-site.png) |
 | **Filterable graph**: by space, by database tag, or only the pages around one page. | **Mini-sites**: publish a page and its subpages as a small website, on a domain of its own if you wish. |

@@ -40,7 +40,7 @@ opens its menu. The title column stays first. Nothing moves when the system asks
 
 ## Public forms
 
-![A public form: a title, a description, three questions and the send button](screenshots/database-form.png)
+![A public form: a title, a description, four questions and the send button](screenshots/database-form.png)
 
 The **Form** button in a database's toolbar makes a page that anyone with its link can fill in, without an account.
 Each answer becomes a **new row** of the database, added in the name of the person who made the form: sign-ups,
