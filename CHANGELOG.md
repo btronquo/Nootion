@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- Graph on phones and tablets: two fingers pinch to zoom the graph and one finger drags it, without the page itself
+  zooming (Firefox on Android, installed app included). Lifting a finger during a pinch carries on panning, and a
+  pinch no longer opens the page under a finger.
+
 ## [5.0.0] - 2026-12-11
 
 ### Added
