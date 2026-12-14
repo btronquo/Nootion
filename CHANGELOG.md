@@ -10,6 +10,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Graph on phones and tablets: two fingers pinch to zoom the graph and one finger drags it, without the page itself
   zooming (Firefox on Android, installed app included). Lifting a finger during a pinch carries on panning, and a
   pinch no longer opens the page under a finger.
+- Sidebar on phones: tapping a page or a favorite no longer sometimes reloads the whole app instead of opening it
+  (Firefox on Android, installed app included). On touch screens the rows are no longer dragged, and a link of the
+  app dropped where nothing takes it is no longer opened by the browser.
 
 ## [5.0.0] - 2026-12-11
 
