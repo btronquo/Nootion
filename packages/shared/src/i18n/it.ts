@@ -1144,6 +1144,8 @@ export const it: Catalogue = {
   "export.filesFolder": "file",
   "favorites.add": "Aggiungi ai preferiti",
   "favorites.remove": "Rimuovi dai preferiti",
+  "favorites.moveUp": "Sposta su",
+  "favorites.moveDown": "Sposta giù",
   "favorites.title": "Preferiti",
   "fileImport.choose": "sceglili",
   "fileImport.chosen": { one: "{count} file ({size})", other: "{count} file ({size})" },

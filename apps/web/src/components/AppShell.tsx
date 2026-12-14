@@ -21,6 +21,8 @@ import {
   Search,
   Star,
   X,
+  ChevronUp,
+  ChevronDown,
   Home,
   Bell,
   CalendarDays,
@@ -475,6 +477,8 @@ function FavoritesSection() {
   const favorites = useFavorites();
   const qc = useQueryClient();
   const [drop, setDrop] = useState<{ id: string; after: boolean } | null>(null);
+  // Not dragged on touch screens, where a tap that moves a little would start a drag instead of opening the page.
+  const touch = useIsTouch();
   const pages = favorites.data ?? [];
   if (!pages.length) return null;
 
@@ -500,13 +504,33 @@ function FavoritesSection() {
         await api(`/favorites/${moved}`, { method: "PUT" });
       const ids = pages.map((p) => p.id).filter((id) => id !== moved);
       ids.splice(ids.indexOf(target) + (after ? 1 : 0), 0, moved);
-      const byId = new Map(pages.map((p) => [p.id, p]));
-      qc.setQueryData<PageSummary[]>(keys.favorites, (old) =>
-        old ? ids.flatMap((id) => byId.get(id) ?? []) : old,
-      );
-      await api("/favorites/order", { method: "POST", body: { pageIds: ids } });
+      await saveOrder(ids);
     } catch {
       // Offline or no longer readable: the server's order comes back below.
+    }
+    await qc.invalidateQueries({ queryKey: keys.favorites });
+  }
+
+  /** Shown at once, then kept by the server. */
+  async function saveOrder(ids: string[]) {
+    const byId = new Map(pages.map((p) => [p.id, p]));
+    qc.setQueryData<PageSummary[]>(keys.favorites, (old) =>
+      old ? ids.flatMap((id) => byId.get(id) ?? []) : old,
+    );
+    await api("/favorites/order", { method: "POST", body: { pageIds: ids } });
+  }
+
+  /** The arrows of touch screens, where favorites are not dragged: one place up or down. */
+  async function shift(id: string, by: -1 | 1) {
+    const ids = pages.map((p) => p.id);
+    const from = ids.indexOf(id);
+    const to = from + by;
+    if (from < 0 || to < 0 || to >= ids.length) return;
+    [ids[from], ids[to]] = [ids[to], ids[from]];
+    try {
+      await saveOrder(ids);
+    } catch {
+      // Offline: the server's order comes back below.
     }
     await qc.invalidateQueries({ queryKey: keys.favorites });
   }
@@ -514,7 +538,7 @@ function FavoritesSection() {
   return (
     <div>
       <SectionHeader icon={<Star size={12} />} label={t("favorites.title")} />
-      {pages.map((page) => {
+      {pages.map((page, index) => {
         const line =
           drop?.id === page.id
             ? drop.after
@@ -524,7 +548,7 @@ function FavoritesSection() {
         return (
           <div
             key={page.id}
-            draggable
+            draggable={!touch}
             onDragStart={(e) => {
               e.dataTransfer.setData(FAVORITE_TYPE, page.id);
               e.dataTransfer.effectAllowed = "move";
@@ -549,6 +573,7 @@ function FavoritesSection() {
           >
             <NavLink
               to={`/page/${page.id}`}
+              draggable={touch ? false : undefined}
               className={({ isActive }) =>
                 `flex min-w-0 flex-1 items-center gap-1.5 rounded py-1 pl-2 pr-1 text-sm touch:py-2 ${isActive ? "bg-neutral-200/80 font-medium dark:bg-neutral-800" : "hover:bg-neutral-200/50 dark:hover:bg-neutral-800/60"}`
               }
@@ -558,6 +583,30 @@ function FavoritesSection() {
               </span>
               <span className="truncate">{pageTitle(page.title)}</span>
             </NavLink>
+            {touch && pages.length > 1 && (
+              <>
+                <button
+                  className="shrink-0 rounded p-1 text-neutral-500 hover:bg-neutral-200 disabled:opacity-30 dark:hover:bg-neutral-800"
+                  onClick={() => void shift(page.id, -1)}
+                  disabled={index === 0}
+                  title={t("favorites.moveUp")}
+                  aria-label={t("favorites.moveUp")}
+                  data-favorite-up
+                >
+                  <ChevronUp size={14} />
+                </button>
+                <button
+                  className="shrink-0 rounded p-1 text-neutral-500 hover:bg-neutral-200 disabled:opacity-30 dark:hover:bg-neutral-800"
+                  onClick={() => void shift(page.id, 1)}
+                  disabled={index === pages.length - 1}
+                  title={t("favorites.moveDown")}
+                  aria-label={t("favorites.moveDown")}
+                  data-favorite-down
+                >
+                  <ChevronDown size={14} />
+                </button>
+              </>
+            )}
             <button
               className="hidden shrink-0 rounded p-1 text-neutral-500 hover:bg-neutral-200 group-hover:block touch:block dark:hover:bg-neutral-800"
               onClick={() => unstar(page.id)}

@@ -8,6 +8,7 @@ import { pageTitle, type TreeNode } from "../lib/tree";
 import { t } from "@nootion/shared";
 import { PageMenu, type MenuAnchor } from "./PageMenu";
 import { PageGlyph } from "../lib/icons";
+import { useIsTouch } from "../lib/mobile";
 import { DRAG_SPACE_TYPE, PendingSpaceMoveDialog, readDraggedSpace, type PendingSpaceMove } from "./SpaceMove";
 
 export const DRAG_TYPE = "application/x-nootion-page";
@@ -52,6 +53,8 @@ function PageTreeItem({ node, depth, workspaceId, editable, all }: TreeProps & {
   const [menu, setMenu] = useState<MenuAnchor | null>(null);
   const [renaming, setRenaming] = useState(false);
   const [pending, setPending] = useState<PendingSpaceMove | null>(null);
+  // On touch screens a row is not dragged: a tap that moves a little would start a drag instead of opening the page.
+  const touch = useIsTouch();
   const navigate = useNavigate();
   const refresh = useRefreshPages();
   const { page, children } = node;
@@ -112,7 +115,7 @@ function PageTreeItem({ node, depth, workspaceId, editable, all }: TreeProps & {
       <div
         className={`group flex items-center rounded-md pr-1 ${dropStyle}`}
         style={{ paddingLeft: depth * 12 }}
-        draggable={editable}
+        draggable={editable && !touch}
         onDragStart={(e) => {
           e.dataTransfer.setData(DRAG_TYPE, page.id);
           e.dataTransfer.setData(DRAG_SPACE_TYPE, JSON.stringify({ workspaceId: page.workspaceId, title: page.title }));
@@ -153,6 +156,7 @@ function PageTreeItem({ node, depth, workspaceId, editable, all }: TreeProps & {
         ) : (
         <NavLink
           to={`/page/${page.id}`}
+          draggable={touch ? false : undefined}
           className={({ isActive }) =>
             `flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-1 text-sm touch:py-2 ${isActive ? "bg-neutral-200/80 font-medium dark:bg-neutral-800" : "hover:bg-neutral-200/50 dark:hover:bg-neutral-800/60"}`
           }
