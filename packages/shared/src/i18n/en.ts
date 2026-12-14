@@ -1138,6 +1138,8 @@ export const en = {
   "export.filesFolder": "files",
   "favorites.add": "Add to favorites",
   "favorites.remove": "Remove from favorites",
+  "favorites.moveUp": "Move up",
+  "favorites.moveDown": "Move down",
   "favorites.title": "Favorites",
   "fileImport.choose": "choose them",
   "fileImport.chosen": { one: "{count} file ({size})", other: "{count} files ({size})" },
