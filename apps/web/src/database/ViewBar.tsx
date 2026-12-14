@@ -104,21 +104,27 @@ export function ViewBar({
   const groupProp = view.type === "board" ? boardGroupProp(data, view) : data.properties.find((p) => p.id === config.groupBy);
   const dateProp = view.type === "calendar" || view.type === "timeline" ? calendarDateProp(data.properties, config.dateProperty) : undefined;
   const tool = (on: boolean) =>
-    `flex items-center gap-1 rounded px-1.5 py-1 hover:bg-neutral-100 dark:hover:bg-neutral-800 ${on ? "text-blue-600 dark:text-blue-400" : "text-neutral-500"}`;
+    `flex shrink-0 items-center gap-1 whitespace-nowrap rounded px-1.5 py-1 hover:bg-neutral-100 dark:hover:bg-neutral-800 ${on ? "text-blue-600 dark:text-blue-400" : "text-neutral-500"}`;
 
   // Only one tab row when there is a single view and nothing to configure.
   if (!actions && data.views.length < 2) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-1 border-b border-neutral-200 pb-1 text-sm dark:border-neutral-800">
-      <div role="tablist" aria-label={t("view.tabs")} className="flex min-w-0 flex-wrap items-center gap-0.5">
+    // On a phone the tabs and the tools each scroll inside their own strip: the page never gets wider than the screen.
+    <div className="flex min-w-0 flex-wrap items-center gap-1 border-b border-neutral-200 pb-1 text-sm dark:border-neutral-800">
+      <div
+        role="tablist"
+        aria-label={t("view.tabs")}
+        data-view-tabs
+        className="flex min-w-0 max-w-full items-center gap-0.5 overflow-x-auto [scrollbar-width:none] sm:flex-wrap sm:overflow-visible"
+      >
         {data.views.map((v) => (
           <button
             key={v.id}
             role="tab"
             aria-selected={v.id === view.id}
             onClick={(e) => (v.id === view.id ? editable && setMenu({ kind: "view", anchor: e.currentTarget }) : onSelect(v.id))}
-            className={`flex items-center gap-1.5 rounded px-2 py-1 ${v.id === view.id ? "bg-neutral-100 font-medium text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100" : "text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800"}`}
+            className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded px-2 py-1 ${v.id === view.id ? "bg-neutral-100 font-medium text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100" : "text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800"}`}
           >
             <ViewIcon type={v.type} /> <span className="max-w-40 truncate">{v.name}</span>
           </button>
@@ -128,7 +134,7 @@ export function ViewBar({
             data-print-hide
             aria-label={t("view.add")}
             onClick={(e) => setMenu({ kind: "add", anchor: e.currentTarget })}
-            className="rounded p-1 text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+            className="shrink-0 rounded p-1 text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800"
           >
             <Plus size={16} />
           </button>
@@ -144,7 +150,11 @@ export function ViewBar({
         </span>
       )}
       {actions && (
-        <div className="ml-auto flex items-center gap-0.5" data-print-hide>
+        <div
+          className="ml-auto flex min-w-0 max-w-full items-center gap-0.5 overflow-x-auto [scrollbar-width:none]"
+          data-print-hide
+          data-view-tools
+        >
           {!editable && rowsEditable && (
             <button className={tool(false)} onClick={() => setAutomations(true)} data-automations-button>
               <Zap size={14} /> {t("automation.button")}

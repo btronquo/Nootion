@@ -221,6 +221,9 @@ function GraphCanvas({ nodes, links, focus, onFocus }: { nodes: Node[]; links: L
     let dragging: Node | null = null;
     let panning: { x: number; y: number } | null = null;
     let moved = false;
+    // Fingers (or the mouse) on the canvas, by pointer, so that two of them pinch-zoom.
+    const pointers = new Map<number, { x: number; y: number }>();
+    let pinch: { d: number; wx: number; wy: number; k: number } | null = null;
     // Until the reader moves or zooms, the view keeps the whole graph in sight.
     let touched = false;
     function fit() {
@@ -411,10 +414,39 @@ function GraphCanvas({ nodes, links, focus, onFocus }: { nodes: Node[]; links: L
       return best;
     };
 
+    // Lets go of the dot being dragged, if any.
+    const release = () => {
+      if (!dragging) return;
+      dragging.fx = null;
+      dragging.fy = null;
+      sim.alphaTarget(0);
+      dragging = null;
+    };
+    const local = (p: { x: number; y: number }) => {
+      const rect = el.getBoundingClientRect();
+      return { x: p.x - rect.left - width / 2, y: p.y - rect.top - height / 2 };
+    };
+    // Two fingers: the point of the graph between them stays between them, and their spread sets the zoom.
+    const startPinch = () => {
+      const [a, b] = [...pointers.values()];
+      const m = local({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, wx: (m.x - view.x) / view.k, wy: (m.y - view.y) / view.k, k: view.k };
+    };
+
     const onDown = (e: PointerEvent) => {
       // The right button is for the local graph (see onContext).
       if (e.button !== 0) return;
       el.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      touched = true;
+      if (pointers.size >= 2) {
+        // A second finger turns a drag or a pan into a pinch, and the touch is no longer a tap.
+        release();
+        panning = null;
+        moved = true;
+        if (pointers.size === 2) startPinch();
+        return;
+      }
       moved = false;
       const n = nodeAt(e);
       if (n) {
@@ -423,10 +455,18 @@ function GraphCanvas({ nodes, links, focus, onFocus }: { nodes: Node[]; links: L
         n.fy = n.y;
         sim.alphaTarget(0.3).restart();
       } else panning = { x: e.clientX - view.x, y: e.clientY - view.y };
-      touched = true;
     };
     const onMove = (e: PointerEvent) => {
-      if (dragging) {
+      if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pinch && pointers.size >= 2) {
+        const [a, b] = [...pointers.values()];
+        const m = local({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+        const k = Math.min(4, Math.max(0.2, (pinch.k * Math.hypot(a.x - b.x, a.y - b.y)) / pinch.d));
+        view.k = k;
+        view.x = m.x - pinch.wx * k;
+        view.y = m.y - pinch.wy * k;
+        draw();
+      } else if (dragging) {
         moved = true;
         const p = toWorld(e);
         dragging.fx = p.x;
@@ -445,14 +485,20 @@ function GraphCanvas({ nodes, links, focus, onFocus }: { nodes: Node[]; links: L
         }
       }
     };
-    const onUp = () => {
-      if (dragging) {
-        if (!moved) navigate(`/page/${dragging.id}`);
-        dragging.fx = null;
-        dragging.fy = null;
-        sim.alphaTarget(0);
+    const onUp = (e: PointerEvent) => {
+      if (!pointers.delete(e.pointerId)) return;
+      if (pinch) {
+        if (pointers.size >= 2) startPinch();
+        else {
+          pinch = null;
+          // The finger left on the canvas carries on panning from where it is.
+          const rest = [...pointers.values()][0];
+          if (rest) panning = { x: rest.x - view.x, y: rest.y - view.y };
+        }
+        return;
       }
-      dragging = null;
+      if (dragging && !moved && e.type === "pointerup") navigate(`/page/${dragging.id}`);
+      release();
       panning = null;
     };
     const onWheel = (e: WheelEvent) => {
@@ -477,18 +523,28 @@ function GraphCanvas({ nodes, links, focus, onFocus }: { nodes: Node[]; links: L
     el.addEventListener("pointerdown", onDown);
     el.addEventListener("pointermove", onMove);
     el.addEventListener("pointerup", onUp);
+    el.addEventListener("pointercancel", onUp);
     el.addEventListener("pointerleave", onLeave);
+    // Some mobile browsers (Firefox on Android) still zoom the page under touch-action: none;
+    // cancelling the touches on the canvas keeps the gestures for the graph.
+    // A single finger's touchstart is left alone, so that a long press still opens the local graph.
+    const onTouch = (e: TouchEvent) => {
+      if (e.cancelable && (e.type === "touchmove" || e.touches.length > 1)) e.preventDefault();
+    };
+    el.addEventListener("touchstart", onTouch, { passive: false });
+    el.addEventListener("touchmove", onTouch, { passive: false });
+    // Safari's own pinch events.
+    const onGesture = (e: Event) => e.preventDefault();
+    el.addEventListener("gesturestart", onGesture);
+    el.addEventListener("gesturechange", onGesture);
     // A right click (or a long press) shows the pages around the one clicked.
     const onContext = (e: MouseEvent) => {
       const n = nodeAt(e);
       if (!n) return;
       e.preventDefault();
-      if (dragging) {
-        dragging.fx = null;
-        dragging.fy = null;
-        sim.alphaTarget(0);
-        dragging = null;
-      }
+      // A long press during a pinch is not a request for the local graph.
+      if (pointers.size > 1 || pinch) return;
+      release();
       focusOn.current(n.id);
     };
     el.addEventListener("wheel", onWheel, { passive: false });
@@ -501,7 +557,12 @@ function GraphCanvas({ nodes, links, focus, onFocus }: { nodes: Node[]; links: L
       el.removeEventListener("pointerdown", onDown);
       el.removeEventListener("pointermove", onMove);
       el.removeEventListener("pointerup", onUp);
+      el.removeEventListener("pointercancel", onUp);
       el.removeEventListener("pointerleave", onLeave);
+      el.removeEventListener("touchstart", onTouch);
+      el.removeEventListener("touchmove", onTouch);
+      el.removeEventListener("gesturestart", onGesture);
+      el.removeEventListener("gesturechange", onGesture);
       el.removeEventListener("wheel", onWheel);
     };
   }, [nodes, links, navigate, focus]);

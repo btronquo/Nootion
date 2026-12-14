@@ -11,8 +11,11 @@ import { App } from "./App";
 import "./index.css";
 
 import { initTheme } from "./lib/theme";
+import { installDragGuard } from "./lib/dragGuard";
 
 initTheme();
+// A link of the app dropped where nothing takes it must not make the browser load it (and reload the app).
+installDragGuard();
 
 // Makes the app installable on phones and computers (production builds only: in development, Vite serves the code).
 if (import.meta.env.PROD && "serviceWorker" in navigator) {

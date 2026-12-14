@@ -5,6 +5,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [5.0.1] - 2026-12-14
+
+### Fixed
+
+- Graph on phones and tablets: two fingers pinch to zoom the graph and one finger drags it, without the page itself
+  zooming (Firefox on Android, installed app included). Lifting a finger during a pinch carries on panning, and a
+  pinch no longer opens the page under a finger (#96).
+- Sidebar on phones: tapping a page or a favorite no longer sometimes reloads the whole app instead of opening it
+  (Firefox on Android, installed app included). On touch screens the rows are no longer dragged, and a link of the
+  app dropped where nothing takes it is no longer opened by the browser. Favorites are put in order with up and
+  down arrows there instead. Pages are still moved from their "…" menu (#95).
+- Databases on phones: the row of view tabs and the toolbar no longer widen the page, which then scrolled sideways;
+  each now scrolls inside its own strip (#94).
+
 ## [5.0.0] - 2026-12-11
 
 ### Added
@@ -941,6 +955,7 @@ First public version.
 - Markdown (.zip), CSV and JSON export, CSV import, full backup download.
 - Single Docker image (amd64 and arm64), data in `/data`, migrations applied at startup.
 
+[5.0.1]: ../../releases/tag/v5.0.1
 [5.0.0]: ../../releases/tag/v5.0.0
 [4.4.0]: ../../releases/tag/v4.4.0
 [4.3.1]: ../../releases/tag/v4.3.1
