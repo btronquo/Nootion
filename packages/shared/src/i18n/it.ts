@@ -357,6 +357,7 @@ export const it: Catalogue = {
   "block.editedBy": "Ultima modifica di {name}",
   "block.linkCopied": "Link copiato",
   "block.moveDown": "Sposta giù",
+  "block.moveToPageFailed": "Non è stato possibile spostare i blocchi in questa pagina.",
   "block.moveUp": "Sposta su",
   "block.noAction": "Nessuna azione",
   "block.search": "Cerca azioni…",

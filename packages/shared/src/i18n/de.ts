@@ -359,6 +359,7 @@ export const de: Catalogue = {
   "block.editedBy": "Zuletzt bearbeitet von {name}",
   "block.linkCopied": "Link kopiert",
   "block.moveDown": "Nach unten",
+  "block.moveToPageFailed": "Die Blöcke konnten nicht auf diese Seite verschoben werden.",
   "block.moveUp": "Nach oben",
   "block.noAction": "Keine Aktion",
   "block.search": "Aktionen suchen…",
