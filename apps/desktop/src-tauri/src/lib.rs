@@ -1,12 +1,14 @@
-//! Nootion for Windows, macOS and Linux.
+//! Nootion for Windows, macOS, Linux and Android (for Googlebooks).
 //!
 //! The window first shows a small built-in page (`launcher/`) to pick or add a Nootion server, then loads that
 //! server's own web app: the interface, offline mode and updates all come from the server, as in a browser.
 //! Pages loaded from a server get no access to the app's commands (see `capabilities/default.json`).
 //! "On this computer" runs that same server in the background, with its data in the app's folder (`local.rs`).
+//! The Android build has no menu bar and no local server: it only connects to Nootion servers.
 
 mod i18n;
 mod local;
+#[cfg(desktop)]
 mod menu;
 mod probe;
 mod profiles;
@@ -119,6 +121,7 @@ fn open_server(window: WebviewWindow, state: State<'_, AppState>, id: String) ->
 }
 
 /// Back to the server picker. `?choose` keeps it from reopening the last server by itself.
+#[cfg(desktop)] // from the menu bar
 pub(crate) fn show_launcher(app: &AppHandle) {
     let Some(window) = app.get_webview_window(MAIN) else { return };
     let _ = window.set_title("Nootion");
@@ -127,12 +130,12 @@ pub(crate) fn show_launcher(app: &AppHandle) {
     }
 }
 
-/// `tauri://localhost/` on macOS and Linux, `http://tauri.localhost/` on Windows.
+/// `tauri://localhost/` on macOS and Linux, `http://tauri.localhost/` on Windows and Android.
 fn launcher_url(app: &AppHandle) -> Url {
     let _ = app;
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "android"))]
     let base = "http://tauri.localhost/";
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "android")))]
     let base = "tauri://localhost/";
     if cfg!(dev) {
         if let Some(dev) = app.config().build.dev_url.clone() {
@@ -149,11 +152,10 @@ fn is_launcher(app: &AppHandle, url: &Url) -> bool {
 fn create_main_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     let handle = app.clone();
     let opener = app.clone();
-    WebviewWindowBuilder::new(app, MAIN, WebviewUrl::App("index.html".into()))
-        .title("Nootion")
-        .inner_size(1280.0, 840.0)
-        .min_inner_size(400.0, 500.0)
-        .center()
+    let builder = WebviewWindowBuilder::new(app, MAIN, WebviewUrl::App("index.html".into()));
+    #[cfg(desktop)]
+    let builder = builder.title("Nootion").inner_size(1280.0, 840.0).min_inner_size(400.0, 500.0).center();
+    builder
         // On Windows, the webview's native drag and drop handler (made to receive dropped files) takes every drag,
         // so the page's HTML5 drag and drop never starts: blocks, sidebar pages, board cards... could not be moved.
         // Without it, dropped files reach the page as in a browser. Nothing here listens to Tauri's drop events.
@@ -166,10 +168,13 @@ fn create_main_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
             NewWindowResponse::Deny
         })
         .on_page_load(move |window, payload| {
-            if payload.event() == PageLoadEvent::Finished && !is_launcher(&handle, payload.url()) {
-                menu::set_server_items(&handle, true);
-            } else if payload.event() == PageLoadEvent::Finished {
-                menu::set_server_items(&handle, false);
+            if payload.event() != PageLoadEvent::Finished {
+                return;
+            }
+            let on_server = !is_launcher(&handle, payload.url());
+            #[cfg(desktop)]
+            menu::set_server_items(&handle, on_server);
+            if !on_server {
                 let _ = window.set_title("Nootion");
             }
         })
@@ -178,7 +183,9 @@ fn create_main_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(desktop)]
+    let builder = builder
         // A second launch brings the open window to the front instead of starting another app.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             if let Some(w) = app.get_webview_window(MAIN) {
@@ -187,7 +194,8 @@ pub fn run() {
                 let _ = w.set_focus();
             }
         }))
-        .plugin(tauri_plugin_window_state::Builder::default().build())
+        .plugin(tauri_plugin_window_state::Builder::default().build());
+    builder
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![launcher_state, check_server, add_server, remove_server, open_server, open_local])
         .setup(|app| {
@@ -196,8 +204,11 @@ pub fn run() {
             let profiles = store.load();
             app.manage(AppState { store, profiles: Mutex::new(profiles) });
             app.manage(local::Local::default());
-            app.set_menu(menu::build(app.handle())?)?;
-            app.on_menu_event(menu::handle);
+            #[cfg(desktop)]
+            {
+                app.set_menu(menu::build(app.handle())?)?;
+                app.on_menu_event(menu::handle);
+            }
             create_main_window(app.handle())?;
             Ok(())
         })
