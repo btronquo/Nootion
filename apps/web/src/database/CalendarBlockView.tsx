@@ -28,6 +28,7 @@ import { dbKey, useDatabaseList } from "./hooks";
 import { Popover } from "./Popover";
 import { copyText } from "../lib/browser";
 import { pageIcon } from "../lib/icons";
+import { markNewPage } from "../lib/newPage";
 
 export interface Loaded {
   source: CalendarSource;
@@ -97,6 +98,7 @@ export function CalendarBlockView({ node, updateAttributes, editor, extension }:
       body: { values: { [prop.id]: { start: day, end: null } } },
     });
     await qc.invalidateQueries({ queryKey: dbKey(data.id) });
+    markNewPage(row.id);
     openRow(`/page/${row.id}`);
   };
 

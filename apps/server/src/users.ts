@@ -29,6 +29,7 @@ export function toPublicUser(u: UserRow): PublicUser {
     blockRestore: u.blockRestore,
     pdfPreview: u.pdfPreview,
     pageProperties: u.pageProperties,
+    nameNewPages: u.nameNewPages,
     createdAt: u.createdAt.toISOString(),
   };
 }

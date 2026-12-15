@@ -75,6 +75,7 @@ import { galleryKey, openTemplateGallery, useGallery } from "../components/Templ
 import { PageSkeleton } from "../components/Skeleton";
 import { FontTiles } from "../components/FontPicker";
 import { usePageFontFamily, usePageFonts } from "../lib/fonts";
+import { focusTitle, markNewPage, takeNewPage, useNameNewPages } from "../lib/newPage";
 
 /** A page, by the id in the address (or the one given, for the home page). */
 export function PagePage({ id: given }: { id?: string }) {
@@ -148,6 +149,14 @@ function PageView({ page }: { page: PageDetail }) {
   useEffect(() => {
     if (canEdit && !page.title) titleRef.current?.focus();
   }, [canEdit, page.title]);
+
+  // A page just created by this person opens ready to be named: the cursor in its title, its text selected.
+  const nameNewPages = useNameNewPages().enabled;
+  useEffect(() => {
+    if (takeNewPage(page.id) && nameNewPages && canEdit && !page.home) focusTitle(titleRef.current);
+    // Only when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page.id]);
 
   useEffect(() => {
     const el = titleRef.current;
@@ -544,6 +553,7 @@ function usePalette(
       run: async () => {
         const res = await api<{ page: PageSummary }>("/pages", { method: "POST", body: { workspaceId: page.workspaceId, parentId: page.id, title: "" } });
         await refresh();
+        markNewPage(res.page.id);
         navigate(`/page/${res.page.id}`);
       },
     },

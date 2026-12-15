@@ -60,6 +60,7 @@ import { workspaceName } from "../lib/labels";
 import { SectionCard, SectionNav, useCurrentSection, useScrollToHash, type NavSection } from "../components/SectionNav";
 import { askConfirm } from "../lib/confirm";
 import { PagePropertiesChoice } from "../components/PagePropertiesChoice";
+import { useNameNewPages } from "../lib/newPage";
 
 /** The page's sections, in order: the menu on the left and the cards share these ids (links like /account#import). */
 const SECTIONS: (NavSection & { memberOnly?: boolean })[] = [
@@ -589,6 +590,7 @@ function ThemeSection() {
   const tabs = useTabs();
   const dailyNotes = useDailyNotes();
   const localGraph = useLocalGraph();
+  const nameNewPages = useNameNewPages();
   const { user, refresh } = useSession();
   const setBlockRestore = async (on: boolean) => {
     await api("/auth/me", { method: "PATCH", body: { blockRestore: on } });
@@ -662,6 +664,19 @@ function ThemeSection() {
           </span>
         </label>
       )}
+      <label className="mt-4 flex items-start gap-2 text-sm">
+        <input
+          type="checkbox"
+          className="mt-0.5 h-4 w-4 accent-blue-600"
+          checked={nameNewPages.enabled}
+          onChange={(e) => void nameNewPages.setEnabled(e.target.checked)}
+          data-name-new-pages-setting
+        />
+        <span>
+          {t("account.nameNewPages")}
+          <span className="mt-0.5 block text-xs text-neutral-500">{t("account.nameNewPagesHelp")}</span>
+        </span>
+      </label>
       {user?.role !== "guest" && (
         <label className="mt-4 flex items-start gap-2 text-sm">
           <input

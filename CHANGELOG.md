@@ -7,6 +7,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- Name a page as soon as it's created (#93): a new page opens with the cursor in its title, its text selected (a
+  template's title, for one), from the sidebar, the command palette, the template gallery or a database's new row; the
+  "/page" command opens the subpage it makes too. A personal setting, on by default, in My account > Appearance and
+  in the guided tour.
 - Database pages: hide the properties of a row opened as a page (#98). Each property can be set to *Always show*,
   *Hide when empty* or *Always hide*, from its name on the page or from its column menu; hidden ones go under
   "N more properties". My account > Appearance and the guided tour choose how properties show (shown, folded or

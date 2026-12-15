@@ -60,8 +60,8 @@ import { pageIcon } from "../lib/icons";
 export interface CommandContext {
   pageId: string;
   workspaceId: string;
-  /** Called after a subpage is created, so the sidebar can refresh. */
-  onPageCreated: () => void;
+  /** Called after a subpage is created (its id for a page, which may then open), so the sidebar can refresh. */
+  onPageCreated: (pageId?: string) => void | Promise<void>;
   /** Pages the user can link to, for "@". */
   linkablePages: () => PageSummary[];
   /** Database rows whose title has the words typed after "@" (rows are not in the page trees). */
@@ -147,7 +147,7 @@ export function slashItems(ctx: CommandContext, omit: ReadonlySet<string> = new 
           body: { workspaceId: ctx.workspaceId, parentId: ctx.pageId, title: "", linkInParent: false },
         });
         e.chain().focus().insertPageLink({ pageId: res.page.id, title: "" }).run();
-        ctx.onPageCreated();
+        await ctx.onPageCreated(res.page.id);
       },
       "subpage",
     ),

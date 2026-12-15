@@ -59,6 +59,8 @@ export const fr: Messages = {
   "account.nav.services": "Services connectés",
   "account.nav.themes": "Thèmes",
   "account.nav.twoFactor": "Double facteur",
+  "account.nameNewPages": "Nommer une page dès sa création",
+  "account.nameNewPagesHelp": "Une nouvelle page s'ouvre aussitôt, le curseur dans son titre et son texte sélectionné : il suffit de taper son nom. La commande /page ouvre aussi la sous-page qu'elle crée.",
   "account.newPassword": "Nouveau mot de passe",
   "account.otherDevices": "Les autres appareils connectés à ce compte seront déconnectés.",
   "account.pageProperties": "Propriétés des pages de base de données",
@@ -2625,6 +2627,7 @@ export const fr: Messages = {
   "tour.done.title": "À vous de jouer",
   "tour.editor.body":
     "Chaque page est faite de blocs : texte, titres, listes, cases à cocher, tableaux, encadrés, sections dépliables, colonnes, images, fichiers, vidéos, dessins… Les pages contiennent des sous-pages, aussi loin que vous voulez.",
+  "tour.editor.nameNewPages": "Nommer chaque nouvelle page dès sa création",
   "tour.editor.tipDrag": "Glissez un bloc par sa poignée pour le déplacer, ou à côté d'un autre pour faire des colonnes.",
   "tour.editor.tipMarkdown": "Les raccourcis Markdown marchent en tapant : titres, listes, cases à cocher.",
   "tour.editor.tipSlash": "Tapez <b>/</b> pour insérer n'importe quel bloc.",
