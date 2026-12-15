@@ -3,15 +3,30 @@ import { Link } from "react-router-dom";
 import type { NodeViewProps } from "@tiptap/react";
 import { NodeViewWrapper } from "@tiptap/react";
 import { BarChart3 } from "lucide-react";
-import { intlLocale, orderedOptions, t, type DatabaseProperty, type DatabaseRow, type DateValue } from "@nootion/shared";
+import {
+  intlLocale,
+  METRIC_PERIODS,
+  orderedOptions,
+  periodKey,
+  t,
+  type DatabaseProperty,
+  type DatabaseRow,
+  type DateValue,
+  type MessageKey,
+  type MetricPeriod,
+} from "@nootion/shared";
 import { useUserDirectory } from "../../lib/queries";
 import { pageTitle } from "../../lib/tree";
 import { pageIcon } from "../../lib/icons";
 import { formatNumber, formatValue } from "../../database/format";
 import { Widget, empty, isPublic } from "../HomeWidgets";
-import { DatabaseFields, Field, OPTION_HEX, PALETTE, field, useSettings, useViewRows } from "./shared";
+import { DatabaseFields, Field, OPTION_HEX, PALETTE, field, periodLabel, useSettings, useViewRows } from "./shared";
 
 type Kind = "bar" | "column" | "line" | "donut";
+/** How the rows of a group make its value, when the value is a column (else: the number of rows). */
+type Fn = "sum" | "average" | "min" | "max";
+const FNS: Fn[] = ["sum", "average", "min", "max"];
+const FN_LABEL: Record<Fn, MessageKey> = { sum: "widget.chartSum", average: "widget.chartAverage", min: "widget.chartMin", max: "widget.chartMax" };
 interface Group {
   key: string;
   label: string;
@@ -19,16 +34,32 @@ interface Group {
   color: string;
 }
 
-const GROUPABLE = ["status", "select", "multi_select", "checkbox", "person", "created_by", "last_edited_by", "date", "created_time", "last_edited_time", "text", "url", "email", "number"];
+const DATE_TYPES = ["date", "created_time", "last_edited_time"];
+const GROUPABLE = [
+  "status",
+  "select",
+  "multi_select",
+  "checkbox",
+  "person",
+  "created_by",
+  "last_edited_by",
+  "date",
+  "created_time",
+  "last_edited_time",
+  "text",
+  "url",
+  "email",
+  "number",
+];
 const MAX_GROUPS = 12;
-
-const monthLabel = (key: string) => new Date(`${key}-01T00:00:00`).toLocaleDateString(intlLocale(), { month: "short", year: "numeric" });
+const MAX_DATES = 24;
 
 /** Keys (with labels and colors) a row falls under, for a grouping column. */
 function keysOf(
   row: DatabaseRow,
   prop: DatabaseProperty | undefined,
   people: Record<string, string>,
+  period: MetricPeriod = "month",
 ): { key: string; label: string; color?: string; order?: number }[] {
   if (!prop) return [{ key: "all", label: t("widget.chartAll") }];
   const v = prop.type === "title" ? row.title : row.values[prop.id];
@@ -57,8 +88,9 @@ function keysOf(
     case "created_time":
     case "last_edited_time": {
       const iso = typeof v === "string" ? v : (v as DateValue).start;
-      const key = iso.slice(0, 7);
-      return [{ key, label: monthLabel(key), order: Number(key.replace("-", "")) }];
+      const key = periodKey(iso, period);
+      // Keys of one period sort in time as text (see groups()).
+      return key ? [{ key, label: periodLabel(key, period), order: 0 }] : [none];
     }
     default: {
       const text = formatValue(prop, v, people);
@@ -67,57 +99,102 @@ function keysOf(
   }
 }
 
-function groups(rows: DatabaseRow[], props: DatabaseProperty[], groupBy: string | null, measure: string, people: Record<string, string>): Group[] {
+function groups(
+  rows: DatabaseRow[],
+  props: DatabaseProperty[],
+  groupBy: string | null,
+  measure: string,
+  people: Record<string, string>,
+  opts: { fn?: Fn; period?: MetricPeriod; cumulative?: boolean } = {},
+): Group[] {
   const prop = props.find((p) => p.id === groupBy);
   const num = props.find((p) => p.id === measure);
-  const map = new Map<string, { label: string; value: number; color?: string; order?: number }>();
+  const fn = num ? (opts.fn ?? "sum") : "sum";
+  const isDate = !!prop && DATE_TYPES.includes(prop.type);
+  const map = new Map<string, { label: string; value: number; n: number; color?: string; order?: number }>();
   for (const row of rows) {
-    const n = num ? Number(row.values[num.id]) : 1;
-    if (num && !Number.isFinite(n)) continue;
-    for (const k of keysOf(row, prop, people)) {
-      const g = map.get(k.key) ?? { label: k.label, value: 0, color: k.color, order: k.order };
-      g.value += n;
+    const raw = num ? row.values[num.id] : 1;
+    const n = Number(raw);
+    if (num && (raw === null || raw === undefined || !Number.isFinite(n))) continue;
+    for (const k of keysOf(row, prop, people, opts.period)) {
+      const g = map.get(k.key) ?? { label: k.label, value: fn === "min" ? Infinity : fn === "max" ? -Infinity : 0, n: 0, color: k.color, order: k.order };
+      g.value = fn === "min" ? Math.min(g.value, n) : fn === "max" ? Math.max(g.value, n) : g.value + n;
+      g.n++;
       map.set(k.key, g);
     }
   }
-  let list = [...map].map(([key, g]) => ({ key, ...g }));
+  let list = [...map].map(([key, g]) => ({ key, ...g, value: fn === "average" ? g.value / g.n : Math.round(g.value * 1e9) / 1e9 }));
   // Options and dates keep their order; anything else goes from the biggest.
   const ordered = list.some((g) => g.order !== undefined && g.order < 1e9);
-  list.sort((a, b) => (ordered ? (a.order ?? 1e8) - (b.order ?? 1e8) : b.value - a.value));
-  if (list.length > MAX_GROUPS) {
+  list.sort((a, b) =>
+    isDate ? (a.key === "" ? 1 : b.key === "" ? -1 : a.key.localeCompare(b.key)) : ordered ? (a.order ?? 1e8) - (b.order ?? 1e8) : b.value - a.value,
+  );
+  // A running total: each group adds up those before it (a balance over the months, rather than each month's total).
+  if (opts.cumulative && fn === "sum") {
+    let sum = 0;
+    for (const g of list) g.value = sum = Math.round((sum + g.value) * 1e9) / 1e9;
+  }
+  // Dates keep their most recent periods; anything else gathers the smallest groups under "Others".
+  if (isDate && list.length > MAX_DATES) list = [...list.filter((g) => g.key !== "").slice(-MAX_DATES), ...list.filter((g) => g.key === "")];
+  else if (list.length > MAX_GROUPS) {
     const rest = list.slice(MAX_GROUPS - 1);
     list = [
       ...list.slice(0, MAX_GROUPS - 1),
-      { key: "_other", label: t("widget.chartOther"), value: rest.reduce((s, g) => s + g.value, 0), color: undefined, order: undefined },
+      { key: "_other", label: t("widget.chartOther"), value: rest.reduce((s, g) => s + g.value, 0), n: 0, color: undefined, order: undefined },
     ];
   }
   return list.map((g, i) => ({ key: g.key, label: g.label, value: g.value, color: g.color ?? PALETTE[i % PALETTE.length]! }));
 }
 
 export function ChartView({ node, updateAttributes, editor, extension }: NodeViewProps) {
-  const attrs = node.attrs as { databaseId: string | null; viewId: string | null; kind: Kind; groupBy: string | null; measure: string };
+  const attrs = node.attrs as {
+    databaseId: string | null;
+    viewId: string | null;
+    kind: Kind;
+    groupBy: string | null;
+    measure: string;
+    fn: Fn;
+    period: MetricPeriod;
+    cumulative: boolean;
+    title: string;
+  };
   const editable = editor.isEditable && !isPublic(extension);
   const settings = useSettings();
   const { db, data, rows } = useViewRows(isPublic(extension) ? null : attrs.databaseId, attrs.viewId);
   const directory = useUserDirectory();
   const people = useMemo(() => Object.fromEntries((directory.data ?? []).map((u) => [u.id, u.name])), [directory.data]);
   const props = useMemo(() => data?.properties ?? [], [data?.properties]);
-  const groupProp = props.find((p) => p.id === attrs.groupBy) ?? props.find((p) => p.type === "status" || p.type === "select") ?? props.find((p) => GROUPABLE.includes(p.type));
+  const groupProp =
+    props.find((p) => p.id === attrs.groupBy) ?? props.find((p) => p.type === "status" || p.type === "select") ?? props.find((p) => GROUPABLE.includes(p.type));
   const numberProp = props.find((p) => p.id === attrs.measure);
   const list = useMemo(
-    () => (data ? groups(rows, props, groupProp?.id ?? null, attrs.measure, people) : []),
-    [data, rows, props, groupProp?.id, attrs.measure, people],
+    () =>
+      data
+        ? groups(rows, props, groupProp?.id ?? null, attrs.measure, people, {
+            fn: attrs.fn,
+            period: attrs.period,
+            cumulative: attrs.cumulative && attrs.kind !== "donut",
+          })
+        : [],
+    [data, rows, props, groupProp?.id, attrs.measure, people, attrs.fn, attrs.period, attrs.cumulative, attrs.kind],
   );
   const fmt = (n: number) => (numberProp ? formatNumber(n, numberProp) : n.toLocaleString(intlLocale()));
   if (isPublic(extension)) return <NodeViewWrapper />;
 
+  const isDate = !!groupProp && DATE_TYPES.includes(groupProp.type);
   const title = data ? (
-    <Link to={`/page/${attrs.databaseId}`} className="hover:underline">
-      {pageIcon(data.icon) ?? "🗃"} {pageTitle(data.title)}
-      {groupProp && <span className="font-normal text-neutral-400"> · {numberProp ? `${numberProp.name} / ${groupProp.name}` : groupProp.name}</span>}
-    </Link>
+    attrs.title ? (
+      <Link to={`/page/${attrs.databaseId}`} className="hover:underline">
+        {attrs.title}
+      </Link>
+    ) : (
+      <Link to={`/page/${attrs.databaseId}`} className="hover:underline">
+        {pageIcon(data.icon) ?? "🗃"} {pageTitle(data.title)}
+        {groupProp && <span className="font-normal text-neutral-400"> · {numberProp ? `${numberProp.name} / ${groupProp.name}` : groupProp.name}</span>}
+      </Link>
+    )
   ) : (
-    t("widget.chart")
+    attrs.title || t("widget.chart")
   );
 
   return (
@@ -178,10 +255,46 @@ export function ChartView({ node, updateAttributes, editor, extension }: NodeVie
                     .filter((p) => p.type === "number" || p.type === "currency" || p.type === "percent")
                     .map((p) => (
                       <option key={p.id} value={p.id}>
-                        {t("widget.chartSum", { name: p.name })}
+                        {p.name}
                       </option>
                     ))}
                 </select>
+              </Field>
+              {numberProp && (
+                <Field label={t("widget.metricCalc")}>
+                  <select className={field} value={attrs.fn ?? "sum"} onChange={(e) => updateAttributes({ fn: e.target.value })}>
+                    {FNS.map((fn) => (
+                      <option key={fn} value={fn}>
+                        {t(FN_LABEL[fn], { name: numberProp.name })}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              )}
+              {isDate && (
+                <Field label={t("widget.chartPeriod")}>
+                  <select className={field} value={attrs.period ?? "month"} onChange={(e) => updateAttributes({ period: e.target.value })}>
+                    {METRIC_PERIODS.map((p) => (
+                      <option key={p} value={p}>
+                        {t(`widget.period_${p}` as MessageKey)}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              )}
+              {attrs.kind !== "donut" && (attrs.fn ?? "sum") === "sum" && (
+                <label className="flex items-start gap-2 text-xs">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 accent-blue-600"
+                    checked={!!attrs.cumulative}
+                    onChange={(e) => updateAttributes({ cumulative: e.target.checked })}
+                  />
+                  <span>{t("widget.metricCumulative")}</span>
+                </label>
+              )}
+              <Field label={t("widget.chartTitle")}>
+                <input className={field} value={attrs.title ?? ""} onChange={(e) => updateAttributes({ title: e.target.value })} />
               </Field>
               <p className="text-xs text-neutral-400">{t("widget.viewHelp")}</p>
             </>

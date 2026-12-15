@@ -105,7 +105,7 @@ export const publicRoutes: FastifyPluginAsync = async (app) => {
       attrs.images = attrs.images.map((src) =>
         typeof src === "string" ? src.replace(/^\/api\/attachments\/([0-9a-f-]{36})/, `/api/public/${link.token}/attachments/$1`) : src,
       );
-    if (attrs && "databaseId" in attrs) Object.assign(attrs, { databaseId: null, viewId: null });
+    if (attrs && "databaseId" in attrs) Object.assign(attrs, { databaseId: null, viewId: null, ...("rowId" in attrs ? { rowId: null } : {}) });
     if (attrs) {
       for (const key of ["src", "url"]) {
         const value = attrs[key];

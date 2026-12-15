@@ -7,6 +7,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- Value block for dashboards and KPIs (#97): "/value" shows one figure of a database, large. Either a calculation over
+  the rows of a view (count, sum, average, median, min, max, % checked…, the same as a table's footer) or the value of
+  one row's property (a formula or a rollup included). Each tile has a label, an icon, three sizes, a color, and
+  colors by threshold (e.g. red below 0, green from 1,000). With a date column it draws a small curve per day, week,
+  month, quarter or year (as a running total if wanted, for a balance) and the change since the previous period, in
+  green or red (a fall can be good news). Tiles update live as rows change. The demo page and the Budget template show
+  some.
+- Charts: average, minimum or maximum of a column besides the sum, dates grouped by day, week, month, quarter or year,
+  a running total for lines and columns, and a title of their own.
 - Name a page as soon as it's created (#93): a new page opens with the cursor in its title, its text selected (a
   template's title, for one), from the sidebar, the command palette, the template gallery or a database's new row; the
   "/page" command opens the subpage it makes too. A personal setting, on by default, in My account > Appearance and
