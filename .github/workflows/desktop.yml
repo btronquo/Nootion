@@ -1,6 +1,7 @@
-# The desktop app (apps/desktop): checks on every change to it, installers for Windows, macOS and Linux on a tag.
+# The desktop app (apps/desktop): checks on every change to it, installers for Windows, macOS and Linux on a tag,
+# and an Android app (.apk) for Googlebooks, the same app without the local server.
 #   - pull request or push touching apps/desktop -> Rust format, lints and tests
-#   - git tag "v1.2.3" (a Nootion release)          -> builds the three platforms and attaches them to that version's
+#   - git tag "v1.2.3" (a Nootion release)          -> builds the four platforms and attaches them to that version's
 #                                                     GitHub release (created as a draft if it doesn't exist yet)
 #   - git tag "desktop-v1.2.3", or "Run workflow"  -> same, as a separate draft pre-release (tests of the app)
 #
@@ -45,6 +46,13 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
+      # The Android build (Googlebooks) leaves out the menu bar and the local server: check that it still compiles.
+      # The runner's NDK gives the C compiler that ring (TLS) needs.
+      - run: rustup target add x86_64-linux-android
+      - run: |
+          bin="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          CC_x86_64_linux_android="$bin/x86_64-linux-android24-clang" AR_x86_64_linux_android="$bin/llvm-ar" \
+            cargo clippy --target x86_64-linux-android -- -D warnings
 
   build:
     needs: check
@@ -122,7 +130,7 @@ jobs:
           tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
           # A Nootion release (v1.2.3) gets the installers in its own release; its notes are written by hand.
           releaseName: ${{ startsWith(github.ref, 'refs/tags/v') && format('Nootion {0}', github.ref_name) || format('Nootion Desktop {0}', github.ref_name) }}
-          releaseBody: "Installers for Windows (.exe, .msi), macOS (.dmg, Apple chips and Intel) and Linux (.AppImage, .deb, .rpm)."
+          releaseBody: "Installers for Windows (.exe, .msi), macOS (.dmg, Apple chips and Intel) and Linux (.AppImage, .deb, .rpm), and Android for Googlebooks (.apk)."
           releaseDraft: true
           prerelease: ${{ !startsWith(github.ref, 'refs/tags/v') }}
       # Windows: the installers go to SignPath to be signed. A release (v1.2.3) waits for a person to approve the
@@ -166,4 +174,98 @@ jobs:
         with:
           name: nootion-desktop-${{ matrix.platform }}
           path: apps/desktop/src-tauri/target/**/release/bundle/
+          if-no-files-found: error
+
+  # Googlebooks (Android laptops) run Android apps: one .apk for their Intel (x86_64) and Arm (arm64) processors.
+  # It connects to Nootion servers; "On this computer" needs Node, which Android doesn't have. The Android project
+  # (src-tauri/gen/android) is generated here by Tauri rather than kept in the repository.
+  android:
+    needs: check
+    if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android, x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+      - run: pnpm install --frozen-lockfile --filter @nootion/desktop
+      # The runner comes with the Android SDK (ANDROID_HOME) and NDK.
+      - run: echo "NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+      - name: Android project
+        run: |
+          pnpm tauri android init --ci
+          pnpm tauri icon src-tauri/icons/icon.png
+          # Nootion servers on a home network are often plain HTTP (http://192.168.1.20:3000): Android blocks that
+          # in release builds unless the app allows it.
+          gradle=src-tauri/gen/android/app/build.gradle.kts
+          grep -q 'manifestPlaceholders\["usesCleartextTraffic"\] = "false"' "$gradle"
+          sed -i 's/manifestPlaceholders\["usesCleartextTraffic"\] = "false"/manifestPlaceholders["usesCleartextTraffic"] = "true"/' "$gradle"
+      - run: pnpm tauri android build --apk --target aarch64 --target x86_64
+      # Android only installs signed apps, and only updates an app signed with the same key. The release key is the
+      # ANDROID_KEYSTORE secret (a .jks or .p12 in base64) with ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS.
+      # Without it, a key made for this run only: the app installs, but the next one won't update it.
+      - name: Sign
+        env:
+          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          unsigned=$(ls src-tauri/gen/android/app/build/outputs/apk/universal/release/*.apk | head -1)
+          keystore="$RUNNER_TEMP/release.keystore"
+          if [ -n "$ANDROID_KEYSTORE" ]; then
+            echo "$ANDROID_KEYSTORE" | base64 --decode > "$keystore"
+          else
+            echo "::warning::No ANDROID_KEYSTORE secret: the Android app is signed with a key made for this run only."
+            export ANDROID_KEYSTORE_PASSWORD=$(openssl rand -hex 16) ANDROID_KEY_ALIAS=nootion
+            keytool -genkeypair -keystore "$keystore" -storetype PKCS12 -storepass "$ANDROID_KEYSTORE_PASSWORD" \
+              -alias "$ANDROID_KEY_ALIAS" -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Nootion"
+          fi
+          version=$(node -p "require('./package.json').version")
+          mkdir -p "$RUNNER_TEMP/android"
+          apk="$RUNNER_TEMP/android/Nootion_${version}_android.apk"
+          "$tools/zipalign" -f -p 4 "$unsigned" "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" sign --ks "$keystore" --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+            --ks-key-alias "$ANDROID_KEY_ALIAS" --out "$apk" "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" verify "$apk"
+          rm -f "$keystore"
+          echo "APK=$apk" >> "$GITHUB_ENV"
+      # With a tag, the .apk goes to the same release as the installers, which tauri-action creates once its builds
+      # are done: wait for it (40 minutes at most), then create it as a draft.
+      - if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          for _ in $(seq 80); do
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 && break
+            sleep 30
+          done
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            case "$TAG" in v*) title="Nootion $TAG"; pre="" ;; *) title="Nootion Desktop $TAG"; pre="--prerelease" ;; esac
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft $pre --title "$title" --notes ""
+          fi
+          gh release upload "$TAG" "$APK" --clobber --repo "$GITHUB_REPOSITORY"
+      - if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: nootion-android
+          path: ${{ env.APK }}
           if-no-files-found: error

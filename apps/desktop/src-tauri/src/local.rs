@@ -86,8 +86,9 @@ fn server_dir(app: &AppHandle) -> Result<PathBuf, String> {
     Err("server_missing".into())
 }
 
+/// Never on Android: there is no Node to run the server.
 pub fn available(app: &AppHandle) -> bool {
-    server_dir(app).is_ok()
+    cfg!(desktop) && server_dir(app).is_ok()
 }
 
 /// The local server's data folder (its DATA_DIR).
@@ -97,6 +98,7 @@ fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
 
 /// Where the local server reads the plugins added by hand or from Administration › Plugins (`<DATA_DIR>/plugins`),
 /// created if missing so that it can be opened before the first plugin.
+#[cfg_attr(mobile, allow(dead_code))] // only the menu bar opens it
 pub fn plugins_dir(app: &AppHandle) -> Result<PathBuf, String> {
     let dir = data_dir(app)?.join("plugins");
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
