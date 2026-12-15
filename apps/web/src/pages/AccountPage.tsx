@@ -58,6 +58,7 @@ import { copyText } from "../lib/browser";
 import { useRefreshPages, useWorkspaces } from "../lib/queries";
 import { workspaceName } from "../lib/labels";
 import { SectionCard, SectionNav, useCurrentSection, useScrollToHash, type NavSection } from "../components/SectionNav";
+import { askConfirm } from "../lib/confirm";
 
 /** The page's sections, in order: the menu on the left and the cards share these ids (links like /account#import). */
 const SECTIONS: (NavSection & { memberOnly?: boolean })[] = [
@@ -418,7 +419,7 @@ function TwoFactorSection() {
   };
   const newCodes = () =>
     void run(async () => {
-      if (!confirm(t("twoFactor.newRecoveryHelp"))) return;
+      if (!(await askConfirm(t("twoFactor.newRecoveryHelp")))) return;
       const res = await api<{ recoveryCodes: string[] }>("/auth/2fa/recovery-codes", { method: "POST", body: { password } });
       setPassword("");
       setCodes(res.recoveryCodes);
@@ -889,7 +890,7 @@ function DeleteSection() {
 
   async function deleteAccount(e: FormEvent) {
     e.preventDefault();
-    if (!password || !confirm(t("account.confirmDeleteAccount"))) return;
+    if (!password || !(await askConfirm(t("account.confirmDeleteAccount"), { danger: true }))) return;
     setBusy(true);
     setDeleteError(null);
     try {

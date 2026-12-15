@@ -5,6 +5,7 @@ import { browserSupportsWebAuthn, startRegistration, WebAuthnError } from "@simp
 import { intlLocale, t, type PasskeyInfo, type PasskeysStatus } from "@nootion/shared";
 import { api } from "../lib/api";
 import { Button, ErrorText, Field } from "./ui";
+import { askConfirm } from "../lib/confirm";
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(intlLocale(), { dateStyle: "medium" });
 
@@ -138,7 +139,7 @@ function PasskeyRow({ passkey, onChange }: { passkey: PasskeyInfo; onChange: () 
     }
   }
   async function remove() {
-    if (!confirm(t("passkeys.deleteConfirm", { name: passkey.name }))) return;
+    if (!(await askConfirm(t("passkeys.deleteConfirm", { name: passkey.name }), { danger: true }))) return;
     try {
       await api(`/auth/passkeys/${passkey.id}`, { method: "DELETE" });
       await onChange();

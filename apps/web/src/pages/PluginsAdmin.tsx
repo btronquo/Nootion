@@ -5,6 +5,7 @@ import { t, type AdminPluginInfo, type PluginSetting } from "@nootion/shared";
 import { api, ApiError } from "../lib/api";
 import { pickFiles } from "../editor/upload";
 import { Button, ErrorText, Rich } from "../components/ui";
+import { askConfirm } from "../lib/confirm";
 
 interface AdminPluginList {
   plugins: AdminPluginInfo[];
@@ -175,7 +176,7 @@ export function PluginsAdmin({ only, except }: { only?: string[]; except?: strin
               plugin={p}
               pending={update.isPending || busy}
               onUpdate={(body) => update.mutateAsync({ id: p.id, ...body })}
-              onUninstall={canInstall && !p.builtin ? () => confirm(t("plugins.confirmUninstall", { name: p.name })) && uninstall.mutate(p) : undefined}
+              onUninstall={canInstall && !p.builtin ? () => void askConfirm(t("plugins.confirmUninstall", { name: p.name }), { danger: true }).then((ok) => ok && uninstall.mutate(p)) : undefined}
             />
           ))}
         </ul>

@@ -7,6 +7,7 @@ import { useRefreshPages, useWorkspaces } from "../lib/queries";
 import { pageTitle } from "../lib/tree";
 import { Button } from "../components/ui";
 import { pageIcon } from "../lib/icons";
+import { askConfirm } from "../lib/confirm";
 
 const dateFmt = () => new Intl.DateTimeFormat(intlLocale(), { dateStyle: "medium", timeStyle: "short" });
 
@@ -25,7 +26,7 @@ export function TrashPage() {
     await refresh();
   }
   async function destroy(p: TrashedPage) {
-    if (!confirm(t("trash.confirmDelete", { title: pageTitle(p.title) }))) return;
+    if (!(await askConfirm(t("trash.confirmDelete", { title: pageTitle(p.title) }), { danger: true }))) return;
     await api(`/pages/${p.id}/permanent`, { method: "DELETE" });
     await refresh();
   }

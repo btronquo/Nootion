@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { t, type ConnectedAccount } from "@nootion/shared";
 import { api } from "../lib/api";
 import { Button } from "./ui";
+import { askConfirm } from "../lib/confirm";
 
 /** Accounts on other services that plugins keep for the user, each with a way to disconnect it. */
 export function useConnectedServices() {
@@ -11,7 +12,7 @@ export function useConnectedServices() {
 export function ConnectedServices({ accounts }: { accounts: ConnectedAccount[] }) {
   const qc = useQueryClient();
   const disconnect = async (a: ConnectedAccount) => {
-    if (!confirm(t("services.confirmDisconnect", { service: a.name }))) return;
+    if (!(await askConfirm(t("services.confirmDisconnect", { service: a.name }), { danger: true }))) return;
     await api(`/plugins/accounts/${a.pluginId}`, { method: "DELETE" });
     await qc.invalidateQueries({ queryKey: ["plugin-accounts"] });
   };

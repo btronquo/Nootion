@@ -11,6 +11,7 @@ import { toElement, type MenuAnchor } from "../components/PageMenu";
 import { IconPanel, remember } from "../components/IconPicker";
 import type { useDatabaseActions } from "./hooks";
 import { useOpenRow } from "../components/RowPeek";
+import { askConfirm } from "../lib/confirm";
 
 type Actions = ReturnType<typeof useDatabaseActions>;
 
@@ -67,8 +68,8 @@ export function RowMenu({
     void Promise.resolve(action()).catch((e: Error) => alert(e.message));
   };
 
-  function trash() {
-    if (rows.length > 1 && !confirm(t("table.confirmTrash", { count: rows.length }))) return;
+  async function trash() {
+    if (rows.length > 1 && !(await askConfirm(t("table.confirmTrash", { count: rows.length }), { danger: true }))) return;
     actions.deleteRows.mutate(rows.map((r) => r.id));
     onDone?.();
   }

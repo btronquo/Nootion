@@ -15,6 +15,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - Phones: pull to refresh no longer reloads the app when a finger moves down a little while tapping at the top of the
   sidebar or of a page (#95).
+- macOS desktop app: confirmations (delete a database column, a view, rows, a comment…) now open in a dialog of
+  the app's own. The macOS window showed no dialog at all and took it as a "Cancel", so the action never happened
+  (#103).
 
 ## [5.0.1] - 2026-12-14
 
