@@ -31,6 +31,7 @@ import { usePlugins } from "../plugins/registry";
 import { captureShortcutLabel, isMac } from "./QuickCapture";
 import { journalShortcutLabel, today, useDailyNotes } from "./Journal";
 import { Button, Rich, useClosing } from "./ui";
+import { PagePropertiesChoice } from "./PagePropertiesChoice";
 
 /** A keyboard key, drawn as on a keyboard. */
 function Key({ children }: { children: ReactNode }) {
@@ -403,6 +404,14 @@ function steps(assistant: boolean, wide: boolean): Step[] {
       body: "tour.databases.body",
       tips: [{ text: "tour.databases.tipViews" }, { text: "tour.databases.tipFormulas" }, { text: "tour.databases.tipSubitems" }],
       art: () => <DatabaseArt />,
+      action: () => (
+        <div className="mt-4 text-sm" data-tour-page-properties>
+          <span id="tour-page-properties" className="mb-1.5 block text-neutral-600 dark:text-neutral-300">
+            {t("tour.databases.properties")}
+          </span>
+          <PagePropertiesChoice labelledBy="tour-page-properties" />
+        </div>
+      ),
     },
     {
       id: "math",

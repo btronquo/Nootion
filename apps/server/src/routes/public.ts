@@ -143,6 +143,7 @@ export const publicRoutes: FastifyPluginAsync = async (app) => {
       description: p.description,
       fullWidth: p.fullWidth,
       font: p.font ?? null,
+      propertiesDisplay: p.propertiesDisplay ?? null,
       cover: p.cover?.replace(/^\/api\/attachments\//, `/api/public/${link.token}/attachments/`) ?? null,
       coverPosition: p.coverPosition,
       coverCredit: p.coverCredit ?? null,

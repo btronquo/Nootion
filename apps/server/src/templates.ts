@@ -119,6 +119,7 @@ export async function copyTree(
             description: p.description,
             fullWidth: p.fullWidth,
             font: p.font,
+            propertiesDisplay: p.propertiesDisplay,
             cover: remap(p.cover),
             coverPosition: p.coverPosition,
             coverCredit: p.coverCredit,
@@ -190,6 +191,7 @@ export async function copyTree(
             coverCredit: into.cover ? undefined : root.coverCredit,
             fullWidth: root.fullWidth,
             font: root.font,
+            propertiesDisplay: root.kind === "row" ? root.propertiesDisplay : undefined,
             updatedAt: new Date(),
           })
           .where(eq(pages.id, into.pageId))

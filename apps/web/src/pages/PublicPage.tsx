@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { CellValue, CoverCredit, DatabaseProperty, PageSummary, PublicSiteView, RelatedRow } from "@nootion/shared";
+import { splitRowProperties, type CellValue, type CoverCredit, type DatabaseProperty, type PageSummary, type PropertiesDisplay, type PublicSiteView, type RelatedRow } from "@nootion/shared";
 import { api } from "../lib/api";
 import { buildTree, pageTitle, type TreeNode } from "../lib/tree";
 import type { JSONContent } from "@tiptap/core";
@@ -40,6 +42,7 @@ export function PublicPage() {
             row: PublicRow | null;
             fullWidth: boolean;
             font?: string | null;
+            propertiesDisplay?: PropertiesDisplay | null;
             cover: string | null;
             coverPosition: number;
             coverCredit?: CoverCredit | null;
@@ -79,7 +82,7 @@ export function PublicPage() {
           <>
             {page.data.icon && <div className="mb-2 text-5xl">{pageIcon(page.data.icon)}</div>}
             <h1 className="text-3xl font-bold sm:text-4xl">{pageTitle(page.data.title)}</h1>
-            {page.data.row && <PublicRowProperties row={page.data.row} token={token} rowId={page.data.id} />}
+            {page.data.row && <PublicRowProperties key={page.data.id} row={page.data.row} token={token} rowId={page.data.id} display={page.data.propertiesDisplay ?? "shown"} />}
             {page.data.kind === "database" && page.data.description && (
               <p className="mt-2 whitespace-pre-wrap text-sm text-neutral-600 dark:text-neutral-300">{page.data.description}</p>
             )}
@@ -139,12 +142,29 @@ interface PublicRow {
   rollupTargets: Record<string, DatabaseProperty | null>;
 }
 
-function PublicRowProperties({ row, token, rowId }: { row: PublicRow; token: string; rowId: string }) {
+/** The properties of a public row: as its page shows them, without the ones hidden on it (no "N more" for visitors). */
+function PublicRowProperties({ row, token, rowId, display }: { row: PublicRow; token: string; rowId: string; display: PropertiesDisplay }) {
+  const [open, setOpen] = useState(display === "shown");
+  if (display === "hidden") return null;
+  const { shown } = splitRowProperties(
+    row.properties.filter((p) => p.type !== "title"),
+    row.values,
+  );
+  if (!shown.length) return null;
   return (
     <div className="mt-4 space-y-0.5 border-b border-neutral-200 pb-4 text-sm dark:border-neutral-800">
-      {row.properties
-        .filter((p) => p.type !== "title")
-        .map((p) => (
+      {display === "collapsed" && (
+        <button
+          type="button"
+          className="-ml-1 flex items-center gap-1 rounded px-1 py-1 text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+        >
+          {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />} {t("rowProps.collapsed", { count: shown.length })}
+        </button>
+      )}
+      {open &&
+        shown.map((p) => (
           <div key={p.id} className="flex items-start gap-2">
             <PropertyLabel prop={p} />
             <div className="min-w-0 flex-1">

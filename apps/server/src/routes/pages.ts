@@ -388,6 +388,7 @@ export const pageRoutes: FastifyPluginAsync = async (app) => {
     const { page: current } = requirePageRole(db, user.id, req.params.id, "editor");
     if (input.template !== undefined && current.kind !== "page") throw new HttpError(400, "not_a_page", t("error.templateKind"));
     if (input.description !== undefined && current.kind !== "database") throw new HttpError(400, "not_a_database", t("error.descriptionKind"));
+    if (input.propertiesDisplay !== undefined && current.kind !== "row") throw new HttpError(400, "not_a_row", t("error.propertiesDisplayKind"));
     // A locked page keeps its title, icon and cover; the same request may unlock it first.
     const touchesContent =
       input.title !== undefined ||
