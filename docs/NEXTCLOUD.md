@@ -7,6 +7,14 @@ The **Nextcloud** plugin ships with Nootion. It lets each person pick files in t
 - insert a **link** to a file or folder (`/nextcloud link`, `/nextcloud lien` in French): a card that opens it in
   Nextcloud, for people who have access to it there.
 
+Videos can be watched in a **video block** two ways:
+
+- **From Nextcloud** in an empty video block: the picker only offers videos, and the one picked is copied into the
+  page (at most `MAX_UPLOAD_MB`) and plays like an uploaded video.
+- Or paste a Nextcloud **public share link** (`https://cloud.example.org/s/…`, also a file of a shared folder) in
+  the block: the video plays from Nextcloud, without being copied, for anyone who opens the page, public pages
+  included. This needs no plugin and works with any Nextcloud server. Shares protected by a password can't play.
+
 Copies live in Nootion like uploaded files: they show on public links, are searched, exported and backed up with
 the rest, and don't change when the file changes in Nextcloud. Links stay in Nextcloud and follow its sharing rules.
 
