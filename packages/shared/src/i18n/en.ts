@@ -911,6 +911,7 @@ export const en = {
   "common.cancel": "Cancel",
   "common.choose": "Choose…",
   "common.close": "Close",
+  "common.confirm": "Confirm",
   "common.copied": "Copied",
   "common.copy": "Copy",
   "common.create": "Create",

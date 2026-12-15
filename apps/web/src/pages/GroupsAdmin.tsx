@@ -9,6 +9,7 @@ import { pageRoleLabel, workspaceRoleLabel } from "../lib/labels";
 import { pageTitle } from "../lib/tree";
 import { Avatar } from "../components/Avatar";
 import { Button, ErrorText, Field, Select } from "../components/ui";
+import { askConfirm } from "../lib/confirm";
 
 const groupsKey = ["admin", "groups"];
 
@@ -224,7 +225,7 @@ function GroupRow({
             </form>
             <Button
               variant="danger"
-              onClick={() => confirm(t("group.confirmDelete", { name: g.name })) && call.mutate({ path: base, method: "DELETE" })}
+              onClick={() => void askConfirm(t("group.confirmDelete", { name: g.name }), { danger: true }).then((ok) => ok && call.mutate({ path: base, method: "DELETE" }))}
               data-delete-group
             >
               <Trash2 size={15} /> {t("group.delete")}

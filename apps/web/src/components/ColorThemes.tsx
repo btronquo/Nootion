@@ -18,6 +18,7 @@ import { api } from "../lib/api";
 import { previewColorTheme, setColorTheme, syncColorTheme, useColorTheme } from "../lib/theme";
 import { pickFiles } from "../editor/upload";
 import { Button, CancelButton, ErrorText, Field, Modal } from "./ui";
+import { askConfirm } from "../lib/confirm";
 
 // My account › Themes: the colour themes the user makes, puts in use on this device, and shares as files.
 
@@ -115,7 +116,7 @@ export function ColorThemes() {
   }
 
   async function remove(theme: CustomTheme) {
-    if (!confirm(t("themes.confirmDelete", { name: theme.name }))) return;
+    if (!(await askConfirm(t("themes.confirmDelete", { name: theme.name }), { danger: true }))) return;
     setError(null);
     try {
       await save(themes!.filter((th) => th.id !== theme.id));

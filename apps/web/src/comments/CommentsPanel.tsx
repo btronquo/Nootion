@@ -9,6 +9,7 @@ import { Avatar } from "../components/Avatar";
 import { Popover } from "../database/Popover";
 import { Button, useClosing } from "../components/ui";
 import { useComments, useThreadUpdate } from "./queries";
+import { askConfirm } from "../lib/confirm";
 
 /** A passage picked in the page, waiting for its first comment. */
 export interface DraftAnchor {
@@ -267,9 +268,9 @@ function Comment({ comment, pageId, threadId, canComment }: { comment: CommentIn
           </button>
           <button
             className="w-full rounded px-2 py-1.5 text-left text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
-            onClick={() => {
+            onClick={async () => {
               setMenu(null);
-              if (confirm(t("comments.confirmDelete")))
+              if (await askConfirm(t("comments.confirmDelete"), { danger: true }))
                 void update(() => api<{ thread: CommentThread | null }>(`/comments/${comment.id}`, { method: "DELETE" }), threadId);
             }}
           >

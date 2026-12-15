@@ -6,6 +6,7 @@ import { api } from "../lib/api";
 import { Button, CancelButton, Modal, Select } from "../components/ui";
 import { ButtonEditor } from "../buttons/ButtonEditor";
 import { recurrenceText, ScheduleFields } from "../components/RecurrenceDialog";
+import { askConfirm } from "../lib/confirm";
 
 const automationsKey = (databaseId: string) => ["automations", databaseId] as const;
 
@@ -67,7 +68,7 @@ export function AutomationsDialog({ data, onClose }: { data: DatabaseData; onClo
                   aria-label={t("automation.delete")}
                   title={t("automation.delete")}
                   onClick={async () => {
-                    if (!confirm(t("automation.confirmDelete"))) return;
+                    if (!(await askConfirm(t("automation.confirmDelete"), { danger: true }))) return;
                     await api(`/automations/${a.id}`, { method: "DELETE" });
                     await refresh();
                   }}

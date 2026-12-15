@@ -27,6 +27,15 @@ export default tseslint.config(
   {
     files: ["apps/web/src/**/*.{ts,tsx}"],
     plugins: { "react-hooks": reactHooks },
-    rules: { "react-hooks/rules-of-hooks": "error", "react-hooks/exhaustive-deps": "warn" },
+    rules: {
+      "react-hooks/rules-of-hooks": "error",
+      "react-hooks/exhaustive-deps": "warn",
+      // The macOS desktop app (WKWebView) shows no native confirm dialog: confirm() returns false at once.
+      "no-restricted-globals": ["error", { name: "confirm", message: "Use askConfirm() from lib/confirm: the macOS desktop app shows no native dialog." }],
+      "no-restricted-properties": [
+        "error",
+        { object: "window", property: "confirm", message: "Use askConfirm() from lib/confirm: the macOS desktop app shows no native dialog." },
+      ],
+    },
   },
 );

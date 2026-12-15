@@ -917,6 +917,7 @@ export const es: Catalogue = {
   "common.cancel": "Cancelar",
   "common.choose": "Elegir…",
   "common.close": "Cerrar",
+  "common.confirm": "Confirmar",
   "common.copied": "Copiado",
   "common.copy": "Copiar",
   "common.create": "Crear",

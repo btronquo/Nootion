@@ -6,6 +6,7 @@ import { api } from "../lib/api";
 import { pageRoleLabel } from "../lib/labels";
 import { pageTitle } from "../lib/tree";
 import { Button, ErrorText } from "../components/ui";
+import { askConfirm } from "../lib/confirm";
 
 const settingsKey = ["admin", "settings"];
 
@@ -83,8 +84,8 @@ export function GuestsAdmin() {
               <div className="flex shrink-0 items-center gap-2">
                 <Button
                   variant="ghost"
-                  onClick={() => {
-                    if (confirm(t("guest.makeMemberConfirm", { name: g.name }))) update.mutate({ id: g.id, patch: { role: "member" } });
+                  onClick={async () => {
+                    if (await askConfirm(t("guest.makeMemberConfirm", { name: g.name }))) update.mutate({ id: g.id, patch: { role: "member" } });
                   }}
                   data-make-member
                 >

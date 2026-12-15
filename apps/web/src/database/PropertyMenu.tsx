@@ -29,6 +29,7 @@ import { useDatabase } from "./hooks";
 import { pageTitle } from "../lib/tree";
 import { ButtonEditor } from "../buttons/ButtonEditor";
 import { newOption, statusGroupLabel } from "./OptionPicker";
+import { askConfirm } from "../lib/confirm";
 
 /** Settings of a column: name, type, type options, hide, delete. */
 export function PropertyMenu({
@@ -78,7 +79,7 @@ export function PropertyMenu({
           disabled={prop.type === "title" || STRUCTURAL_TYPES.includes(prop.type)}
           onChange={(e) => {
             const next = e.target.value as PropertyType;
-            if (confirm(t("property.confirmType", { name: prop.name, type: typeLabel(next) }))) onChangeType(next);
+            void askConfirm(t("property.confirmType", { name: prop.name, type: typeLabel(next) })).then((ok) => ok && onChangeType(next));
           }}
         >
           {(prop.type === "title" || STRUCTURAL_TYPES.includes(prop.type) ? [prop.type] : CREATABLE_TYPES.filter((t) => !STRUCTURAL_TYPES.includes(t))).map((t) => (
@@ -183,7 +184,7 @@ export function PropertyMenu({
         )}
         {prop.type !== "title" && (
           <button
-            onClick={() => confirm(t("property.confirmDelete", { name: prop.name })) && onDelete()}
+            onClick={() => void askConfirm(t("property.confirmDelete", { name: prop.name }), { danger: true }).then((ok) => ok && onDelete())}
             className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
           >
             <Trash2 size={14} /> {t("property.delete")}
@@ -244,7 +245,7 @@ function OptionsEditor({ prop, onChange }: { prop: DatabaseProperty; onChange: (
       <button
         title={t("option.delete")}
         className="text-neutral-400 hover:text-red-600"
-        onClick={() => confirm(t("option.confirmDelete", { name: o.name })) && set(options.filter((x) => x.id !== o.id))}
+        onClick={() => void askConfirm(t("option.confirmDelete", { name: o.name }), { danger: true }).then((ok) => ok && set(options.filter((x) => x.id !== o.id)))}
       >
         <X size={14} />
       </button>

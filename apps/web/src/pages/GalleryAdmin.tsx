@@ -9,6 +9,7 @@ import { pageTitle } from "../lib/tree";
 import { pickFiles } from "../editor/upload";
 import { galleryKey, uploadTemplateFile } from "../components/TemplateGallery";
 import { Button, ErrorText } from "../components/ui";
+import { askConfirm } from "../lib/confirm";
 
 const settingsKey = ["admin", "settings"];
 const adminKey = ["admin", "gallery"];
@@ -103,8 +104,8 @@ export function GalleryAdmin() {
                   key={tpl.id}
                   tpl={tpl}
                   onSave={(patch) => run(() => api(`/admin/gallery/${tpl.id}`, { method: "PATCH", body: patch }))}
-                  onRemove={() => {
-                    if (confirm(t("gallery.confirmRemove", { name: pageTitle(tpl.name) })))
+                  onRemove={async () => {
+                    if (await askConfirm(t("gallery.confirmRemove", { name: pageTitle(tpl.name) }), { danger: true }))
                       void run(() => api(`/admin/gallery/${tpl.id}`, { method: "DELETE" }));
                   }}
                   onError={setError}

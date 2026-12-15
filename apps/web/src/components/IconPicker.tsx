@@ -5,6 +5,7 @@ import { CUSTOM_ICON_PREFIX, currentLocale, ICON_MAX_BYTES, t, type CustomIcon, 
 import { api, ApiError } from "../lib/api";
 import { pageIcon } from "../lib/icons";
 import { Popover } from "../database/Popover";
+import { askConfirm } from "../lib/confirm";
 
 interface Emoji {
   unicode: string;
@@ -250,7 +251,7 @@ function CustomTab({ onPick }: { onPick: (icon: string) => void }) {
   }
 
   async function remove(icon: CustomIcon) {
-    if (!confirm(t("icon.confirmDelete", { name: icon.name }))) return;
+    if (!(await askConfirm(t("icon.confirmDelete", { name: icon.name }), { danger: true }))) return;
     await api(`/icons/${icon.id}`, { method: "DELETE" }).catch((e: Error) => setError(e.message));
     await qc.invalidateQueries({ queryKey: ["custom-icons"] });
   }
