@@ -60,6 +60,8 @@ export const de: Catalogue = {
   "account.nav.services": "Verbundene Dienste",
   "account.nav.themes": "Farbthemen",
   "account.nav.twoFactor": "Zwei-Faktor",
+  "account.nameNewPages": "Eine Seite gleich beim Erstellen benennen",
+  "account.nameNewPagesHelp": "Eine neue Seite öffnet sich sofort, mit dem Cursor im Titel und markiertem Text: einfach den Namen tippen. Der Befehl /page öffnet auch die erstellte Unterseite.",
   "account.newPassword": "Neues Passwort",
   "account.otherDevices": "Andere Geräte, die mit diesem Konto angemeldet sind, werden abgemeldet.",
   "account.pageProperties": "Eigenschaften von Datenbankseiten",
@@ -2627,6 +2629,7 @@ export const de: Catalogue = {
   "tour.done.title": "Jetzt bist du dran",
   "tour.editor.body":
     "Jede Seite besteht aus Blöcken: Text, Überschriften, Listen, To-dos, Tabellen, Hinweisboxen, Aufklapper, Spalten, Bilder, Dateien, Videos, Zeichnungen… Seiten enthalten Unterseiten, so tief du willst.",
+  "tour.editor.nameNewPages": "Jede neue Seite gleich beim Erstellen benennen",
   "tour.editor.tipDrag": "Ziehe einen Block an seinem Griff, um ihn zu verschieben, oder neben einen anderen für Spalten.",
   "tour.editor.tipMarkdown": "Markdown-Kürzel wirken beim Tippen: Überschriften, Listen, To-dos.",
   "tour.editor.tipSlash": "Tippe <b>/</b>, um jede Art von Block einzufügen.",

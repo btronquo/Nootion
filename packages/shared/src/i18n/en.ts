@@ -58,6 +58,8 @@ export const en = {
   "account.nav.services": "Connected services",
   "account.nav.themes": "Themes",
   "account.nav.twoFactor": "Two-factor",
+  "account.nameNewPages": "Name a page as soon as it's created",
+  "account.nameNewPagesHelp": "A new page opens right away with the cursor in its title, its text selected: just type its name. The /page command also opens the subpage it creates.",
   "account.newPassword": "New password",
   "account.otherDevices": "Other devices signed in to this account will be signed out.",
   "account.pageProperties": "Properties of database pages",
@@ -2601,6 +2603,7 @@ export const en = {
   "tour.done.title": "Over to you",
   "tour.editor.body":
     "Each page is made of blocks: text, headings, lists, to-dos, tables, callouts, toggles, columns, images, files, videos, drawings… Pages hold subpages, as deep as you like.",
+  "tour.editor.nameNewPages": "Name each new page as soon as it's created",
   "tour.editor.tipDrag": "Drag a block by its handle to move it, or drop it beside another to make columns.",
   "tour.editor.tipMarkdown": "Markdown shortcuts work as you type: headings, lists, to-dos.",
   "tour.editor.tipSlash": "Type <b>/</b> to insert any kind of block.",

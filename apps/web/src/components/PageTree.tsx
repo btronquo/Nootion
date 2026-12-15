@@ -10,6 +10,7 @@ import { PageMenu, type MenuAnchor } from "./PageMenu";
 import { PageGlyph } from "../lib/icons";
 import { useIsTouch } from "../lib/mobile";
 import { DRAG_SPACE_TYPE, PendingSpaceMoveDialog, readDraggedSpace, type PendingSpaceMove } from "./SpaceMove";
+import { markNewPage } from "../lib/newPage";
 
 export const DRAG_TYPE = "application/x-nootion-page";
 /** A starred page dragged from the favorites. */
@@ -63,6 +64,7 @@ function PageTreeItem({ node, depth, workspaceId, editable, all }: TreeProps & {
     const res = await api<{ page: PageSummary }>("/pages", { method: "POST", body: { workspaceId, parentId: page.id, title: "" } });
     setOpen(true);
     await refresh();
+    markNewPage(res.page.id);
     navigate(`/page/${res.page.id}`);
   }
 

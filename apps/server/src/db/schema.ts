@@ -38,6 +38,8 @@ export const users = sqliteTable(
     // "Restore this block" is offered on the changes shown in a page's history; on until the person turns it off.
     blockRestore: integer("block_restore", { mode: "boolean" }).notNull().default(true),
     pdfPreview: integer("pdf_preview", { mode: "boolean" }).notNull().default(true),
+    // A page this person creates opens with the cursor in its title, ready to be named; on until they turn it off.
+    nameNewPages: integer("name_new_pages", { mode: "boolean" }).notNull().default(true),
     // How the properties of database rows opened as pages show for this person, unless a page chooses for everyone.
     pageProperties: text("page_properties", { enum: ["shown", "collapsed", "hidden"] })
       .notNull()

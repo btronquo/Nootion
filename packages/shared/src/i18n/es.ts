@@ -60,6 +60,8 @@ export const es: Catalogue = {
   "account.nav.services": "Servicios conectados",
   "account.nav.themes": "Temas",
   "account.nav.twoFactor": "Doble factor",
+  "account.nameNewPages": "Nombrar una página nada más crearla",
+  "account.nameNewPagesHelp": "Una página nueva se abre enseguida con el cursor en su título y el texto seleccionado: basta con escribir su nombre. El comando /page también abre la subpágina que crea.",
   "account.newPassword": "Nueva contraseña",
   "account.otherDevices": "Se cerrará la sesión en los demás dispositivos conectados a esta cuenta.",
   "account.pageProperties": "Propiedades de las páginas de base de datos",
@@ -2623,6 +2625,7 @@ export const es: Catalogue = {
   "tour.done.title": "Te toca a ti",
   "tour.editor.body":
     "Cada página está hecha de bloques: texto, títulos, listas, tareas, tablas, avisos, desplegables, columnas, imágenes, archivos, vídeos, dibujos… Las páginas contienen subpáginas, tan profundo como quieras.",
+  "tour.editor.nameNewPages": "Nombrar cada página nueva nada más crearla",
   "tour.editor.tipDrag": "Arrastra un bloque por su asa para moverlo, o junto a otro para hacer columnas.",
   "tour.editor.tipMarkdown": "Los atajos de Markdown funcionan al escribir: títulos, listas, tareas.",
   "tour.editor.tipSlash": "Escribe <b>/</b> para insertar cualquier tipo de bloque.",

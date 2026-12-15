@@ -121,6 +121,7 @@ export const updateMeInput = z
     blockRestore: z.boolean().optional(),
     pdfPreview: z.boolean().optional(),
     pageProperties: propertiesDisplaySchema.optional(),
+    nameNewPages: z.boolean().optional(),
   })
   .strict();
 export type UpdateMeInput = z.infer<typeof updateMeInput>;
@@ -150,6 +151,8 @@ export interface PublicUser {
   pdfPreview: boolean;
   /** How the properties of database rows opened as pages show, unless a page chooses for everyone: listed by default. */
   pageProperties: PropertiesDisplay;
+  /** A page they create opens with the cursor in its title, its text selected: on until the person turns it off. */
+  nameNewPages: boolean;
   createdAt: string;
 }
 

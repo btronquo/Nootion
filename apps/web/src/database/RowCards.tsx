@@ -8,6 +8,7 @@ import { pageTitle } from "../lib/tree";
 import { pageIcon } from "../lib/icons";
 import { countGroupRows, limitGroups, ShowMoreRows, useShownRows } from "./progressive";
 import { useOpenRow } from "../components/RowPeek";
+import { markNewPage } from "../lib/newPage";
 
 /**
  * Table view on phones: one card per row with its filled-in properties. A tap opens the row,
@@ -46,6 +47,7 @@ export function RowCards({
   async function addRow(group?: { prop: DatabaseProperty; key: string }) {
     try {
       const { row } = await actions!.addRow.mutateAsync(initialValues(ctx, view?.config ?? {}, group));
+      markNewPage(row.id);
       openRow(rowHref(row));
     } catch (e) {
       alert(e instanceof Error ? e.message : String(e));

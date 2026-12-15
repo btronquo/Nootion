@@ -8,6 +8,7 @@ import { dbKey } from "./hooks";
 import { Popover } from "./Popover";
 import { pageIcon } from "../lib/icons";
 import { askConfirm } from "../lib/confirm";
+import { markNewPage } from "../lib/newPage";
 
 const item = "flex min-w-0 flex-1 items-center gap-2 rounded px-2 py-1.5 text-left hover:bg-neutral-100 dark:hover:bg-neutral-800";
 const icon = "rounded p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 dark:hover:bg-neutral-800 dark:hover:text-neutral-200";
@@ -25,6 +26,7 @@ export function TemplatesMenu({ data, anchor, onClose }: { data: DatabaseData; a
     onClose();
     const { row } = await api<{ row: DatabaseRow }>(`/databases/${data.id}/rows`, { method: "POST", body: { values: {}, templateId } });
     await refresh();
+    markNewPage(row.id);
     openRow(`/page/${row.id}`);
   };
   const create = async () => {

@@ -1,10 +1,24 @@
 # Writing, finding and printing
 
 This page explains, for everyday users, the editor and search features that are not obvious at first sight:
-selecting several blocks, text colours, code blocks, equations, the list of all your to-dos, reading and annotating PDFs, locking a page or a database, the command palette,
+naming a new page, selecting several blocks, text colours, code blocks, equations, the list of all your to-dos, reading and annotating PDFs, locking a page or a database, the command palette,
 search filters and saved searches, and printing a page or saving it as PDF. Importing Markdown, HTML, Word or CSV
 files is described in
 [DEPLOYMENT.md](DEPLOYMENT.md#importing-from-files).
+
+## Naming a page as soon as it's created
+
+A new page opens right away with the cursor in its title, ready to be named: just type. When the title already has a
+text (a page made from the template gallery, a row from a row template), that text is selected, so typing replaces
+it. This works for every way of making a page: the **+** of a space or of a page in the sidebar, *New page* in the
+command palette, *Add a subpage*, the template gallery, and a new row of a database opened in the side panel or as a
+page. The **/page** command opens the subpage it makes too, after adding its link where you typed.
+
+It is a personal setting, on by default: **My account › Appearance › Name a page as soon as it's created**, also
+offered on the "Pages made of blocks" step of the guided tour. Turned off, "/page" only adds the link and stays on the
+page.
+
+![A page made from a template, its title selected](screenshots/name-new-pages.png)
 
 ## Selecting several blocks
 
