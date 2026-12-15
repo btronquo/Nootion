@@ -524,7 +524,10 @@ function budget(L: Text, currency: string) {
     calculations: { [amount]: "sum" },
     groupBy: category,
   });
-  db.view(L("budget.incomes"), "table", { filters: [{ propertyId: type, operator: "is", value: income.id }], calculations: { [amount]: "sum" } });
+  const incomesView = db.view(L("budget.incomes"), "table", {
+    filters: [{ propertyId: type, operator: "is", value: income.id }],
+    calculations: { [amount]: "sum" },
+  });
   db.view(L("meeting.calendar"), "calendar", { dateProperty: date });
   const rows: [string, number, Option, Option, number][] = [
     [L("budget.row1"), 2500, income, cats.salary, -10],
@@ -541,6 +544,37 @@ function budget(L: Text, currency: string) {
     doc(
       callout("💡", L("budget.intro")),
       h(2, L("budget.overview")),
+      {
+        type: "columns",
+        content: [
+          [incomesView, L("budget.incomes"), "💰", "green", false],
+          [expensesView, L("budget.expenses"), "💸", "red", true],
+        ].map(([viewId, label, icon, color, invertTrend]) => ({
+          type: "column",
+          content: [
+            {
+              type: "metric",
+              attrs: {
+                mode: "aggregate",
+                databaseId: db.id,
+                viewId,
+                rowId: null,
+                property: amount,
+                fn: "sum",
+                label,
+                icon,
+                size: "m",
+                color,
+                rules: [],
+                dateProp: date,
+                period: "month",
+                cumulative: false,
+                invertTrend,
+              },
+            },
+          ],
+        })),
+      },
       {
         type: "columns",
         content: [

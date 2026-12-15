@@ -214,8 +214,29 @@ export async function createDemo(db: Db, dataDir: string, userId: string): Promi
         ["📊", L("Bilan trimestriel", "Quarterly review"), todo, low, { start: day(21, "09:30"), end: day(21, "11:00") }, 3, 0, [tagOps], ""],
         ["🔒", L("Audit de sécurité", "Security audit"), done, high, { start: day(-20), end: day(-12) }, 24, 1800, [tagDev], ""],
       ];
+      let firstRowId = "";
+      const metric = (attrs: Record<string, unknown>) =>
+        widget("metric", {
+          mode: "aggregate",
+          databaseId: dbId,
+          viewId: null,
+          rowId: null,
+          property: null,
+          fn: "count_all",
+          label: "",
+          icon: null,
+          size: "m",
+          color: "blue",
+          rules: [],
+          dateProp: null,
+          period: "month",
+          cumulative: false,
+          invertTrend: false,
+          ...attrs,
+        });
       rows.forEach(([icon, name, st, pr, dates, h, b, tg, u], position) => {
         const id = randomUUID();
+        if (position === 0) firstRowId = id;
         writePage(
           tx as unknown as Db,
           {
@@ -401,6 +422,59 @@ export async function createDemo(db: Db, dataDir: string, userId: string): Promi
           columns(
             [widget("clock", { timeZone: "", label: "", seconds: false })],
             [widget("weather", { city: "Paris", latitude: 48.85341, longitude: 2.3488 })],
+          ),
+          // Value tiles: a figure of the database, with its curve over the weeks and a color set by thresholds.
+          columns(
+            [
+              metric({
+                label: "Budget",
+                icon: "💶",
+                color: "blue",
+                property: budget.id,
+                fn: "sum",
+                dateProp: when.id,
+                period: "week",
+                cumulative: true,
+              }),
+            ],
+            [
+              metric({
+                label: L("Heures prévues", "Planned hours"),
+                icon: "⏱️",
+                color: "purple",
+                property: hours.id,
+                fn: "sum",
+                dateProp: when.id,
+                period: "week",
+              }),
+            ],
+            [
+              metric({
+                label: L("Projets terminés", "Projects done"),
+                icon: "✅",
+                color: "green",
+                property: ok.id,
+                fn: "percent_checked",
+                rules: [
+                  { op: "gte", value: "50", color: "green" },
+                  { op: "lt", value: "50", color: "orange" },
+                ],
+              }),
+            ],
+          ),
+          columns(
+            [
+              metric({
+                mode: "row",
+                rowId: firstRowId,
+                property: budget.id,
+                label: L("Budget de la refonte", "Redesign budget"),
+                icon: "🎨",
+                size: "s",
+                color: "pink",
+              }),
+            ],
+            [metric({ property: null, fn: "count_all", label: L("Projets", "Projects"), icon: "📁", size: "s", color: "gray" })],
           ),
           widget("chart", { databaseId: dbId, viewId: null, kind: "donut", groupBy: status.id, measure: "count" }),
           widget("chart", { databaseId: dbId, viewId: null, kind: "column", groupBy: priority.id, measure: hours.id }),

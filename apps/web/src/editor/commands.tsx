@@ -227,6 +227,13 @@ export function slashItems(ctx: CommandContext, omit: ReadonlySet<string> = new 
       "widget graph graphique diagramme stats bar pie donut",
     ),
     item(
+      "Value",
+      t("command.metric"),
+      <Gauge size={16} />,
+      (e, r) => del(e, r).insertWidget("metric").run(),
+      "widget kpi valeur value metric indicateur dashboard tableau de bord chiffre nombre total somme sum average moyenne stat tuile tile",
+    ),
+    item(
       "Progress bar",
       t("command.progressBar"),
       <Gauge size={16} />,

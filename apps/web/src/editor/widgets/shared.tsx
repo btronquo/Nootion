@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Settings2 } from "lucide-react";
-import { applyView, t, type ViewContext } from "@nootion/shared";
+import { applyView, intlLocale, t, type MetricPeriod, type ViewContext } from "@nootion/shared";
 import { useSession } from "../../lib/session";
 import { pageTitle } from "../../lib/tree";
 import { pageIcon } from "../../lib/icons";
@@ -114,3 +114,20 @@ export const OPTION_HEX: Record<string, string> = {
   red: "#e03e3e",
 };
 export const PALETTE = ["#2383e2", "#4d9f6f", "#d9730d", "#9065b0", "#e03e3e", "#dfab01", "#c14c8a", "#a27763", "#0f9fa8", "#9b9a97"];
+
+/** How a period of a curve reads: "14 Mar", "Week of 9 Mar", "Mar 2026", "Q1 2026", "2026". */
+export function periodLabel(key: string, period: MetricPeriod): string {
+  const [y, m, d] = key.split("-");
+  switch (period) {
+    case "day":
+      return new Date(Number(y), Number(m) - 1, Number(d)).toLocaleDateString(intlLocale(), { day: "numeric", month: "short", year: "numeric" });
+    case "week":
+      return t("widget.weekOf", { date: new Date(Number(y), Number(m) - 1, Number(d)).toLocaleDateString(intlLocale(), { day: "numeric", month: "short" }) });
+    case "month":
+      return new Date(Number(y), Number(m) - 1, 1).toLocaleDateString(intlLocale(), { month: "short", year: "numeric" });
+    case "quarter":
+      return t("widget.quarterLabel", { q: key.split("-Q")[1] ?? "", year: y ?? "" });
+    case "year":
+      return key;
+  }
+}
