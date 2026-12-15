@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { propertyVisibilitySchema } from "./page-properties.js";
 import type { PageRole } from "./pages.js";
 import { CALC_FUNCTIONS, type CalcFunction, type CalcResult } from "./calculations.js";
 import type { FormulaResult } from "./formula.js";
@@ -141,6 +142,8 @@ export const propertyConfigSchema = z
     formulaFormat: z.enum(["number", "currency", "percent"]).optional(),
     /** button: what it does when clicked */
     button: buttonConfigSchema.optional(),
+    /** any type: where it shows in the list of a row opened as a page (see PropertyVisibility); "always" when absent */
+    pageVisibility: propertyVisibilitySchema.optional(),
     /** plugin: the plugin and which of its column types draws and edits the cells. Set at creation. */
     plugin: z.object({ id: z.string().regex(/^[a-z0-9_]{2,40}$/), type: z.string().regex(/^[a-z0-9_]{2,40}$/) }).optional(),
   })

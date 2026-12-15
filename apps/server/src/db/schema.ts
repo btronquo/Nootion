@@ -38,6 +38,10 @@ export const users = sqliteTable(
     // "Restore this block" is offered on the changes shown in a page's history; on until the person turns it off.
     blockRestore: integer("block_restore", { mode: "boolean" }).notNull().default(true),
     pdfPreview: integer("pdf_preview", { mode: "boolean" }).notNull().default(true),
+    // How the properties of database rows opened as pages show for this person, unless a page chooses for everyone.
+    pageProperties: text("page_properties", { enum: ["shown", "collapsed", "hidden"] })
+      .notNull()
+      .default("shown"),
     // E-mails the user turned off, by kind (EmailPrefs); missing kinds are on.
     emailPrefs: text("email_prefs", { mode: "json" }).$type<Record<string, boolean>>().notNull().default({}),
     // The colour themes the user made (My account › Themes), in order.
@@ -187,6 +191,8 @@ export const pages = sqliteTable(
     fullWidth: integer("full_width", { mode: "boolean" }).notNull().default(false),
     /** The page's font ("sans", "serif", "mono" or a custom font of the server, see pageFontSchema); null follows the server's default. */
     font: text("font"),
+    /** Rows only: how their properties show on this page, for everyone ("shown", "collapsed", "hidden"); null follows each reader's choice. */
+    propertiesDisplay: text("properties_display", { enum: ["shown", "collapsed", "hidden"] }),
     /** Banner at the top of the page: an attachment, an image link or a built-in gradient (see coverSchema). */
     cover: text("cover"),
     /** Vertical position of the cover image, from 0 (top) to 100 (bottom). */

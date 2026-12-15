@@ -1,4 +1,4 @@
-import type { CoverCredit } from "@nootion/shared";
+import type { CoverCredit, PropertiesDisplay } from "@nootion/shared";
 /**
  * Sync of a space between two Nootions: the desktop app's local server and a Nootion server.
  *
@@ -48,6 +48,7 @@ export const PAGE_FIELDS = [
   "locked",
   "description",
   "font",
+  "propertiesDisplay",
 ] as const;
 type PageField = (typeof PAGE_FIELDS)[number];
 
@@ -75,6 +76,8 @@ export interface SyncPage {
   description?: string;
   /** Absent from peers older than page fonts. */
   font?: string | null;
+  /** Absent from peers older than hiding page properties. */
+  propertiesDisplay?: PropertiesDisplay | null;
   /** Travels with `cover` (same clock). Absent from peers older than cover search. */
   coverCredit?: CoverCredit | null;
   fieldClock: Record<string, number>;
@@ -203,6 +206,7 @@ const toSyncPage = (r: typeof pages.$inferSelect): SyncPage => ({
   icon: r.icon,
   description: r.description,
   font: r.font,
+  propertiesDisplay: r.propertiesDisplay,
   fullWidth: r.fullWidth,
   cover: r.cover,
   coverPosition: r.coverPosition,
@@ -655,6 +659,7 @@ export async function applyChanges(
                   locked: p.locked ?? false,
                   description: p.description ?? "",
                   font: p.font ?? null,
+                  propertiesDisplay: p.propertiesDisplay ?? null,
                   fieldClock: p.fieldClock,
                   syncClock: Math.max(0, ...Object.values(p.fieldClock)),
                 })
@@ -683,6 +688,7 @@ export async function applyChanges(
               if ("locked" in f) set.locked = Boolean(f.locked);
               if ("description" in f) set.description = (f.description as string | undefined) ?? "";
               if ("font" in f) set.font = (f.font as string | null | undefined) ?? null;
+              if ("propertiesDisplay" in f) set.propertiesDisplay = (f.propertiesDisplay as PropertiesDisplay | null | undefined) ?? null;
               tx.update(pages).set(set).where(eq(pages.id, p.id)).run();
               applied++;
             }

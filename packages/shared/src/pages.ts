@@ -3,6 +3,7 @@ import type { PublicSiteInfo } from "./sites.js";
 import type { WorkspaceRole } from "./workspaces.js";
 import { coverCreditSchema, type CoverCredit } from "./covers.js";
 import { pageFontSchema } from "./fonts.js";
+import { propertiesDisplaySchema, type PropertiesDisplay } from "./page-properties.js";
 
 /**
  * Access level on a page, from lowest to highest.
@@ -58,6 +59,8 @@ export interface PageDetail extends PageSummary {
   fullWidth: boolean;
   /** The page's own font; null follows the server's default (see PageFonts). */
   font: string | null;
+  /** Rows only: how their properties show on this page, for everyone; null follows each reader's choice in Appearance. */
+  propertiesDisplay: PropertiesDisplay | null;
   cover: string | null;
   coverPosition: number;
   /** The photographer of a cover found in a photo library. */
@@ -171,6 +174,8 @@ export const updatePageInput = z.object({
   fullWidth: z.boolean().optional(),
   /** The page's own font, or null to follow the server's default. */
   font: pageFontSchema.optional(),
+  /** Rows only: how their properties show on this page, or null to follow each reader's choice. */
+  propertiesDisplay: propertiesDisplaySchema.nullable().optional(),
   cover: coverSchema.optional(),
   coverPosition: z.number().int().min(0).max(100).optional(),
   /** Goes with `cover`: a cover changed without it has no credit. */

@@ -23,6 +23,8 @@ import {
   type OptionColor,
   type PropertyConfig,
   type PropertyType,
+  PROPERTY_VISIBILITIES,
+  type PropertyVisibility,
 } from "@nootion/shared";
 import { colorLabel, CURRENCIES, OPTION_CLASSES, typeLabel } from "./format";
 import { useDatabase } from "./hooks";
@@ -30,6 +32,7 @@ import { pageTitle } from "../lib/tree";
 import { ButtonEditor } from "../buttons/ButtonEditor";
 import { newOption, statusGroupLabel } from "./OptionPicker";
 import { askConfirm } from "../lib/confirm";
+import { visibilityLabel } from "./propertyVisibility";
 
 /** Settings of a column: name, type, type options, hide, delete. */
 export function PropertyMenu({
@@ -175,6 +178,27 @@ export function PropertyMenu({
         </label>
       )}
       {hasOptions(prop.type) && <OptionsEditor prop={prop} onChange={onChangeConfig} />}
+      {prop.type !== "title" && (
+        <label className="block">
+          <span className="mb-0.5 block text-xs text-neutral-500">{t("rowProps.visibility.title")}</span>
+          <select
+            className={field}
+            value={prop.config.pageVisibility ?? "always"}
+            onChange={(e) => {
+              const { pageVisibility: _old, ...rest } = prop.config;
+              const v = e.target.value as PropertyVisibility;
+              onChangeConfig(v === "always" ? rest : { ...rest, pageVisibility: v });
+            }}
+            data-page-visibility
+          >
+            {PROPERTY_VISIBILITIES.map((v) => (
+              <option key={v} value={v}>
+                {visibilityLabel(v)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
 
       <div className="border-t border-neutral-200 pt-1 dark:border-neutral-700">
         {onHide && (

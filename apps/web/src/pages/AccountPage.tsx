@@ -59,6 +59,7 @@ import { useRefreshPages, useWorkspaces } from "../lib/queries";
 import { workspaceName } from "../lib/labels";
 import { SectionCard, SectionNav, useCurrentSection, useScrollToHash, type NavSection } from "../components/SectionNav";
 import { askConfirm } from "../lib/confirm";
+import { PagePropertiesChoice } from "../components/PagePropertiesChoice";
 
 /** The page's sections, in order: the menu on the left and the cards share these ids (links like /account#import). */
 const SECTIONS: (NavSection & { memberOnly?: boolean })[] = [
@@ -689,6 +690,11 @@ function ThemeSection() {
           <span className="mt-0.5 block text-xs text-neutral-500">{t("pdf.previewSettingHelp")}</span>
         </span>
       </label>
+      <div className="mt-4 text-sm" data-page-properties-setting>
+        <span id="page-properties-label">{t("account.pageProperties")}</span>
+        <span className="mt-0.5 block text-xs text-neutral-500">{t("account.pagePropertiesHelp")}</span>
+        <PagePropertiesChoice labelledBy="page-properties-label" className="mt-2" />
+      </div>
     </Section>
   );
 }
