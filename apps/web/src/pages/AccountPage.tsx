@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  Activity,
   AtSign,
   Bot,
   Fingerprint,
@@ -25,6 +26,7 @@ import {
 import {
   AVATAR_MAX_BYTES,
   EMAIL_KINDS,
+  intlLocale,
   t,
   type EmailKind,
   type EmailPrefs,
@@ -51,6 +53,8 @@ import { AgentActivityList, ApiTokens, McpConnect } from "../components/ApiToken
 import { ConnectedServices, useConnectedServices } from "../components/ConnectedServices";
 import { ColorThemes } from "../components/ColorThemes";
 import { clearOfflineData } from "../lib/offline";
+import { clearStartupLog, readStartupLog, type StartupEntry } from "../lib/startupLog";
+import { copyText } from "../lib/browser";
 import { useRefreshPages, useWorkspaces } from "../lib/queries";
 import { workspaceName } from "../lib/labels";
 import { SectionCard, SectionNav, useCurrentSection, useScrollToHash, type NavSection } from "../components/SectionNav";
@@ -72,6 +76,7 @@ const SECTIONS: (NavSection & { memberOnly?: boolean })[] = [
   { id: "services", icon: Plug, label: () => t("account.nav.services"), memberOnly: true },
   { id: "mcp", icon: Bot, label: () => t("account.nav.mcp"), memberOnly: true },
   { id: "api", icon: KeyRound, label: () => t("account.nav.api"), memberOnly: true },
+  { id: "diagnostics", icon: Activity, label: () => t("account.nav.diagnostics") },
   { id: "delete", icon: Trash2, label: () => t("account.nav.delete") },
 ];
 
@@ -136,6 +141,7 @@ export function AccountPage() {
               </Section>
             </>
           )}
+          <DiagnosticsSection />
           <DeleteSection />
         </div>
       </div>
@@ -720,6 +726,86 @@ function EmailPrefsSection() {
 }
 
 /** The demo page again, for those who deleted it (or never had it). */
+/** A short time: 0.4 s, 12 s, 3 min, 2 h. */
+function duration(ms: number): string {
+  if (ms < 10_000) return `${(ms / 1000).toFixed(1)} s`;
+  if (ms < 120_000) return `${Math.round(ms / 1000)} s`;
+  if (ms < 7_200_000) return `${Math.round(ms / 60_000)} min`;
+  return `${Math.round(ms / 3_600_000)} h`;
+}
+
+function startupType(type: string): string {
+  if (type === "navigate") return t("diagnostics.navigate");
+  if (type === "reload") return t("diagnostics.reload");
+  if (type === "back_forward") return t("diagnostics.backForward");
+  return type;
+}
+
+/** What happened just before a start, in a line. */
+function startupDetails(entry: StartupEntry): string {
+  const parts: string[] = [];
+  if (entry.standalone) parts.push(t("diagnostics.installed"));
+  if (entry.discarded) parts.push(t("diagnostics.discarded"));
+  const before = entry.before;
+  if (before) {
+    parts.push(t("diagnostics.from", { path: before.path }));
+    if (before.hidden && before.hiddenFor !== undefined) parts.push(t("diagnostics.background", { time: duration(before.hiddenFor) }));
+    if (!before.leftNormally) parts.push(t("diagnostics.unexpected"));
+    if (before.gesture)
+      parts.push(t("diagnostics.gesture", { kind: before.gesture.kind, target: before.gesture.target, time: duration(before.gesture.msBefore) }));
+  }
+  return parts.join(" · ");
+}
+
+/** The app's last starts on this device (lib/startupLog.ts), to describe unexpected reloads in a bug report. */
+function DiagnosticsSection() {
+  const [log, setLog] = useState(readStartupLog);
+  const [copied, setCopied] = useState(false);
+  return (
+    <Section title={t("diagnostics.title")} id="diagnostics">
+      <p className="mb-3 text-sm text-neutral-600 dark:text-neutral-400">{t("diagnostics.help")}</p>
+      {log.length === 0 ? (
+        <p className="text-sm text-neutral-500">{t("diagnostics.empty")}</p>
+      ) : (
+        <ol className="mb-3 max-h-80 space-y-2 overflow-y-auto text-sm" data-startup-log>
+          {log.map((entry, i) => (
+            <li key={`${entry.at}-${i}`} className="rounded-md border border-neutral-200 px-3 py-2 dark:border-neutral-800">
+              <div className="flex flex-wrap gap-x-2">
+                <span className="font-medium">{startupType(entry.type)}</span>
+                <span className="text-neutral-500">{new Date(entry.at).toLocaleString(intlLocale())}</span>
+                <span className="min-w-0 truncate text-neutral-500">{entry.path}</span>
+              </div>
+              {startupDetails(entry) && <p className="mt-0.5 text-xs break-words text-neutral-500">{startupDetails(entry)}</p>}
+            </li>
+          ))}
+        </ol>
+      )}
+      {log.length > 0 && (
+        <div className="flex gap-2">
+          <Button
+            onClick={async () => {
+              const text = JSON.stringify({ userAgent: navigator.userAgent, starts: log }, null, 2);
+              if (await copyText(text)) setCopied(true);
+            }}
+          >
+            {copied ? t("common.copied") : t("common.copy")}
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              clearStartupLog();
+              setLog([]);
+              setCopied(false);
+            }}
+          >
+            {t("diagnostics.clear")}
+          </Button>
+        </div>
+      )}
+    </Section>
+  );
+}
+
 function DemoSection() {
   const navigate = useNavigate();
   const refresh = useRefreshPages();

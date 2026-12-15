@@ -5,6 +5,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- My account > Diagnostics: the app's last 20 starts on this device (opened, reloaded, back after being unloaded in
+  the background), with the page shown and the last gesture just before. Kept on the device only; a button copies it
+  to attach to a bug report.
+
+### Fixed
+
+- Phones: pull to refresh no longer reloads the app when a finger moves down a little while tapping at the top of the
+  sidebar or of a page (#95).
+
 ## [5.0.1] - 2026-12-14
 
 ### Fixed

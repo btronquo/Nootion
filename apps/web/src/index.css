@@ -14,6 +14,13 @@ body,
   height: 100%;
 }
 
+/* No pull to refresh (Firefox and Chrome on Android): a finger moving down a little while tapping at the top of the
+   sidebar or of a page reloaded the whole app. The page's own scrolling is unchanged. */
+html,
+body {
+  overscroll-behavior-y: none;
+}
+
 body {
   @apply bg-white text-neutral-900 antialiased dark:bg-neutral-900 dark:text-neutral-100;
 }
