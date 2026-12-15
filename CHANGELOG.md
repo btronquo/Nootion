@@ -14,6 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   month, quarter or year (as a running total if wanted, for a balance) and the change since the previous period, in
   green or red (a fall can be good news). Tiles update live as rows change. The demo page and the Budget template show
   some.
+- The demo page ("Discover Nootion") is now written in German, Spanish and Italian too, not only French and English.
 - Charts: average, minimum or maximum of a column besides the sum, dates grouped by day, week, month, quarter or year,
   a running total for lines and columns, and a title of their own.
 - Name a page as soon as it's created (#93): a new page opens with the cursor in its title, its text selected (a

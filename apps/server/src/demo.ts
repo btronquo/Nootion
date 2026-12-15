@@ -8,6 +8,7 @@ import { attachments, databaseProperties, databaseViews, pages, users, workspace
 import { encodeContent, setProsemirrorJSON, type ProseMirrorNode } from "./collab.js";
 import { fileStore, holdFiles } from "./files.js";
 import { nextPosition } from "./pages.js";
+import { DEMO_TEXTS } from "./demo-texts.js";
 
 /**
  * A page that shows what Nootion can do, filled with made-up data: every kind of block, a database with its views,
@@ -129,8 +130,10 @@ export async function createDemo(db: Db, dataDir: string, userId: string): Promi
     .where(and(eq(workspaceMembers.userId, userId), eq(workspaces.kind, "personal")))
     .get();
   if (!user || !ws) throw new Error("No personal workspace");
-  const fr = (user.locale as Locale) === "fr";
-  const L = (frText: string, enText: string) => (fr ? frText : enText);
+  const locale = user.locale as Locale;
+  const texts = DEMO_TEXTS[locale];
+  // Written in French and English here; the other languages are in demo-texts.ts, by English text.
+  const L = (frText: string, enText: string) => (locale === "fr" ? frText : (texts?.[enText] ?? enText));
 
   const demoId = randomUUID();
   const dbId = randomUUID();
