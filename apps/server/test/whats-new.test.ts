@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { users } from "../src/db/schema.js";
 import { Client, inviteUser, makeApp, setupAdmin } from "./helpers.js";
-import { changelog, parseChangelog, releasesSince } from "../src/whats-new.js";
+import { changelog, parseChangelog, releasesSince, translatedReleases } from "../src/whats-new.js";
 
 const CHANGELOG = `# Changelog
 
@@ -49,6 +49,31 @@ describe("changelog", () => {
   });
 });
 
+describe("translated changelog", () => {
+  it("takes each release from the translation when it has it, English otherwise", () => {
+    const english = parseChangelog(CHANGELOG);
+    const french = parseChangelog("# Journal\n\n## [3.3.0] - 2026-11-03\n\n### Added\n\n- Menu des blocs.\n");
+    const all = translatedReleases(english, french);
+    expect(all.map((r) => r.markdown)).toEqual(["### Added\n\n- Menu des blocs.", "### Fixed\n\n- Dark drop-downs.", "- SSO."]);
+    expect(all[0]!.date).toBe("2026-11-03");
+  });
+
+  it("has every translated release in English too, with the same headings", () => {
+    const english = new Map(changelog().map((r) => [r.version, r]));
+    for (const locale of ["fr", "de", "es", "it"]) {
+      const translated = changelog(locale);
+      expect(translated.map((r) => r.version)).toEqual([...english.keys()]);
+      // The latest release is translated.
+      expect(translated[0]!.markdown).not.toBe(changelog()[0]!.markdown);
+      for (const r of translated) {
+        const headings = (md: string) => md.split("\n").filter((l) => l.startsWith("###"));
+        expect(headings(r.markdown)).toEqual(headings(english.get(r.version)!.markdown));
+      }
+    }
+    expect(changelog("xx")).toEqual(changelog());
+  });
+});
+
 describe("what's new", () => {
   let app: FastifyInstance;
   let boris: Client;
@@ -86,6 +111,17 @@ describe("what's new", () => {
     expect((await alice.get("/api/whats-new")).json().releases).toEqual([]);
     // Each account has its own.
     expect((await boris.get("/api/whats-new")).json().releases).toHaveLength(1);
+  });
+
+  it("speaks the reader's language when the release is translated", async () => {
+    process.env.NOOTION_VERSION = "6.0.0";
+    const alice = await inviteUser(app, boris, { name: "Alice", email: "alice@example.com", password: "alice-password", locale: "en" });
+    app.db.update(users).set({ seenVersion: "5.0.1" }).run();
+    const french = (await boris.get("/api/whats-new")).json().releases[0];
+    const english = (await alice.get("/api/whats-new")).json().releases[0];
+    expect(french.version).toBe("6.0.0");
+    expect(french.markdown).toContain("Bloc valeur");
+    expect(english.markdown).toContain("Value block");
   });
 
   it("stays quiet in development and for visitors", async () => {

@@ -38,6 +38,7 @@ fs.cpSync(path.join(root, "apps/server/dist"), path.join(out, "dist"), { recursi
 fs.cpSync(path.join(root, "apps/server/migrations"), path.join(out, "migrations"), { recursive: true });
 fs.cpSync(path.join(root, "apps/web/dist"), path.join(out, "web"), { recursive: true });
 fs.copyFileSync(path.join(root, "CHANGELOG.md"), path.join(out, "CHANGELOG.md"));
+fs.cpSync(path.join(root, "changelog"), path.join(out, "changelog"), { recursive: true });
 
 // --- Node ----------------------------------------------------------------------------------------------------------
 const triple = process.env.TAURI_ENV_TARGET_TRIPLE || hostTriple();

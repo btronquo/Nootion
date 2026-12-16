@@ -31,20 +31,53 @@ export function parseChangelog(text: string): ReleaseNotes[] {
   return releases;
 }
 
-let cache: ReleaseNotes[] | null = null;
+const cache = new Map<string, ReleaseNotes[]>();
 
-/** CHANGELOG.md: next to the code in the image (/app), at the root of the repository in development. */
-export function changelog(): ReleaseNotes[] {
-  if (cache) return cache;
-  const here = path.dirname(fileURLToPath(import.meta.url));
-  for (const file of [path.join(here, "..", "CHANGELOG.md"), path.join(here, "..", "..", "..", "CHANGELOG.md")]) {
+/** The first of these files that can be read, parsed; [] when none can. */
+function readChangelog(key: string, files: string[]): ReleaseNotes[] {
+  const known = cache.get(key);
+  if (known) return known;
+  for (const file of files) {
     try {
-      return (cache = parseChangelog(fs.readFileSync(file, "utf8")));
+      const releases = parseChangelog(fs.readFileSync(file, "utf8"));
+      cache.set(key, releases);
+      return releases;
     } catch {
       // Not there: the next one.
     }
   }
-  return (cache = []);
+  cache.set(key, []);
+  return [];
+}
+
+/** Where CHANGELOG.md and the changelog/ folder are: next to the code in the image (/app), at the root of the repository in development. */
+function roots(): string[] {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  return [path.join(here, ".."), path.join(here, "..", "..", "..")];
+}
+
+/**
+ * CHANGELOG.md, in English. With a locale, each release is taken from changelog/CHANGELOG.<locale>.md when that file
+ * has it, so the "What's new" window speaks the reader's language; a release it doesn't have stays in English.
+ */
+export function changelog(locale?: string): ReleaseNotes[] {
+  const english = readChangelog("en", roots().map((root) => path.join(root, "CHANGELOG.md")));
+  if (!locale || locale === "en" || !/^[a-z]{2}$/.test(locale)) return english;
+  const translated = readChangelog(
+    locale,
+    roots().map((root) => path.join(root, "changelog", `CHANGELOG.${locale}.md`)),
+  );
+  return translatedReleases(english, translated);
+}
+
+/** The English releases, each replaced by its translation when there is one (same version). */
+export function translatedReleases(english: ReleaseNotes[], translated: ReleaseNotes[]): ReleaseNotes[] {
+  if (!translated.length) return english;
+  const byVersion = new Map(translated.map((r) => [r.version, r]));
+  return english.map((r) => {
+    const t = byVersion.get(r.version);
+    return t?.markdown ? { ...r, markdown: t.markdown } : r;
+  });
 }
 
 /**
