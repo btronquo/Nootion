@@ -3,6 +3,13 @@
 Traduction des notes de version de [CHANGELOG.md](../CHANGELOG.md), affichée dans la fenêtre « Quoi de neuf dans Nootion » après
 une mise à jour. Une version absente de ce fichier s'affiche en anglais.
 
+## [6.0.1] - 2026-12-16
+
+### Fixed
+
+- Image Docker : l'image de la 6.0.0 n'a jamais été publiée, car sa construction plantait en émulant arm64. Chaque
+  plateforme est maintenant construite sur une machine de son type, et la 6.0.1 apporte l'image amd64 et arm64.
+
 ## [6.0.0] - 2026-12-16
 
 ### Added
