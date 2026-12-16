@@ -2763,7 +2763,7 @@ export const es: Catalogue = {
   "update.upToDate": "Actualizado",
   "update.whatsNew": "Novedades",
   "video.embed": "Insertar",
-  "video.help": "Enlace de YouTube, Vimeo, Dailymotion, Loom, PeerTube, Twitch o Google Drive, o un archivo de vídeo (MP4, WebM).",
+  "video.help": "Enlace de YouTube, Vimeo, Dailymotion, Loom, PeerTube, Twitch o Google Drive, enlace público compartido de Nextcloud, o un archivo de vídeo (MP4, WebM).",
   "video.placeholder": "Pega un enlace de vídeo…",
   "video.title": "Vídeo",
   "video.unsupported": "Este enlace no es un vídeo que Nootion pueda reproducir.",

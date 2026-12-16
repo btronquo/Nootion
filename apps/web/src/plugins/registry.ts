@@ -40,8 +40,11 @@ export interface PluginFileSource {
   icon?: string;
   /** Extra words that find it in the "/" menu. */
   keywords?: string;
-  /** Lets the user pick files and attaches copies of them to the page; resolves with nothing when cancelled. */
-  pick: (ctx: { pageId: string; multiple: boolean }) => Promise<UploadedFile[] | undefined | null>;
+  /**
+   * Lets the user pick files and attaches copies of them to the page; resolves with nothing when cancelled. `accept`,
+   * when given, is the start of the types of file that can be picked ("video/" in a video block).
+   */
+  pick: (ctx: { pageId: string; multiple: boolean; accept?: string }) => Promise<UploadedFile[] | undefined | null>;
 }
 
 /** What an entry of the selection menu receives when it is chosen. */

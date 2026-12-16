@@ -2739,7 +2739,7 @@ export const en = {
   "update.upToDate": "Up to date",
   "update.whatsNew": "What's new",
   "video.embed": "Embed",
-  "video.help": "YouTube, Vimeo, Dailymotion, Loom, PeerTube, Twitch or Google Drive link, or a video file (MP4, WebM).",
+  "video.help": "YouTube, Vimeo, Dailymotion, Loom, PeerTube, Twitch or Google Drive link, Nextcloud public share link, or a video file (MP4, WebM).",
   "video.placeholder": "Paste a video link…",
   "video.title": "Video",
   "video.unsupported": "This link isn't a video Nootion can play.",

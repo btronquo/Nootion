@@ -2762,7 +2762,7 @@ export const it: Catalogue = {
   "update.upToDate": "Aggiornato",
   "update.whatsNew": "Novità",
   "video.embed": "Incorpora",
-  "video.help": "Link di YouTube, Vimeo, Dailymotion, Loom, PeerTube, Twitch o Google Drive, o un file video (MP4, WebM).",
+  "video.help": "Link di YouTube, Vimeo, Dailymotion, Loom, PeerTube, Twitch o Google Drive, link pubblico di condivisione Nextcloud, o un file video (MP4, WebM).",
   "video.placeholder": "Incolla il link di un video…",
   "video.title": "Video",
   "video.unsupported": "Questo link non è un video che Nootion può riprodurre.",
