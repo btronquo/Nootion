@@ -238,6 +238,8 @@ export function activate(nootion) {
       {
         className: `nc-row${selected ? " nc-selected" : ""}`,
         "data-nextcloud-entry": entry.path,
+        // Files of another type than asked for (not a video, in a video block) stay visible but can't be picked.
+        style: selectable || entry.folder ? undefined : { opacity: 0.45, cursor: "default" },
         onClick: () => (entry.folder ? onOpen(entry.path) : selectable && onToggle(entry)),
       },
       selectable
@@ -264,7 +266,7 @@ export function activate(nootion) {
    * The picker. "copy": files are copied into the page and given to `close`. "link": one file or folder is
    * given to `close` as is.
    */
-  function Picker({ mode, pageId, multiple, close }) {
+  function Picker({ mode, pageId, multiple, accept, close }) {
     const [status, setStatus] = useState(null);
     const [path, setPath] = useState("/");
     const [query, setQuery] = useState("");
@@ -366,7 +368,7 @@ export function activate(nootion) {
                     entry,
                     selected: isSelected(entry),
                     showFolder: searching,
-                    selectable: mode === "link" || !entry.folder,
+                    selectable: mode === "link" || (!entry.folder && (!accept || (entry.mimeType ?? "").startsWith(accept))),
                     onOpen: (p) => (setQuery(""), setPath(p)),
                     onToggle: toggle,
                   }),
@@ -413,7 +415,7 @@ export function activate(nootion) {
     label: "Nextcloud",
     icon: "☁️",
     keywords: "nextcloud cloud drive",
-    pick: ({ pageId, multiple }) => pick("copy", { pageId, multiple }),
+    pick: ({ pageId, multiple, accept }) => pick("copy", { pageId, multiple, accept }),
   });
 
   /** A file or folder that opens in Nextcloud (for people who have access to it there). */

@@ -17,6 +17,7 @@ import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { DatabaseRowsView, FavoritesListView, RecentPagesView, UpcomingEventsView } from "./HomeWidgets";
 import { TasksListView } from "../tasks/TasksWidget";
 import { ChartView } from "./widgets/Chart";
+import { MetricView } from "./widgets/Metric";
 import { ClockView, CountdownView, PomodoroView, ProgressView } from "./widgets/Time";
 import { CarouselView, HabitView, QuoteView, WeatherView } from "./widgets/Extra";
 import { DRAWING_DEFAULT_HEIGHT, drawingHeight, intlLocale, reminderTime, t, videoSource } from "@nootion/shared";
@@ -327,6 +328,7 @@ export type WidgetName =
   | "upcomingEvents"
   | "databaseRows"
   | "chart"
+  | "metric"
   | "progressBar"
   | "countdown"
   | "pomodoro"
@@ -388,7 +390,34 @@ export const FavoritesList = widget("favoritesList", FavoritesListView);
 export const TasksList = widget("tasksList", TasksListView, { limit: 5 });
 export const UpcomingEvents = widget("upcomingEvents", UpcomingEventsView, { sources: [], days: 14 });
 export const DatabaseRows = widget("databaseRows", DatabaseRowsView, { databaseId: null, viewId: null, limit: 5 });
-export const Chart = widget("chart", ChartView, { databaseId: null, viewId: null, kind: "bar", groupBy: null, measure: "count" });
+export const Chart = widget("chart", ChartView, {
+  databaseId: null,
+  viewId: null,
+  kind: "bar",
+  groupBy: null,
+  measure: "count",
+  fn: "sum",
+  period: "month",
+  cumulative: false,
+  title: "",
+});
+export const Metric = widget("metric", MetricView, {
+  mode: "aggregate",
+  databaseId: null,
+  viewId: null,
+  rowId: null,
+  property: null,
+  fn: "count_all",
+  label: "",
+  icon: null,
+  size: "m",
+  color: "blue",
+  rules: [],
+  dateProp: null,
+  period: "month",
+  cumulative: false,
+  invertTrend: false,
+});
 export const ProgressBar = widget("progressBar", ProgressView, {
   mode: "year",
   label: "",
@@ -413,6 +442,7 @@ export const WIDGETS = [
   UpcomingEvents,
   DatabaseRows,
   Chart,
+  Metric,
   ProgressBar,
   Countdown,
   Pomodoro,

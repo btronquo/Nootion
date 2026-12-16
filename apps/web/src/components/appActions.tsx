@@ -38,6 +38,7 @@ import { journalShortcutLabel, useDailyNotes } from "./Journal";
 import { useLocalGraph } from "../lib/localGraph";
 import { startTour } from "../lib/onboarding";
 import { openTemplateGallery, useGallery } from "./TemplateGallery";
+import { markNewPage } from "../lib/newPage";
 
 const canAddPages = (w: WorkspaceSummary) => w.role === "owner" || w.role === "editor";
 
@@ -77,6 +78,7 @@ export function useAppActions({
     async function newPage(w: WorkspaceSummary) {
       const { page } = await api<{ page: PageSummary }>("/pages", { method: "POST", body: { workspaceId: w.id, parentId: null, title: "" } });
       await refresh();
+      markNewPage(page.id);
       navigate(`/page/${page.id}`);
     }
     async function newDatabase(w: WorkspaceSummary) {
@@ -85,6 +87,7 @@ export function useAppActions({
         body: { workspaceId: w.id, parentId: null, title: "" },
       });
       await refresh();
+      markNewPage(database.id);
       navigate(`/page/${database.id}`);
     }
 

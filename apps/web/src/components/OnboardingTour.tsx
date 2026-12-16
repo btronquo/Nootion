@@ -18,6 +18,7 @@ import {
   PartyPopper,
   Sparkles,
   SquarePen,
+  TextCursorInput,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -31,6 +32,8 @@ import { usePlugins } from "../plugins/registry";
 import { captureShortcutLabel, isMac } from "./QuickCapture";
 import { journalShortcutLabel, today, useDailyNotes } from "./Journal";
 import { Button, Rich, useClosing } from "./ui";
+import { PagePropertiesChoice } from "./PagePropertiesChoice";
+import { useNameNewPages } from "../lib/newPage";
 
 /** A keyboard key, drawn as on a keyboard. */
 function Key({ children }: { children: ReactNode }) {
@@ -260,6 +263,24 @@ function JournalArt() {
 }
 
 /** Turns daily notes on (or off again) without leaving the tour. */
+/** The person's choice: a page they create opens with the cursor in its title (also in My account › Appearance). */
+function NameNewPagesSwitch() {
+  const { enabled, setEnabled } = useNameNewPages();
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={enabled}
+      onClick={() => void setEnabled(!enabled)}
+      data-tour-name-new-pages
+      className={`mt-4 flex items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm font-medium transition-colors ${enabled ? "border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300" : "border-neutral-300 hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800"}`}
+    >
+      {enabled ? <Check size={16} className="shrink-0" /> : <TextCursorInput size={16} className="shrink-0" />}
+      {t("tour.editor.nameNewPages")}
+    </button>
+  );
+}
+
 function JournalSwitch() {
   const { enabled, setEnabled } = useDailyNotes();
   return (
@@ -394,6 +415,7 @@ function steps(assistant: boolean, wide: boolean): Step[] {
         { keys: ["⋮⋮"], text: "tour.editor.tipDrag" },
       ],
       art: () => <EditorArt />,
+      action: () => <NameNewPagesSwitch />,
     },
     {
       id: "databases",
@@ -403,6 +425,14 @@ function steps(assistant: boolean, wide: boolean): Step[] {
       body: "tour.databases.body",
       tips: [{ text: "tour.databases.tipViews" }, { text: "tour.databases.tipFormulas" }, { text: "tour.databases.tipSubitems" }],
       art: () => <DatabaseArt />,
+      action: () => (
+        <div className="mt-4 text-sm" data-tour-page-properties>
+          <span id="tour-page-properties" className="mb-1.5 block text-neutral-600 dark:text-neutral-300">
+            {t("tour.databases.properties")}
+          </span>
+          <PagePropertiesChoice labelledBy="tour-page-properties" />
+        </div>
+      ),
     },
     {
       id: "math",

@@ -28,7 +28,7 @@ export const whatsNewRoutes: FastifyPluginAsync = async (app) => {
       markSeen(user.id, current);
       return { version: current, releases: [] };
     }
-    return { version: current, releases: releasesSince(changelog(), user.seenVersion, current) };
+    return { version: current, releases: releasesSince(changelog(user.locale), user.seenVersion, current) };
   });
 
   // "Got it": not shown again until the next update.

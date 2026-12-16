@@ -23,6 +23,7 @@ import { Button, ErrorText, Modal, Select } from "../components/ui";
 import { LinkProtection } from "../components/LinkProtection";
 import { PropertyIcon } from "./icons";
 import { FormQuestions } from "./FormQuestions";
+import { askConfirm } from "../lib/confirm";
 
 const formKey = (databaseId: string) => ["database-form-settings", databaseId] as const;
 
@@ -89,7 +90,7 @@ export function FormDialog({ data, onClose }: { data: DatabaseData; onClose: () 
     }
   };
   const remove = async () => {
-    if (!confirm(t("dbForm.confirmRemove"))) return;
+    if (!(await askConfirm(t("dbForm.confirmRemove"), { danger: true }))) return;
     await api(`/databases/${data.id}/form`, { method: "DELETE" });
     setDraft(null);
     qc.setQueryData(key, { form: null, available: query.data?.available ?? true });

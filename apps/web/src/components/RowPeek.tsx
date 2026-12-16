@@ -14,6 +14,7 @@ import { PageEditor } from "../editor/PageEditor";
 import { Backlinks } from "./Backlinks";
 import { IconPicker } from "./IconPicker";
 import { useClosing } from "./ui";
+import { focusTitle, takeNewPage, useNameNewPages } from "../lib/newPage";
 
 /** The address parameter that holds the row shown beside the page: "?peek=<row id>". */
 const PARAM = "peek";
@@ -188,6 +189,13 @@ function PeekContent({ page }: { page: PageDetail }) {
     }
   }, [title]);
   useEffect(() => () => window.clearTimeout(saveTimer.current), []);
+  // A row just added opens ready to be named, as a page does.
+  const nameNewPages = useNameNewPages().enabled;
+  useEffect(() => {
+    if (takeNewPage(page.id) && nameNewPages && canEdit) focusTitle(titleRef.current);
+    // Only when the row opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page.id]);
 
   async function save(patch: { title?: string; icon?: string | null }) {
     await sendOrQueue(`/pages/${page.id}`, patch);
@@ -220,7 +228,7 @@ function PeekContent({ page }: { page: PageDetail }) {
         aria-label={t("page.titleLabel")}
         className="w-full resize-none overflow-hidden bg-transparent text-3xl font-bold outline-none placeholder:text-neutral-300 dark:placeholder:text-neutral-600"
       />
-      {page.kind === "row" && page.parentId && <RowProperties databaseId={page.parentId} rowId={page.id} locked={page.locked} />}
+      {page.kind === "row" && page.parentId && <RowProperties databaseId={page.parentId} rowId={page.id} locked={page.locked} display={page.propertiesDisplay} />}
       <div ref={bodyRef} className="mt-4">
         <PageEditor page={page} canEdit={canEdit} />
       </div>

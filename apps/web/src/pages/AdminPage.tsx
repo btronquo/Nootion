@@ -41,6 +41,7 @@ import { InviteAdmin } from "./InviteAdmin";
 import { SetupAssistantCard } from "./SetupAssistant";
 import { UpdateBanner, VersionLine } from "../components/UpdateNotice";
 import { SectionCard, SectionNav, useCurrentSection, useScrollToHash, type NavSection } from "../components/SectionNav";
+import { askConfirm } from "../lib/confirm";
 
 /** The page's sections, in order: the menu on the left and the cards share these ids. */
 const SECTIONS: NavSection[] = [
@@ -164,12 +165,13 @@ export function AdminPage() {
                               <Button
                                 variant="ghost"
                                 className="ml-2"
-                                onClick={() => {
+                                onClick={async () => {
                                   if (
-                                    confirm(
+                                    await askConfirm(
                                       t("twoFactor.adminResetConfirm", {
                                         name: u.name,
                                       }),
+                                      { danger: true },
                                     )
                                   )
                                     resetTwoFactor.mutate(u.id);

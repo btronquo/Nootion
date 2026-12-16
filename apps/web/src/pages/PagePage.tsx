@@ -23,9 +23,21 @@ import {
   Star,
   Trash2,
   Waypoints,
+  ListCollapse,
 } from "lucide-react";
 import { localGraphPath, useLocalGraph } from "../lib/localGraph";
-import { atLeast, intlLocale, t, templateFileName, type CoverCredit, type GalleryTemplate, type PageDetail, type PageSummary } from "@nootion/shared";
+import {
+  atLeast,
+  intlLocale,
+  PROPERTIES_DISPLAYS,
+  t,
+  templateFileName,
+  type CoverCredit,
+  type GalleryTemplate,
+  type PageDetail,
+  type PageSummary,
+  type PropertiesDisplay,
+} from "@nootion/shared";
 import { api } from "../lib/api";
 import { sendOrQueue } from "../lib/offline";
 import { keys, usePage, useRefreshPages, useWorkspacePages } from "../lib/queries";
@@ -45,6 +57,7 @@ import { AddCoverButton, PageCover } from "../components/PageCover";
 import { PageEditor } from "../editor/PageEditor";
 import { DatabaseTable } from "../database/DatabaseTable";
 import { RowProperties } from "../database/RowProperties";
+import { displayLabel } from "../database/propertyVisibility";
 import { dbKey } from "../database/hooks";
 import { Popover } from "../database/Popover";
 import { MenuButton } from "../components/SidebarLayout";
@@ -62,6 +75,7 @@ import { galleryKey, openTemplateGallery, useGallery } from "../components/Templ
 import { PageSkeleton } from "../components/Skeleton";
 import { FontTiles } from "../components/FontPicker";
 import { usePageFontFamily, usePageFonts } from "../lib/fonts";
+import { focusTitle, markNewPage, takeNewPage, useNameNewPages } from "../lib/newPage";
 
 /** A page, by the id in the address (or the one given, for the home page). */
 export function PagePage({ id: given }: { id?: string }) {
@@ -136,6 +150,14 @@ function PageView({ page }: { page: PageDetail }) {
     if (canEdit && !page.title) titleRef.current?.focus();
   }, [canEdit, page.title]);
 
+  // A page just created by this person opens ready to be named: the cursor in its title, its text selected.
+  const nameNewPages = useNameNewPages().enabled;
+  useEffect(() => {
+    if (takeNewPage(page.id) && nameNewPages && canEdit && !page.home) focusTitle(titleRef.current);
+    // Only when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page.id]);
+
   useEffect(() => {
     const el = titleRef.current;
     if (el) {
@@ -150,6 +172,7 @@ function PageView({ page }: { page: PageDetail }) {
     description?: string;
     fullWidth?: boolean;
     font?: string | null;
+    propertiesDisplay?: PropertiesDisplay | null;
     cover?: string | null;
     coverPosition?: number;
     coverCredit?: CoverCredit | null;
@@ -312,7 +335,7 @@ function PageView({ page }: { page: PageDetail }) {
         )}
         {page.kind === "database" && <DatabaseIntro page={page} canEdit={canEdit} onSave={(description) => save({ description })} />}
         {page.template && <TemplateBanner page={page} canEdit={canEdit} />}
-        {page.kind === "row" && page.parentId && <RowProperties databaseId={page.parentId} rowId={page.id} locked={page.locked} />}
+        {page.kind === "row" && page.parentId && <RowProperties databaseId={page.parentId} rowId={page.id} locked={page.locked} display={page.propertiesDisplay} />}
         {offerTemplates && empty && <TemplatePicker page={page} />}
         <div className="mt-4">
           {page.kind === "database" ? (
@@ -367,6 +390,26 @@ function PageView({ page }: { page: PageDetail }) {
                 <Lock size={15} className="text-neutral-500" /> {t(page.kind === "database" ? "lock.lockDatabase" : "lock.lockPage")}
               </span>
               <input type="checkbox" role="switch" className="h-4 w-4 accent-blue-600" checked={page.locked} onChange={toggleLock} />
+            </label>
+          )}
+          {canWrite && page.kind === "row" && (
+            <label className="flex items-center justify-between gap-2 rounded px-2 py-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-800" data-page-properties-menu>
+              <span className="flex items-center gap-2">
+                <ListCollapse size={15} className="text-neutral-500" /> {t("rowProps.pageSetting")}
+              </span>
+              <select
+                className="max-w-[9rem] rounded border border-neutral-200 bg-transparent px-1 py-0.5 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+                value={page.propertiesDisplay ?? ""}
+                onChange={(e) => save({ propertiesDisplay: (e.target.value || null) as PropertiesDisplay | null })}
+                aria-label={t("rowProps.pageSetting")}
+              >
+                <option value="">{t("rowProps.display.default")}</option>
+                {PROPERTIES_DISPLAYS.map((d) => (
+                  <option key={d} value={d}>
+                    {displayLabel(d)}
+                  </option>
+                ))}
+              </select>
             </label>
           )}
           {canWrite && (
@@ -510,6 +553,7 @@ function usePalette(
       run: async () => {
         const res = await api<{ page: PageSummary }>("/pages", { method: "POST", body: { workspaceId: page.workspaceId, parentId: page.id, title: "" } });
         await refresh();
+        markNewPage(res.page.id);
         navigate(`/page/${res.page.id}`);
       },
     },

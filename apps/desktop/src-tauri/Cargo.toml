@@ -1,7 +1,7 @@
 [package]
 name = "nootion-desktop"
 version = "0.0.0" # unused: the version is apps/desktop/package.json's (build.rs)
-description = "Nootion for Windows, macOS and Linux"
+description = "Nootion for Windows, macOS, Linux and Android"
 license = "AGPL-3.0-only"
 edition = "2021"
 rust-version = "1.90"
@@ -17,8 +17,6 @@ serde_json = "1"
 [dependencies]
 tauri = { version = "2.12", features = [] }
 tauri-plugin-opener = "2"
-tauri-plugin-single-instance = "2"
-tauri-plugin-window-state = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "blocking"] }
@@ -27,6 +25,11 @@ tokio = { version = "1", features = ["time"] }
 url = "2"
 uuid = { version = "1", features = ["v4"] }
 sys-locale = "0.3"
+
+# Windows, macOS and Linux only: Android (Googlebooks) has one window per app and keeps its size itself.
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-single-instance = "2"
+tauri-plugin-window-state = "2"
 
 [dev-dependencies]
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "io-util"] }

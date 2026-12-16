@@ -10,6 +10,7 @@ import { pageTitle } from "../lib/tree";
 import { workspaceName } from "../lib/labels";
 import { pickFiles } from "../editor/upload";
 import { Button, ErrorText, Select, useClosing } from "./ui";
+import { markNewPage } from "../lib/newPage";
 
 /*
  * The template gallery: the ready-made templates, those shared with the whole server, and the template pages of
@@ -122,7 +123,10 @@ function TemplateGallery({ target, onClose }: { target: Target; onClose: () => v
       await refresh();
       if (intoPage) await qc.invalidateQueries({ queryKey: keys.page(intoPage.pageId) });
       close();
-      if (!intoPage) navigate(`/page/${pageId}`);
+      if (!intoPage) {
+        markNewPage(pageId);
+        navigate(`/page/${pageId}`);
+      }
     } catch (err) {
       setError(err);
     } finally {

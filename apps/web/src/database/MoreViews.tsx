@@ -16,6 +16,7 @@ import { pageTitle } from "../lib/tree";
 import { pageIcon } from "../lib/icons";
 import { ShowMoreRows, useShownRows } from "./progressive";
 import { useOpenRow } from "../components/RowPeek";
+import { markNewPage } from "../lib/newPage";
 
 export interface MoreViewProps {
   data: DatabaseData;
@@ -83,6 +84,7 @@ export function useAddRow({ actions, ctx, view, rowHref }: Pick<MoreViewProps, "
   return async (values: Record<string, unknown> = {}) => {
     if (!actions) return;
     const { row } = await actions.addRow.mutateAsync({ ...initialValues(ctx, view.config), ...values } as Parameters<typeof actions.addRow.mutateAsync>[0]);
+    markNewPage(row.id);
     openRow(rowHref(row));
   };
 }

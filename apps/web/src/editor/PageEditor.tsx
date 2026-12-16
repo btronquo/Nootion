@@ -32,12 +32,14 @@ import { BlockHandle } from "./BlockHandle";
 import { BlockShortcuts } from "./blockActions";
 import { BlockSelection, BlockSelectionKeys, blockRange } from "./blockSelection";
 import { SelectionSync } from "./selectionSync";
+import { MoveToPage } from "./moveToPage";
 import { BlockFlash, EditTracking, findBlockById, findTaskByRank, flashBlock } from "./blockAttrs";
 import { useIsTouch } from "../lib/mobile";
 import type { CommentThread } from "@nootion/shared";
 import { CommentHighlights, selectionAnchor, setCommentHighlights } from "../comments/highlights";
 import type { DraftAnchor } from "../comments/CommentsPanel";
 import { SkeletonLines } from "../components/Skeleton";
+import { markNewPage } from "../lib/newPage";
 
 /** What the editor needs to show comments: the threads, the open one, and what to do on a click or a new comment. */
 export interface EditorComments {
@@ -137,6 +139,9 @@ function CollabEditor({
   const navigate = useNavigate();
   const navigateRef = useRef(navigate);
   navigateRef.current = navigate;
+  // "/page" opens the subpage it makes, ready to be named, when the person chose so (read when the command runs).
+  const nameNewPages = useRef(true);
+  nameNewPages.current = user?.nameNewPages !== false;
   // Loaded ahead, for "@" mentions of people.
   useUserDirectory();
   useGroups(!!user && user.role !== "guest");
@@ -201,7 +206,14 @@ function CollabEditor({
       userId: user?.id ?? null,
       people: () => qc.getQueryData<UserDirectoryEntry[]>(keys.users) ?? [],
       groups: () => qc.getQueryData<GroupSummary[]>(keys.groups) ?? [],
-      onPageCreated: () => void refreshPages(),
+      onPageCreated: async (pageId) => {
+        await refreshPages();
+        if (!pageId || !nameNewPages.current) return;
+        // The link to it reaches the server before this page closes.
+        for (let i = 0; i < 20 && provider.hasUnsyncedChanges; i++) await new Promise((r) => setTimeout(r, 50));
+        markNewPage(pageId);
+        navigateRef.current(`/page/${pageId}`);
+      },
       searchRows: (query) => searchRowsToMention(qc, query),
       linkablePages: () => {
         const seen = new Map<string, PageSummary>();
@@ -210,7 +222,7 @@ function CollabEditor({
         return [...seen.values()];
       },
     }),
-    [page.id, page.workspaceId, qc, refreshPages, plugins, user?.id],
+    [page.id, page.workspaceId, qc, refreshPages, plugins, user?.id, provider],
   );
 
   const editor = useEditor(
@@ -227,6 +239,7 @@ function CollabEditor({
         BlockShortcuts,
         BlockSelection,
         BlockSelectionKeys,
+        MoveToPage.configure({ pageId: page.id }),
         SelectionSync,
         BlockFlash,
         EditTracking.configure({ user: user ? { id: user.id, name: user.name } : null }),

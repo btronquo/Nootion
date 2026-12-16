@@ -2,13 +2,14 @@
 
 Nootion for Windows, macOS and Linux, in `apps/desktop`. It is a [Tauri 2](https://tauri.app) app: a small native
 program in Rust that shows the system's own web view (WebView2 on Windows, WebKit on macOS and Linux), so an
-installer weighs a few megabytes.
+installer weighs a few megabytes. The same app is built for Android, for Googlebooks (see [Googlebooks](#googlebooks)).
 
 - [What it does today](#what-it-does-today)
 - [How it works](#how-it-works)
 - [Running it from the code](#running-it-from-the-code)
 - [Building the installers](#building-the-installers)
 - [Signing](#signing)
+- [Googlebooks](#googlebooks)
 - [What comes next](#what-comes-next)
 
 ## What it does today
@@ -137,6 +138,7 @@ git tag desktop-v3.5.0-test && git push github desktop-v3.5.0-test
 | Windows | `.exe` (installs for the user), `.msi`   |
 | macOS   | `.dmg`, one for Apple chips, one for Intel |
 | Linux   | `.AppImage`, `.deb`, `.rpm`              |
+| Android | `.apk` (Googlebooks, Intel and Arm)      |
 
 "Run workflow" on the Actions tab builds them too, without a release: they are kept as the run's artifacts. On a
 public repository, GitHub Actions runners (macOS included) cost nothing.
@@ -174,6 +176,33 @@ run's artifacts). Setting it up, once SignPath has accepted the project:
 
 A release waits on GitHub until its signing request is approved on SignPath (two hours at most). The setup program
 and the .msi are signed; the app it installs isn't yet, which SmartScreen doesn't check.
+
+## Googlebooks
+
+Googlebooks, Google's laptops, run Android apps; their Linux terminal shows graphical apps in a single window only.
+So the Desktop workflow also builds the app for Android: one `.apk` for Intel and Arm processors, installed by
+opening it on the Googlebook. The web app is also a PWA, which Chrome on a Googlebook can install without it.
+
+- It connects to Nootion servers, as on a computer. "On this computer" isn't offered: Android has no Node to run
+  the server. There is no menu bar: the back button returns from a server to the list of servers.
+- Plain HTTP servers (`http://192.168.1.20:3000`) are allowed, as on a computer.
+- The Android project (`src-tauri/gen/android`) isn't in the repository: the workflow generates it
+  (`tauri android init`), with the app's icon. What differs from the desktop build is in
+  [tauri.android.conf.json](../apps/desktop/src-tauri/tauri.android.conf.json) (identifier `app.nootion.android`,
+  no local server) and behind `#[cfg(desktop)]` in the Rust code.
+- Android only installs signed apps, and only updates an app with one signed by the same key. Make the key once
+  and keep it safe (losing it means users must uninstall to update):
+
+  ```sh
+  keytool -genkeypair -keystore nootion-android.p12 -storetype PKCS12 -alias nootion -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Nootion"
+  base64 -w0 nootion-android.p12 # the ANDROID_KEYSTORE secret
+  ```
+
+  then the secrets `ANDROID_KEYSTORE`, `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS` (`nootion`). Without
+  them, each build is signed with a key of its own: fine for a test, but it won't update the previous one.
+
+To build it on a computer: Android Studio (SDK and NDK, `ANDROID_HOME` and `NDK_HOME` set), then
+`pnpm --filter @nootion/desktop tauri android init` once and `pnpm --filter @nootion/desktop tauri android build --apk`.
 
 ## What comes next
 

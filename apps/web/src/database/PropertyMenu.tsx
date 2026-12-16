@@ -23,12 +23,16 @@ import {
   type OptionColor,
   type PropertyConfig,
   type PropertyType,
+  PROPERTY_VISIBILITIES,
+  type PropertyVisibility,
 } from "@nootion/shared";
 import { colorLabel, CURRENCIES, OPTION_CLASSES, typeLabel } from "./format";
 import { useDatabase } from "./hooks";
 import { pageTitle } from "../lib/tree";
 import { ButtonEditor } from "../buttons/ButtonEditor";
 import { newOption, statusGroupLabel } from "./OptionPicker";
+import { askConfirm } from "../lib/confirm";
+import { visibilityLabel } from "./propertyVisibility";
 
 /** Settings of a column: name, type, type options, hide, delete. */
 export function PropertyMenu({
@@ -78,7 +82,7 @@ export function PropertyMenu({
           disabled={prop.type === "title" || STRUCTURAL_TYPES.includes(prop.type)}
           onChange={(e) => {
             const next = e.target.value as PropertyType;
-            if (confirm(t("property.confirmType", { name: prop.name, type: typeLabel(next) }))) onChangeType(next);
+            void askConfirm(t("property.confirmType", { name: prop.name, type: typeLabel(next) })).then((ok) => ok && onChangeType(next));
           }}
         >
           {(prop.type === "title" || STRUCTURAL_TYPES.includes(prop.type) ? [prop.type] : CREATABLE_TYPES.filter((t) => !STRUCTURAL_TYPES.includes(t))).map((t) => (
@@ -174,6 +178,27 @@ export function PropertyMenu({
         </label>
       )}
       {hasOptions(prop.type) && <OptionsEditor prop={prop} onChange={onChangeConfig} />}
+      {prop.type !== "title" && (
+        <label className="block">
+          <span className="mb-0.5 block text-xs text-neutral-500">{t("rowProps.visibility.title")}</span>
+          <select
+            className={field}
+            value={prop.config.pageVisibility ?? "always"}
+            onChange={(e) => {
+              const { pageVisibility: _old, ...rest } = prop.config;
+              const v = e.target.value as PropertyVisibility;
+              onChangeConfig(v === "always" ? rest : { ...rest, pageVisibility: v });
+            }}
+            data-page-visibility
+          >
+            {PROPERTY_VISIBILITIES.map((v) => (
+              <option key={v} value={v}>
+                {visibilityLabel(v)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
 
       <div className="border-t border-neutral-200 pt-1 dark:border-neutral-700">
         {onHide && (
@@ -183,7 +208,7 @@ export function PropertyMenu({
         )}
         {prop.type !== "title" && (
           <button
-            onClick={() => confirm(t("property.confirmDelete", { name: prop.name })) && onDelete()}
+            onClick={() => void askConfirm(t("property.confirmDelete", { name: prop.name }), { danger: true }).then((ok) => ok && onDelete())}
             className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
           >
             <Trash2 size={14} /> {t("property.delete")}
@@ -244,7 +269,7 @@ function OptionsEditor({ prop, onChange }: { prop: DatabaseProperty; onChange: (
       <button
         title={t("option.delete")}
         className="text-neutral-400 hover:text-red-600"
-        onClick={() => confirm(t("option.confirmDelete", { name: o.name })) && set(options.filter((x) => x.id !== o.id))}
+        onClick={() => void askConfirm(t("option.confirmDelete", { name: o.name }), { danger: true }).then((ok) => ok && set(options.filter((x) => x.id !== o.id)))}
       >
         <X size={14} />
       </button>

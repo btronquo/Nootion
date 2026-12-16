@@ -51,6 +51,14 @@ You need Node.js 22 and pnpm (see [CONTRIBUTING.md](../CONTRIBUTING.md)).
 
 4. Run `pnpm test`, then open a pull request.
 
+## Release notes in the "What's new" window
+
+After an update, each person sees the notes of the versions they missed. The server takes each release from
+`changelog/CHANGELOG.<language>.md` (for example `changelog/CHANGELOG.fr.md`) when that file has it, and from the
+English `CHANGELOG.md` otherwise. A translation keeps the same `## [X.Y.Z] - date` headings and the same English
+`### Added`, `### Changed`, `### Fixed` headings (the window shows them in each language), and only the text of the
+items is translated. A test checks that every translated version exists in English with the same headings.
+
 ## Rules of the catalogues
 
 - `en.ts` is the reference: a new text is added there first, then in `fr.ts`, which must stay complete (TypeScript

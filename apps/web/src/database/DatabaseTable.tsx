@@ -34,12 +34,12 @@ import {
   type ViewOwner,
 } from "@nootion/shared";
 import { Cell } from "./Cell";
-import { PropertyMenu } from "./PropertyMenu";
+import { NewPropertyPicker, PropertySettings } from "./PropertySettings";
 import { PropertyIcon } from "./icons";
 import { Popover } from "./Popover";
 import { newOption } from "./OptionPicker";
-import { formatCalc, numberFormatOf, typeLabel } from "./format";
-import { useActiveView, useDatabase, useDatabaseActions, useDatabaseList } from "./hooks";
+import { formatCalc, numberFormatOf } from "./format";
+import { useActiveView, useDatabase, useDatabaseActions } from "./hooks";
 import { ViewBar } from "./ViewBar";
 import { BoardView } from "./BoardView";
 import { RowCards } from "./RowCards";
@@ -49,14 +49,12 @@ import { TimelineView } from "./TimelineView";
 import { useIsMobile } from "../lib/mobile";
 import { OptionChip } from "./OptionPicker";
 import { useSession } from "../lib/session";
-import { pageTitle } from "../lib/tree";
-import { CREATABLE_TYPES } from "@nootion/shared";
-import { usePluginPropertyTypes } from "../plugins/registry";
 import { pageIcon } from "../lib/icons";
 import { RowMenu } from "./RowMenu";
 import type { MenuAnchor } from "../components/PageMenu";
 import { countGroupRows, limitGroups, ShowMoreRows, useShownRows } from "./progressive";
 import { useFoldedRows } from "./subItems";
+import { askConfirm } from "../lib/confirm";
 
 const DEFAULT_WIDTH = 180;
 const TITLE_WIDTH = 260;
@@ -95,7 +93,7 @@ export function DatabaseViews(props: ViewProps) {
   const rows = useMemo(() => applyView(ctx, view?.config ?? {}), [ctx, view?.config]);
   return (
     <div>
-      {view && <ViewBar data={data} view={view} onSelect={select} actions={actions} editable={viewsEditable} rowsEditable={editable} />}
+      {view && <ViewBar data={data} view={view} onSelect={select} actions={actions} editable={viewsEditable} rowsEditable={editable} structureEditable={structure} />}
       {view?.type === "board" ? (
         <div className="pt-2">
           <BoardView {...props} view={view} ctx={ctx} rows={rows} editable={editable} />
@@ -170,8 +168,6 @@ export function TableView({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [menu, setMenu] = useState<{ propId: string; anchor: HTMLElement } | null>(null);
   const [adding, setAdding] = useState<HTMLElement | null>(null);
-  const pluginTypes = usePluginPropertyTypes();
-  const [addingRelation, setAddingRelation] = useState(false);
   const [calcMenu, setCalcMenu] = useState<{ propId: string; anchor: HTMLElement } | null>(null);
   const [showHidden, setShowHidden] = useState<HTMLElement | null>(null);
   const [widths, setWidths] = useState<Record<string, number>>({});
@@ -505,8 +501,8 @@ export function TableView({
         <div className="mb-1 flex items-center gap-2 text-neutral-600 dark:text-neutral-300">
           <span>{t("table.selected", { count: selected.size })}</span>
           <button
-            onClick={() => {
-              if (!confirm(t("table.confirmTrash", { count: selected.size }))) return;
+            onClick={async () => {
+              if (!(await askConfirm(t("table.confirmTrash", { count: selected.size }), { danger: true }))) return;
               actions!.deleteRows.mutate([...selected]);
               setSelected(new Set());
             }}
@@ -650,14 +646,10 @@ export function TableView({
 
       {menu && menuProp && actions && (
         <Popover anchor={menu.anchor} onClose={() => setMenu(null)} width={menuProp.type === "formula" ? 420 : 260}>
-          <PropertyMenu
-            key={menuProp.id}
+          <PropertySettings
+            data={data}
             prop={menuProp}
-            properties={data.properties}
-            databaseId={data.id}
-            onRename={(name) => actions.updateProperty.mutate({ propId: menuProp.id, name })}
-            onChangeType={(type) => actions.updateProperty.mutate({ propId: menuProp.id, type })}
-            onChangeConfig={(config) => actions.updateProperty.mutate({ propId: menuProp.id, config })}
+            actions={actions}
             onHide={
               menuProp.type === "title"
                 ? undefined
@@ -666,10 +658,7 @@ export function TableView({
                     setMenu(null);
                   }
             }
-            onDelete={() => {
-              actions.deleteProperty.mutate(menuProp.id);
-              setMenu(null);
-            }}
+            onDeleted={() => setMenu(null)}
           />
         </Popover>
       )}
@@ -696,61 +685,14 @@ export function TableView({
         </Popover>
       )}
 
-      {adding && actions && addingRelation && (
-        <Popover
-          anchor={adding}
-          onClose={() => {
-            setAdding(null);
-            setAddingRelation(false);
-          }}
-          width={280}
-        >
-          <RelationSetup
+      {adding && actions && (
+        <Popover anchor={adding} onClose={() => setAdding(null)} width={260}>
+          <NewPropertyPicker
             data={data}
-            onCreate={(databaseId, title, twoWay) => {
-              actions.addProperty.mutate({ name: title, type: "relation", config: { databaseId }, twoWay });
-              setAdding(null);
-              setAddingRelation(false);
-            }}
+            actions={actions}
+            onPicked={() => setAdding(null)}
+            onAdded={(property, needsSettings) => property && needsSettings && setMenu({ propId: property.id, anchor: adding })}
           />
-        </Popover>
-      )}
-
-      {adding && actions && !addingRelation && (
-        <Popover anchor={adding} onClose={() => setAdding(null)} width={220}>
-          <div className="max-h-80 overflow-y-auto">
-            <div className="px-2 py-1 text-xs text-neutral-500">{t("table.newColumnType")}</div>
-            {CREATABLE_TYPES.filter((type) => type !== "plugin").map((type: PropertyType) => (
-              <button
-                key={type}
-                onClick={async () => {
-                  if (type === "relation") return setAddingRelation(true);
-                  const anchor = adding;
-                  setAdding(null);
-                  const { property } = await actions.addProperty.mutateAsync({ name: uniqueName(data, typeLabel(type)), type });
-                  // Rollups and formulas need their settings first: open them right away.
-                  if (type === "rollup" || type === "formula") setMenu({ propId: property.id, anchor });
-                }}
-                className="flex w-full items-center gap-2 rounded px-2 py-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-800"
-              >
-                <PropertyIcon type={type} size={14} /> {typeLabel(type)}
-              </button>
-            ))}
-            {pluginTypes.map((pt) => (
-              <button
-                key={`${pt.pluginId}.${pt.id}`}
-                title={pt.description}
-                data-plugin-type={`${pt.pluginId}.${pt.id}`}
-                onClick={async () => {
-                  setAdding(null);
-                  await actions.addProperty.mutateAsync({ name: uniqueName(data, pt.name), type: "plugin", config: { plugin: { id: pt.pluginId, type: pt.id } } });
-                }}
-                className="flex w-full items-center gap-2 rounded px-2 py-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-800"
-              >
-                <span className="w-3.5 text-center text-xs">{pt.icon}</span> {pt.name}
-              </button>
-            ))}
-          </div>
         </Popover>
       )}
 
@@ -777,13 +719,6 @@ export function TableView({
       )}
     </div>
   );
-}
-
-function uniqueName(data: DatabaseData, base: string) {
-  const names = new Set(data.properties.map((p) => p.name));
-  let name = base;
-  for (let i = 2; names.has(name); i++) name = `${base} ${i}`;
-  return name;
 }
 
 /** Short labels shown before the result under a column. */
@@ -821,65 +756,4 @@ function calcColumn(data: DatabaseData, prop: DatabaseProperty, fn: CalcFunction
 function calcFormatProp(data: DatabaseData, prop: DatabaseProperty) {
   const p = prop.type === "rollup" ? (data.rollupTargets[prop.id] ?? null) : prop;
   return p && numberFormatOf(p);
-}
-
-function RelationSetup({ data, onCreate }: { data: DatabaseData; onCreate: (databaseId: string, name: string, twoWay: boolean) => void }) {
-  const list = useDatabaseList();
-  const [query, setQuery] = useState("");
-  const [picked, setPicked] = useState<{ id: string; title: string } | null>(null);
-  const [twoWay, setTwoWay] = useState(true);
-  const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-  if (picked) {
-    const self = picked.id === data.id;
-    return (
-      <div className="space-y-2 p-1">
-        <p>
-          {t("relation.to")} <span className="font-medium">{pageTitle(picked.title)}</span>
-        </p>
-        <label className="flex items-start gap-2">
-          <input type="checkbox" className="mt-1" checked={twoWay} onChange={(e) => setTwoWay(e.target.checked)} />
-          <span>
-            {t("relation.alsoShowIn")} {self ? t("relation.thisDatabase") : <span className="font-medium">{pageTitle(picked.title)}</span>}
-            <span className="block text-xs text-neutral-500">{t("relation.twoWayHelp", { name: pageTitle(data.title) })}</span>
-          </span>
-        </label>
-        <div className="flex justify-end gap-2">
-          <button onClick={() => setPicked(null)} className="rounded px-2 py-1 hover:bg-neutral-100 dark:hover:bg-neutral-800">
-            {t("common.back")}
-          </button>
-          <button
-            onClick={() => onCreate(picked.id, uniqueName(data, pageTitle(picked.title)), twoWay)}
-            className="rounded bg-neutral-900 px-3 py-1 text-white hover:bg-neutral-700 dark:bg-white dark:text-neutral-900"
-          >
-            {t("relation.create")}
-          </button>
-        </div>
-      </div>
-    );
-  }
-  const databases = (list.data ?? []).filter((d) => norm(pageTitle(d.title)).includes(norm(query)));
-  return (
-    <div>
-      <div className="px-2 py-1 text-xs text-neutral-500">{t("relation.which")}</div>
-      <input
-        autoFocus
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder={t("relation.search")}
-        className="mb-1 w-full rounded border border-neutral-200 bg-transparent px-2 py-1.5 outline-none focus:border-neutral-400 dark:border-neutral-700"
-      />
-      <div className="max-h-64 overflow-y-auto">
-        {databases.map((d) => (
-          <button key={d.id} onClick={() => setPicked(d)} className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left hover:bg-neutral-100 dark:hover:bg-neutral-800">
-            <span className="w-4 text-center">{pageIcon(d.icon) ?? "🗃"}</span>
-            <span className="truncate">
-              {pageTitle(d.title)}
-              {d.id === data.id && <span className="text-neutral-400"> ({t("relation.thisDatabase")})</span>}
-            </span>
-          </button>
-        ))}
-        {list.data && !databases.length && <p className="px-2 py-1 text-neutral-500">{t("relation.none")}</p>}
-      </div>
-    </div>
-  );
 }

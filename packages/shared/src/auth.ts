@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { LOCALES, t, type Locale } from "./i18n/index.js";
+import { propertiesDisplaySchema, type PropertiesDisplay } from "./page-properties.js";
 
 /** A guest only sees the pages shared with them: no space of their own, no shared spaces, no directory, no tokens. */
 export const USER_ROLES = ["admin", "member", "guest"] as const;
@@ -119,6 +120,8 @@ export const updateMeInput = z
     localGraph: z.boolean().optional(),
     blockRestore: z.boolean().optional(),
     pdfPreview: z.boolean().optional(),
+    pageProperties: propertiesDisplaySchema.optional(),
+    nameNewPages: z.boolean().optional(),
   })
   .strict();
 export type UpdateMeInput = z.infer<typeof updateMeInput>;
@@ -146,6 +149,10 @@ export interface PublicUser {
   blockRestore: boolean;
   /** Attached PDFs show their pages inside the page, with highlights: on until the person turns it off. */
   pdfPreview: boolean;
+  /** How the properties of database rows opened as pages show, unless a page chooses for everyone: listed by default. */
+  pageProperties: PropertiesDisplay;
+  /** A page they create opens with the cursor in its title, its text selected: on until the person turns it off. */
+  nameNewPages: boolean;
   createdAt: string;
 }
 

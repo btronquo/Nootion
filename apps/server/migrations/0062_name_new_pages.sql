@@ -1,0 +1,1 @@
+ALTER TABLE `users` ADD `name_new_pages` integer DEFAULT true NOT NULL;

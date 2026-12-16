@@ -27,6 +27,23 @@ describe("video links", () => {
     expect(player("https://www.twitch.tv/videos/123456", "notes.example.org")).toBe("https://player.twitch.tv/?parent=notes.example.org&video=v123456");
   });
 
+  it("play Nextcloud share links from their download address, on any server", () => {
+    const file = (url: string) => {
+      const s = videoSource(url);
+      return s?.kind === "file" ? s.url : s;
+    };
+    expect(file("https://cloud.example.org/s/aBcD3fGh1jKlMn0")).toBe("https://cloud.example.org/s/aBcD3fGh1jKlMn0/download");
+    expect(file("https://cloud.example.org/index.php/s/aBcD3fGh1jKlMn0/")).toBe("https://cloud.example.org/index.php/s/aBcD3fGh1jKlMn0/download");
+    expect(file("https://example.org/nextcloud/s/aBcD3fGh1jKlMn0/download")).toBe("https://example.org/nextcloud/s/aBcD3fGh1jKlMn0/download");
+    expect(file("http://192.168.1.20:8080/s/aBcD3fGh1jKlMn0?path=%2FClips&files=holiday.mp4")).toBe(
+      "http://192.168.1.20:8080/s/aBcD3fGh1jKlMn0/download?path=%2FClips&files=holiday.mp4",
+    );
+    expect(file("https://cloud.example.org/s/aBcD3fGh1jKlMn0/download/holiday.mov")).toBe("https://cloud.example.org/s/aBcD3fGh1jKlMn0/download");
+    // Not a share link: only "/s/<token>" itself.
+    expect(file("https://cloud.example.org/s/aBcD3fGh1jKlMn0/edit")).toBeNull();
+    expect(file("https://cloud.example.org/s/ab")).toBeNull();
+  });
+
   it("play video files, attached or not", () => {
     expect(videoSource("/api/attachments/6f1c1f5e-1d2b-4c3a-9e8f-0123456789ab")).toEqual({
       kind: "file",

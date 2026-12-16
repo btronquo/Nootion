@@ -445,7 +445,9 @@ async function start() {
   translate();
   $("version").textContent = t("version", { v: state.version });
   $("local-section").hidden = !state.localAvailable;
-  const choose = new URLSearchParams(location.search).has("choose");
+  // On Android (Googlebooks), the back button leads from a server back here: show the list instead of reopening it.
+  const back = performance.getEntriesByType("navigation")[0]?.type === "back_forward";
+  const choose = back || new URLSearchParams(location.search).has("choose");
   // Reopen the last server, or the local space, at start without showing the picker.
   if (!choose && state.last === "local" && state.localAvailable) {
     await openLocal();

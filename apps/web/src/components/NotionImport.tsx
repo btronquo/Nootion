@@ -15,6 +15,7 @@ import { api } from "../lib/api";
 import { useRefreshPages, useWorkspaces } from "../lib/queries";
 import { workspaceName } from "../lib/labels";
 import { Button, ErrorText, Field, Rich, Select } from "./ui";
+import { askConfirm } from "../lib/confirm";
 
 const COUNTS = ["pages", "databases", "rows", "files", "updated", "unchanged"] as const;
 
@@ -170,7 +171,7 @@ export function NotionImport() {
                   <Button variant="ghost" onClick={() => setNewToken(true)} disabled={running}>
                     {t("notion.changeToken")}
                   </Button>
-                  <Button variant="ghost" onClick={() => confirm(t("notion.confirmForget")) && forget.mutate()} disabled={running}>
+                  <Button variant="ghost" onClick={() => void askConfirm(t("notion.confirmForget"), { danger: true }).then((ok) => ok && forget.mutate())} disabled={running}>
                     {t("notion.forget")}
                   </Button>
                 </div>

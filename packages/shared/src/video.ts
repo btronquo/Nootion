@@ -3,6 +3,7 @@
  *
  * Only sites whose player address is known are embedded (YouTube, Vimeo, Dailymotion, Loom, PeerTube, Twitch,
  * Google Drive): the block never loads an address it was given as is, so a page can't frame any site through it.
+ * Nextcloud share links (on any server) play in the browser's own player, from the share's download address.
  */
 export type VideoSource = { kind: "player"; provider: VideoProvider; embedUrl: string } | { kind: "file"; url: string };
 
@@ -95,6 +96,24 @@ function drive(url: URL): string | null {
   return m ? `https://drive.google.com/file/d/${m[1]}/preview` : null;
 }
 
+/**
+ * A Nextcloud public share link, on any server (and under any folder it is installed in): "/s/<token>",
+ * "/index.php/s/<token>", or a file of a shared folder ("?path=/Clips&files=clip.mp4"). Played from the share's
+ * download address, which needs no account. ownCloud uses the same addresses.
+ */
+function nextcloud(url: URL): string | null {
+  const m = /^((?:\/[\w.~-]+)*?)(\/index\.php)?\/s\/([\w-]{6,64})(?:\/download(?:\/[^/]*)?)?\/?$/.exec(url.pathname);
+  if (!m) return null;
+  const params = new URLSearchParams();
+  const file = url.searchParams.get("files");
+  if (file && !file.includes("/")) {
+    params.set("path", url.searchParams.get("path") ?? url.searchParams.get("dir") ?? "/");
+    params.set("files", file);
+  }
+  const query = params.toString();
+  return `${url.origin}${m[1]}${m[2] ?? ""}/s/${m[3]}/download${query ? `?${query}` : ""}`;
+}
+
 /** A PeerTube video, on any instance: /w/<id> or /videos/watch/<uuid>. */
 function peertube(url: URL): string | null {
   const m = /^\/(?:w|videos\/watch|videos\/embed)\/([\w-]{8,})\/?$/.exec(url.pathname);
@@ -127,6 +146,8 @@ export function videoSource(input: string | null | undefined, parent?: string): 
     ["peertube", peertube(url)],
   ];
   for (const [provider, embedUrl] of players) if (embedUrl) return { kind: "player", provider, embedUrl };
+  const shared = nextcloud(url);
+  if (shared) return { kind: "file", url: shared };
   if (VIDEO_FILE.test(url.pathname)) return { kind: "file", url: url.toString() };
   return null;
 }

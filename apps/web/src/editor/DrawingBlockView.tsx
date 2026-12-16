@@ -47,6 +47,7 @@ import {
   type DrawingTool,
 } from "@nootion/shared";
 import { randomId } from "../lib/browser";
+import { askConfirm } from "../lib/confirm";
 
 type Tool = DrawingTool | "eraser" | "select" | "hand";
 /** A change to the drawing: strokes taken out, strokes put in (a moved stroke is both, with the same id). */
@@ -311,7 +312,7 @@ function Toolbar({
               <ToolButton
                 label={t("drawing.clear")}
                 disabled={!b.strokes.length}
-                onClick={() => window.confirm(t("drawing.clearConfirm")) && b.apply({ added: [], removed: b.strokes })}
+                onClick={() => void askConfirm(t("drawing.clearConfirm"), { danger: true }).then((ok) => ok && b.apply({ added: [], removed: b.strokes }))}
               >
                 <Trash2 size={16} />
               </ToolButton>

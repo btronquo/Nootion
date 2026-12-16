@@ -5,6 +5,53 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [6.0.0] - 2026-12-16
+
+### Added
+
+- Value block for dashboards and KPIs (#97): "/value" shows one figure of a database, large. Either a calculation over
+  the rows of a view (count, sum, average, median, min, max, % checked…, the same as a table's footer) or the value of
+  one row's property (a formula or a rollup included). Each tile has a label, an icon, three sizes, a color, and
+  colors by threshold (e.g. red below 0, green from 1,000). With a date column it draws a small curve per day, week,
+  month, quarter or year (as a running total if wanted, for a balance) and the change since the previous period, in
+  green or red (a fall can be good news). Tiles update live as rows change. The demo page and the Budget template show
+  some.
+- The demo page ("Discover Nootion") is now written in German, Spanish and Italian too, not only French and English.
+- Charts: average, minimum or maximum of a column besides the sum, dates grouped by day, week, month, quarter or year,
+  a running total for lines and columns, and a title of their own.
+- Name a page as soon as it's created (#93): a new page opens with the cursor in its title, its text selected (a
+  template's title, for one), from the sidebar, the command palette, the template gallery or a database's new row; the
+  "/page" command opens the subpage it makes too. A personal setting, on by default, in My account > Appearance and
+  in the guided tour.
+- Database pages: hide the properties of a row opened as a page (#98). Each property can be set to *Always show*,
+  *Hide when empty* or *Always hide*, from its name on the page or from its column menu; hidden ones go under
+  "N more properties". My account > Appearance and the guided tour choose how properties show (shown, folded or
+  hidden), and a row's page can choose for everyone from its ⋯ menu. Public pages follow the same choices.
+- Databases: the Properties menu of every view adds a property and opens each property's settings (rename, type,
+  options, delete). Phones, where a table shows as cards without a header, had no way to do it.
+- Drag blocks into a subpage: one block, or several selected ones, dragged by their handle onto the link of a
+  subpage (or of any page) in the editor move to the end of that page. Ctrl+Z brings them back. A page that can't take
+  them (no right to edit it, locked, a database) leaves them where they were and says why.
+- Nextcloud videos in video blocks: paste a Nextcloud public share link and the video plays straight from Nextcloud,
+  for everyone who opens the page, public pages included, with any Nextcloud server. With the Nextcloud plugin on, its
+  button in an empty video block picks a video and copies it into the page. For plugins, `registerFileSource` now
+  receives `accept` ("video/" in a video block).
+- An Android app for Googlebooks (Intel and Arm), published with the Windows, macOS and Linux installers: it connects
+  to Nootion servers like the desktop app, keeps several of them and reopens the last one.
+- The "What's new" window shown after an update is now in your language (French, German, Spanish or Italian), not only
+  in English. Older releases that were never translated stay in English.
+- My account > Diagnostics: the app's last 20 starts on this device (opened, reloaded, back after being unloaded in
+  the background), with the page shown and the last gesture just before. Kept on the device only; a button copies it
+  to attach to a bug report.
+
+### Fixed
+
+- Phones: pull to refresh no longer reloads the app when a finger moves down a little while tapping at the top of the
+  sidebar or of a page (#95).
+- macOS desktop app: confirmations (delete a database column, a view, rows, a comment…) now open in a dialog of
+  the app's own. The macOS window showed no dialog at all and took it as a "Cancel", so the action never happened
+  (#103).
+
 ## [5.0.1] - 2026-12-14
 
 ### Fixed

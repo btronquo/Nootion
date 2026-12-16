@@ -10,10 +10,8 @@ import { passkeySite } from "./passkeys.js";
 import { audit } from "../audit.js";
 import { getInstanceSettings, saveInstanceSettings } from "../settings.js";
 import { fileStore } from "../files.js";
+import { DEMO_TITLES } from "../demo-texts.js";
 import type { Db } from "../db/index.js";
-
-/** Titles of the "Discover" page that demo.ts makes, in the languages it writes. */
-const DEMO_TITLES = ["Découvrir Nootion", "Discover Nootion"];
 
 /** The user's "Discover" page with examples, if it is still at the top of their tree and not in the trash. */
 function demoPageOf(db: Db, userId: string): string | null {

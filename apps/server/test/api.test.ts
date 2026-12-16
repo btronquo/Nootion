@@ -68,7 +68,8 @@ describe("personal API tokens", () => {
     await boris.createPage(personal, "Journal intime");
     await boris.createPage(team, "Compte rendu");
     const { client } = await makeToken([team], true);
-    const titles = (res: { json(): { pages?: { title: string }[]; nodes?: { title: string }[] } }) => (res.json().pages ?? res.json().nodes ?? []).map((p) => p.title);
+    const titles = (res: { json(): { pages?: { title: string }[]; nodes?: { title: string }[] } }) =>
+      (res.json().pages ?? res.json().nodes ?? []).map((p) => p.title);
     expect(titles(await client.get("/api/pages/all"))).toEqual(["Compte rendu"]);
     expect(titles(await client.get("/api/pages/graph"))).toEqual(["Compte rendu"]);
     // Signed in, every space is there.
@@ -282,6 +283,24 @@ describe("page content", () => {
     expect(para.content[0].marks).toBeUndefined();
     expect(para.content[1].attrs.remindUser).toBeUndefined();
     expect(para.content[1].attrs.date).toBe("2026-11-02");
+  });
+
+  it("adds blocks moved from the editor before the empty line at the end", async () => {
+    const id = await boris.createPage(personal, "Sous-page");
+    const p = (text: string) => ({ type: "paragraph", ...(text ? { content: [{ type: "text", text }] } : {}) });
+    const texts = async () =>
+      (await boris.get(`/api/pages/${id}/content`)).json().content.content.map((n: { content?: { text: string }[] }) => n.content?.[0]?.text ?? "");
+    // An empty page: its only line is replaced.
+    await boris.put(`/api/pages/${id}/content`, { content: { type: "doc", content: [p("")] } });
+    expect((await boris.post(`/api/pages/${id}/content`, { content: { type: "doc", content: [p("a")] }, beforeBlankLine: true })).statusCode).toBe(200);
+    expect(await texts()).toEqual(["a"]);
+    // The empty line people type on stays last.
+    await boris.put(`/api/pages/${id}/content`, { content: { type: "doc", content: [p("x"), p("")] } });
+    await boris.post(`/api/pages/${id}/content`, { content: { type: "doc", content: [p("a"), p("b")] }, beforeBlankLine: true });
+    expect(await texts()).toEqual(["x", "a", "b", ""]);
+    // Without it, at the very end.
+    await boris.post(`/api/pages/${id}/content`, { content: { type: "doc", content: [p("c")] } });
+    expect(await texts()).toEqual(["x", "a", "b", "", "c"]);
   });
 });
 
