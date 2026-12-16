@@ -1,6 +1,6 @@
 {
   "name": "@nootion/web",
-  "version": "5.0.1",
+  "version": "6.0.0",
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-only",

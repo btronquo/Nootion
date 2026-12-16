@@ -56,7 +56,8 @@ A release, step by step:
 ```bash
 git switch develop && git pull
 git switch -c release/1.3.0
-# set "version" in the package.json files, date the version in CHANGELOG.md, commit
+# set "version" in the package.json files, date the version in CHANGELOG.md,
+# add its translation to changelog/CHANGELOG.<language>.md (fr, de, es, it), commit
 git push origin release/1.3.0
 ```
 

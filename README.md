@@ -5,7 +5,7 @@
 **Your pages, wikis and real databases, on your own server.**<br>
 An open-source, self-hosted workspace that fits in a single Docker container.
 
-[![Version 5.0.1](https://img.shields.io/badge/version-5.0.1-7c3aed)](CHANGELOG.md)
+[![Version 6.0.0](https://img.shields.io/badge/version-6.0.0-7c3aed)](CHANGELOG.md)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 [![CI](https://github.com/btronquo/Nootion/actions/workflows/ci.yml/badge.svg)](https://github.com/btronquo/Nootion/actions/workflows/ci.yml)
 [![Docker image](https://img.shields.io/badge/docker-ghcr.io%2Fbtronquo%2Fnootion-2496ED?logo=docker&logoColor=white)](https://github.com/btronquo/Nootion/pkgs/container/nootion)
@@ -17,12 +17,12 @@ An open-source, self-hosted workspace that fits in a single Docker container.
 [![Self-hosted](https://img.shields.io/badge/self--hosted-no%20telemetry-success)](#why-nootion)
 [![Node.js 22](https://img.shields.io/badge/node-22-339933?logo=node.js&logoColor=white)](#development)
 
-[Website and docs](https://btronquo.github.io/Nootion/) · [Getting started](#getting-started) · [Screenshots](#screenshots) · [All features](#all-features) ·
+[Website and docs](https://btronquo.github.io/Nootion/) · [Getting started](#getting-started) · [At a glance](#at-a-glance) · [Screenshots](#screenshots) · [All features](#all-features) ·
 [Documentation](#documentation) · [What's new](CHANGELOG.md)
 
 </div>
 
-> Version 5.0.1. See [CHANGELOG.md](CHANGELOG.md) for what changed.
+> Version 6.0.0. See [CHANGELOG.md](CHANGELOG.md) for what changed.
 
 ![A Nootion page with its sidebar, a callout, a table of contents and formatted text](docs/screenshots/editor.png)
 
@@ -55,7 +55,36 @@ an open-source app you host yourself, and the databases that make a workspace re
 
 The interface is available in English, French, German, Spanish and Italian; each user picks their language.
 
+## At a glance
+
+| Area | What you get |
+| --- | --- |
+| ✍️ **Writing** | Block editor with "/" commands, real-time collaboration, comments and mentions, tables, columns, callouts, toggles, code with highlighting, equations, Mermaid diagrams, drawings, synced blocks, PDFs you can annotate, page history down to a single block |
+| 🗃️ **Databases** | Typed columns, relations both ways, rollups, formulas, sub-items and dependencies; table, board, list, gallery, calendar and timeline views; linked views, row templates, public forms |
+| 📊 **Dashboards** | Value tiles with trends, charts, progress bars, a personal home page with widgets, a calendar across databases |
+| ⚡ **Automation** | Database automations, buttons, recurring templates and to-dos, reminders in plain words, webhooks |
+| 🔎 **Search** | Full text across pages, attached files (PDF, OCR of images) and database values, saved searches, command palette |
+| 🤝 **Sharing** | Shared spaces with roles, groups, guests, public links with password and end date, mini-sites on a domain of their own |
+| 🔐 **Security** | Two-factor authentication, passkeys, single sign-on (OpenID Connect) and SCIM, activity log, every access checked on the server |
+| 🧩 **Extensions** | REST API, built-in MCP server for AI agents, plugins installed from a .zip (Nextcloud, Google and CalDAV calendars, map, AI assistant…) |
+| 📥 **Import and export** | Import from other tools and from Markdown, HTML, Word and CSV; export to Markdown, CSV and JSON; automatic backups to a folder, WebDAV or S3 |
+| 📱 **Everywhere** | Installable app on phones, works offline, desktop app for Windows, macOS and Linux with spaces kept on the computer, an app for Googlebooks |
+| 🎨 **Make it yours** | Five interface languages, light and dark modes, colour themes, page fonts, your own name and logo |
+| 🏠 **Hosting** | One Docker image (amd64 and arm64), SQLite and a data folder, no telemetry, AGPL-3.0 |
+
 ## Screenshots
+
+### New in 6.0
+
+| | |
+| --- | --- |
+| ![Five value tiles: a budget of €20,800 up 5% with a curve, planned hours down 83.3%, 37.5% of projects done in orange, a redesign budget and a count of projects](docs/screenshots/value-block.png) | ![A database row opened as a page, with the menu of its Tags property: Always show, Hide when empty, Always hide](docs/screenshots/hide-page-properties.png) |
+| **Value tiles** for dashboards: one figure of a database, its curve and its change since the previous period. | **Hide the properties** of a row opened as a page, always or only when they are empty. |
+| ![The Properties menu of a database on a phone, each property with its settings and "Add a property" at the bottom](docs/screenshots/mobile-properties.png) | ![The "What's new" window after an update, in German](docs/screenshots/whats-new-translated.png) |
+| **Properties on the phone**: add a property and change its settings from the Properties menu of any view. | **"What's new" in your language** after each update (here in German). |
+
+Also new: drag blocks onto the link of a subpage to move them there, name a page as soon as it is created, play
+Nextcloud videos in video blocks, and an Android app for Googlebooks.
 
 ### New in 5.0
 
@@ -195,11 +224,15 @@ on a phone, offline use and imports.
 - Lock a page or a database against accidental edits, from its menu or the command palette. See
   [docs/EDITOR.md](docs/EDITOR.md#locking-a-page-or-a-database).
 - Columns side by side with a bar to resize them.
+- Blocks dragged by their handle onto the link of a subpage (or any page) move to the end of that page; Ctrl+Z
+  brings them back.
+- A new page opens with the cursor in its title, ready to be named (can be turned off in My account › Appearance).
 - Print a page or save it as PDF (Ctrl+P): only the page, toggles open, every row of its databases, optional new
   sheet before headings. See [docs/EDITOR.md](docs/EDITOR.md).
 - Images: a handle on each side to resize them, and a bar to align, caption, comment, crop (free or 1:1, 4:3,
   16:9, 3:4, the file stays whole), download or reset them. They open full screen to go through a page's images.
-- Videos (`/video`): YouTube, Vimeo, Dailymotion, Loom, PeerTube, Twitch or Google Drive links, or video files.
+- Videos (`/video`): YouTube, Vimeo, Dailymotion, Loom, PeerTube, Twitch, Google Drive or Nextcloud share links, or
+  video files.
 - Drawing block (`/drawing`): pen, highlighter, shapes, arrows and text boxes, saved with the page, with a
   full-screen whiteboard and an SVG download.
 - Comments on a passage or on the whole page: threads with replies, resolved and reopened, that follow their
@@ -238,6 +271,9 @@ on a phone, offline use and imports.
   side panel beside the page, or as a full page. A database can be
   a page of its own or embedded in a page
   (`/database` command), and shows read-only on public links.
+- Properties of a row opened as a page can be shown always, hidden when empty or always hidden, and the page can
+  show them folded under "N more properties". The Properties menu of every view adds a property and opens its
+  settings, on the phone too.
 - Database pages are easy to spot: a small mark on their icon everywhere, a "Database" badge that explains them, and a
   short description under the title.
 - Public forms on databases: anyone with the link answers questions (one per column, some asked only depending on an
@@ -351,7 +387,7 @@ on a phone, offline use and imports.
 
 - For Windows, macOS and Linux: connect to one or more Nootion servers, or keep a space on the computer with no
   server at all. Spaces of a server can be synced to the computer, to work on them without a connection; changes
-  from both sides are merged. Plugins of the space on the computer are installed from a .zip or from the folder that
+  from both sides are merged. An Android app connects to Nootion servers from Googlebooks (Intel and Arm). Plugins of the space on the computer are installed from a .zip or from the folder that
   Nootion › Open plugins folder opens. See [docs/DESKTOP.md](docs/DESKTOP.md).
 
 ### Hosting
@@ -362,7 +398,8 @@ on a phone, offline use and imports.
 - Hardened by default: security headers and a content security policy, sign-in attempts limited, requests to
   addresses people type (webhooks, link previews) kept away from the server's own network, and a people directory
   limited to those one works with. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#securing-your-instance).
-- "What's new" window after an update: the release notes of the versions each person hasn't seen yet.
+- "What's new" window after an update: the release notes of the versions each person hasn't seen yet, in their
+  language.
 
 ## Documentation
 

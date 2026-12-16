@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [6.0.0] - 2026-12-16
+
 ### Added
 
 - Value block for dashboards and KPIs (#97): "/value" shows one figure of a database, large. Either a calculation over
@@ -25,6 +27,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   *Hide when empty* or *Always hide*, from its name on the page or from its column menu; hidden ones go under
   "N more properties". My account > Appearance and the guided tour choose how properties show (shown, folded or
   hidden), and a row's page can choose for everyone from its ⋯ menu. Public pages follow the same choices.
+- Databases: the Properties menu of every view adds a property and opens each property's settings (rename, type,
+  options, delete). Phones, where a table shows as cards without a header, had no way to do it.
+- Drag blocks into a subpage: one block, or several selected ones, dragged by their handle onto the link of a
+  subpage (or of any page) in the editor move to the end of that page. Ctrl+Z brings them back. A page that can't take
+  them (no right to edit it, locked, a database) leaves them where they were and says why.
+- Nextcloud videos in video blocks: paste a Nextcloud public share link and the video plays straight from Nextcloud,
+  for everyone who opens the page, public pages included, with any Nextcloud server. With the Nextcloud plugin on, its
+  button in an empty video block picks a video and copies it into the page. For plugins, `registerFileSource` now
+  receives `accept` ("video/" in a video block).
+- An Android app for Googlebooks (Intel and Arm), published with the Windows, macOS and Linux installers: it connects
+  to Nootion servers like the desktop app, keeps several of them and reopens the last one.
+- The "What's new" window shown after an update is now in your language (French, German, Spanish or Italian), not only
+  in English. Older releases that were never translated stay in English.
 - My account > Diagnostics: the app's last 20 starts on this device (opened, reloaded, back after being unloaded in
   the background), with the page shown and the last gesture just before. Kept on the device only; a button copies it
   to attach to a bug report.

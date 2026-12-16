@@ -1953,6 +1953,7 @@ export const de: Catalogue = {
   "property.options": "Optionen",
   "property.prefix": "Präfix (optional)",
   "property.prefixHelp": "Zeilen werden in der Reihenfolge ihrer Erstellung mit 1, 2, 3… nummeriert; mit Präfix: TASK-1, TASK-2…",
+  "property.settingsOf": "Einstellungen von „{name}“",
   "property.showAs": "Anzeigen als",
   "property.showAsBar": "Fortschrittsbalken",
   "property.showAsNumber": "Zahl",

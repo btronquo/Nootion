@@ -1947,6 +1947,7 @@ export const it: Catalogue = {
   "property.options": "Opzioni",
   "property.prefix": "Prefisso (facoltativo)",
   "property.prefixHelp": "Le righe sono numerate 1, 2, 3… nell'ordine in cui sono state create; con un prefisso: TASK-1, TASK-2…",
+  "property.settingsOf": "Impostazioni di «{name}»",
   "property.showAs": "Mostra come",
   "property.showAsBar": "Barra di avanzamento",
   "property.showAsNumber": "Numero",

@@ -1931,6 +1931,7 @@ export const en = {
   "property.options": "Options",
   "property.prefix": "Prefix (optional)",
   "property.prefixHelp": "Rows are numbered 1, 2, 3… in the order they were created; with a prefix: TASK-1, TASK-2…",
+  "property.settingsOf": "Settings of “{name}”",
   "property.showAs": "Show as",
   "property.showAsBar": "Progress bar",
   "property.showAsNumber": "Number",

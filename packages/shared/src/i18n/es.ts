@@ -1946,6 +1946,7 @@ export const es: Catalogue = {
   "property.options": "Opciones",
   "property.prefix": "Prefijo (opcional)",
   "property.prefixHelp": "Las filas se numeran 1, 2, 3… en el orden en que se crearon; con un prefijo: TASK-1, TASK-2…",
+  "property.settingsOf": "Ajustes de «{name}»",
   "property.showAs": "Mostrar como",
   "property.showAsBar": "Barra de progreso",
   "property.showAsNumber": "Número",
