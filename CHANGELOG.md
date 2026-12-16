@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [6.0.1] - 2026-12-16
+
+### Fixed
+
+- Docker image: the 6.0.0 image was never published, because its build crashed while emulating arm64. Each platform
+  is now built on a machine of its own kind, and 6.0.1 brings the image for both amd64 and arm64.
+
 ## [6.0.0] - 2026-12-16
 
 ### Added
