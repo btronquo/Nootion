@@ -25,6 +25,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   *Hide when empty* or *Always hide*, from its name on the page or from its column menu; hidden ones go under
   "N more properties". My account > Appearance and the guided tour choose how properties show (shown, folded or
   hidden), and a row's page can choose for everyone from its ⋯ menu. Public pages follow the same choices.
+- Databases: the Properties menu of every view adds a property and opens each property's settings (rename, type,
+  options, delete). Phones, where a table shows as cards without a header, had no way to do it.
 - My account > Diagnostics: the app's last 20 starts on this device (opened, reloaded, back after being unloaded in
   the background), with the page shown and the last gesture just before. Kept on the device only; a button copies it
   to attach to a bug report.

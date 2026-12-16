@@ -1949,6 +1949,7 @@ export const fr: Messages = {
   "property.options": "Options",
   "property.prefix": "Préfixe (facultatif)",
   "property.prefixHelp": "Les lignes sont numérotées 1, 2, 3… dans leur ordre de création ; avec un préfixe : TACHE-1, TACHE-2…",
+  "property.settingsOf": "Réglages de « {name} »",
   "property.showAs": "Afficher en",
   "property.showAsBar": "Barre de progression",
   "property.showAsNumber": "Nombre",
