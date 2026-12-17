@@ -611,6 +611,11 @@ body {
   background-color: rgb(35 131 226 / 0.14);
   border-radius: 3px;
 }
+/* An uploaded page icon in the text (a link to a page): as big as the letters, on their line. Without this, the margin
+   of the images above pushed it up and spread the line apart from the others. */
+.nootion-content img.nt-page-icon {
+  @apply m-0 max-w-none rounded-[3px];
+}
 .nootion-content img.ProseMirror-selectednode {
   @apply outline-2 outline-blue-500;
 }
