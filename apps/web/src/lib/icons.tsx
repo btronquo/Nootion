@@ -17,7 +17,7 @@ export function pageIcon(icon: string | null | undefined): ReactNode {
       draggable={false}
       // A deleted icon shows nothing rather than a broken image.
       onError={(e) => (e.currentTarget.style.display = "none")}
-      className="inline-block h-[1em] w-[1em] rounded-[3px] object-contain align-[-0.125em]"
+      className="nt-page-icon inline-block h-[1em] w-[1em] rounded-[3px] object-contain align-[-0.125em]"
     />
   );
 }
