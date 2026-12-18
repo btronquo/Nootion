@@ -492,7 +492,7 @@ function BlockMenu({
               },
             ]
           : []),
-        // An image, a video, a PDF or another file of this server: the file itself can go, with the block.
+        // An image, a video, a sound, a PDF or another file of this server: the file itself can go, with the block.
         ...(fileId
           ? [
               {

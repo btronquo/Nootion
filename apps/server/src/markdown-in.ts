@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { ProseMirrorNode } from "./collab.js";
-import { OPTION_COLORS } from "@nootion/shared";
+import { isPlayableAudio, OPTION_COLORS } from "@nootion/shared";
 
 type Mark = { type: string; attrs?: Record<string, unknown> };
 
@@ -194,6 +194,7 @@ function parseBlocks(lines: string[], o: Opts = BASIC): ProseMirrorNode[] {
     const file = o.links.file(raw, wiki);
     if (file) {
       if (IMAGE_TYPES.test(file.mimeType)) return { type: "image", attrs: { src: file.url, alt: (image ? label : "") || null } };
+      if (isPlayableAudio(file.mimeType, file.name)) return { type: "audio", attrs: { src: file.url, name: file.name } };
       return { type: "fileAttachment", attrs: { url: file.url, name: file.name, size: file.size, mimeType: file.mimeType } };
     }
     if (!image && !wiki) return null; // a link to a page alone on its line stays a paragraph with that link
@@ -387,7 +388,7 @@ const NODES = new Set([
   "codeBlock", "horizontalRule", "table", "tableRow", "tableHeader", "tableCell", "image", "callout", "details", "detailsSummary",
   "detailsContent", "columns", "column", "fileAttachment", "pageLink", "dateMention", "userMention", "databaseBlock", "calendarBlock", "tableOfContents",
   "recentPages", "favoritesList", "tasksList", "upcomingEvents", "databaseRows", "buttonBlock", "chart", "metric", "progressBar", "countdown", "pomodoro",
-  "habitTracker", "clock", "weather", "quoteOfDay", "imageCarousel", "drawing", "video", "mathInline", "mathBlock", "syncedBlock",
+  "habitTracker", "clock", "weather", "quoteOfDay", "imageCarousel", "drawing", "video", "audio", "mathInline", "mathBlock", "syncedBlock",
 ]);
 const MARKS = new Set(["bold", "italic", "strike", "underline", "code", "link", "textColor", "highlight"]);
 /** Marks whose only attribute is one of the blocks' colors, never a free CSS value. */

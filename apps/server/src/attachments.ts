@@ -21,10 +21,43 @@ const INLINE_TYPES = new Set([
   "application/pdf",
   "video/mp4",
   "video/webm",
+  // Sounds, under the names browsers and systems give them (".m4a" is "audio/mp4" or "audio/x-m4a", ".wav"
+  // "audio/wav", "audio/x-wav" or "audio/wave"…), so that audio blocks play them instead of downloading them.
   "audio/mpeg",
+  "audio/mp3",
   "audio/ogg",
+  "audio/opus",
+  "audio/mp4",
+  "audio/x-m4a",
+  "audio/aac",
+  "audio/wav",
+  "audio/x-wav",
+  "audio/wave",
+  "audio/webm",
+  "audio/flac",
   "text/plain",
 ]);
+
+/** Sound files by the end of their name, for those a browser sends without a type ("application/octet-stream"). */
+const AUDIO_EXTENSIONS: Record<string, string> = {
+  mp3: "audio/mpeg",
+  m4a: "audio/mp4",
+  aac: "audio/aac",
+  ogg: "audio/ogg",
+  oga: "audio/ogg",
+  opus: "audio/ogg",
+  wav: "audio/wav",
+  weba: "audio/webm",
+  flac: "audio/flac",
+};
+
+/** The type an uploaded file is kept under: the browser's, or a sound's own when the browser gave none. */
+export function uploadedMimeType(mimeType: string | undefined, filename: string): string {
+  const given = (mimeType ?? "").trim();
+  if (given && given !== "application/octet-stream") return given;
+  const ext = /\.([a-z0-9]+)$/i.exec(filename)?.[1]?.toLowerCase();
+  return (ext && AUDIO_EXTENSIONS[ext]) || "application/octet-stream";
+}
 
 /**
  * Sends an attached file. A `range` header ("bytes=0-1023") gets that part only, so that videos can be played from

@@ -17,6 +17,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   nothing shows any more (deleted blocks, emptied cells, images dropped before they were placed) are deleted on
   their own after 7 days, unless an older version of a page still shows them. Scripts can do it too:
   `DELETE /api/attachments/:id`.
+- Audio block (#116): `/audio`, or a sound uploaded, dropped or pasted in a page, plays in the page with play/pause,
+  seek, time, volume and a speed button (1× to 2×), plus a download button. MP3, M4A, WAV, OGG, Opus, AAC and FLAC,
+  whatever name the browser gives them; a sound sent without a type is recognized by its extension. `.m4a` and
+  `.wav` files are now served inline, by parts, instead of downloading. Sounds already in file blocks play there too.
+  Imports turn audio blocks from other tools, `<audio>` tags and sounds linked alone on their line into audio blocks.
 
 ## [6.0.1] - 2026-12-16
 

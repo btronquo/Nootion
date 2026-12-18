@@ -82,9 +82,9 @@ export function attachmentIdFromUrl(url: unknown): string | null {
  * The blocks that show an attached file, with the attribute that holds its address ("/api/attachments/<id>"): what
  * "Delete file" takes out of a page along with the file (`DELETE /api/attachments/:id`).
  */
-export const FILE_BLOCKS: Readonly<Record<string, string>> = { image: "src", video: "src", fileAttachment: "url" };
+export const FILE_BLOCKS: Readonly<Record<string, string>> = { image: "src", video: "src", audio: "src", fileAttachment: "url" };
 
-/** The attached file a block shows (an image, a video, a PDF or another file); null for any other block. */
+/** The attached file a block shows (an image, a video, a sound, a PDF or another file); null for any other block. */
 export function blockAttachmentId(node: { type: string | { name: string }; attrs?: Record<string, unknown> | null }): string | null {
   const type = typeof node.type === "string" ? node.type : node.type.name;
   const attr = Object.hasOwn(FILE_BLOCKS, type) ? FILE_BLOCKS[type] : undefined;

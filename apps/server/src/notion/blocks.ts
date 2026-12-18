@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { ProseMirrorNode } from "../collab.js";
 import type { NotionBlock, NotionFile, RichText } from "./api.js";
-import { OPTION_COLORS, videoSource } from "@nootion/shared";
+import { isPlayableAudio, OPTION_COLORS, videoSource } from "@nootion/shared";
 
 /** A Notion block with its children already loaded. */
 export type BlockTree = NotionBlock & { children?: BlockTree[] };
@@ -235,6 +235,8 @@ async function convertBlock(block: BlockTree, ctx: ConvertContext): Promise<Pros
           note("fileMissing", file.name || fileName(url));
           return [];
         }
+        // A sound plays in an audio block; a format browsers can't play stays a file to download.
+        if (block.type === "audio" && isPlayableAudio(saved.mimeType, saved.name)) return [{ type: "audio", attrs: { src: saved.url, name: saved.name } }];
         return [{ type: "fileAttachment", attrs: saved }];
       }
       // Files hosted elsewhere (YouTube…) stay links.
