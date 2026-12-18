@@ -272,7 +272,16 @@ twice. It needs edit rights, and an unlocked page. The button can be turned off 
 ## Reading and annotating PDFs
 
 A PDF attached to a page shows its pages right there, one at a time, with arrows to turn them. Clicking it opens
-it on the whole screen, to scroll through all its pages and zoom in or out.
+it on the whole screen, to scroll through all its pages and zoom in or out. On a phone or a tablet, two fingers
+zoom the pages (50 % to 300 %) around the spot you pinch, and the − and + buttons stay on the screen.
+
+Images open on the whole screen too, from a click (or a tap; on a page you can edit, a first tap selects the image and
+a second one opens it), on locked pages as well. On a touch screen, two fingers zoom the image, one finger moves it
+once zoomed, a double tap zooms on that spot or back out, a swipe left or right goes to the next or previous image,
+and a swipe down closes the viewer.
+
+A link to an attached file (`/api/attachments/…`), pasted or written in Markdown, opens like the file's block: a PDF in
+this viewer, an image in the image viewer, other files are downloaded.
 
 ![A PDF open on the whole screen: highlighted lines in yellow and green, and the list of highlights with a comment](screenshots/pdf-viewer.png)
 

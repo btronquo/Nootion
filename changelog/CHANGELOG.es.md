@@ -3,6 +3,46 @@
 Traducción de las notas de versión de [CHANGELOG.md](../CHANGELOG.md), mostrada en la ventana «Novedades de Nootion» tras una
 actualización. Una versión que falta aquí se muestra en inglés.
 
+## [6.1.0] - 2026-12-18
+
+### Added
+
+- Cambiar el nombre de un PDF desde su vista previa (#112): un lápiz junto a su nombre, en el bloque y en pantalla
+  completa, cambia el nombre del archivo (el nombre con el que se descarga) y el título de los bloques que lo muestran,
+  en todas las páginas que puedes editar. Un bloque con un título propio lo conserva. Intro guarda, Escape cancela; un
+  nombre vacío se rechaza y la extensión se mantiene.
+- Eliminar archivos adjuntos (#115): **Eliminar archivo** en el menú de un bloque de imagen, vídeo, audio, PDF o
+  archivo, y un botón junto a cada archivo de una celda de archivos, quitan el archivo del servidor junto con el bloque
+  (o de la celda), tras una confirmación. Se rechaza mientras otra página, una portada, una plantilla… siga mostrando el
+  archivo: el mensaje dice dónde. Los archivos que ya nada muestra (bloques eliminados, celdas vaciadas, imágenes
+  soltadas antes de colocarse) se eliminan solos a los 7 días, salvo si una versión anterior de una página aún los
+  muestra.
+- Bloque de audio (#116): `/audio`, o un sonido subido, soltado o pegado en una página, se reproduce en la página con
+  reproducir/pausa, barra de progreso, tiempo, volumen, un botón de velocidad (1× a 2×) y un botón de descarga. MP3,
+  M4A, WAV, OGG, Opus, AAC y FLAC. Los sonidos que ya están en bloques de archivo también se reproducen allí, y las
+  importaciones desde otras herramientas, las etiquetas `<audio>` y los sonidos enlazados solos en su línea se
+  convierten en bloques de audio.
+
+### Fixed
+
+- Móviles y tabletas: tocar un enlace en una página editable lo abre (#110), como un clic en el ordenador (una página
+  del sitio en la aplicación, otro sitio en una pestaña nueva, un archivo adjunto en su visor). Antes, el toque ponía el
+  cursor en el enlace y abría el teclado. Una pulsación larga sigue poniendo el cursor para editar el enlace.
+- Visor de imágenes en pantallas táctiles (#108): dos dedos amplían la imagen (hasta 6×) y no toda la página, un dedo la
+  mueve una vez ampliada, un doble toque amplía ese punto o vuelve atrás, y deslizar hacia abajo cierra el visor. Tocar
+  una imagen la abre (en una página editable, un primer toque la selecciona y un segundo la abre).
+- Las imágenes también se abren a pantalla completa en páginas bloqueadas (#109): un clic podía no abrir nada.
+- Vista previa de PDF en el móvil (#114): dos dedos amplían las páginas (del 50 % al 300 %) alrededor del punto pellizcado,
+  y los botones de zoom − y + se muestran en pantallas pequeñas.
+- Abrir un PDF o una imagen a pantalla completa saca el cursor de la página (#111): el teclado del móvil ya no se queda
+  sobre la vista previa, y lo que se escribe ya no modifica la página de detrás (también en Safari, Firefox y la
+  aplicación de macOS).
+- Los enlaces a archivos adjuntos (`/api/attachments/…`) se abren como el bloque del archivo (#113): un PDF en el visor,
+  una imagen en el visor de imágenes, los demás archivos se descargan. Antes devolvían la aplicación al inicio y rompían
+  el botón Atrás (sobre todo en la aplicación instalada), o abrían la página de inicio de sesión del navegador desde la
+  aplicación de escritorio.
+- El icono subido de una página vuelve a estar alineado con el texto en un enlace a esa página (#106).
+
 ## [6.0.1] - 2026-12-16
 
 ### Fixed
