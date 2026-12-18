@@ -10,6 +10,7 @@ import {
   MessageSquare,
   Minus,
   PanelRight,
+  Pencil,
   Plus,
   Quote as QuoteIcon,
   Copy,
@@ -28,6 +29,7 @@ import { HIGHLIGHT_FILL } from "./open";
 import { openPdf, type PDFDocumentProxy } from "./pdfjs";
 import { PdfPage } from "./PdfPage";
 import { usePdf, usePdfHighlights } from "./queries";
+import { FileNameInput } from "./RenameFile";
 
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
 
@@ -58,6 +60,7 @@ export function PdfViewer({
   const info = usePdf(attachmentId);
   const pdf = info.data;
   const edit = usePdfHighlights(attachmentId);
+  const [renaming, setRenaming] = useState(false);
   const threads = useComments(pdf?.pageId ?? "", !!pdf);
   const qc = useQueryClient();
 
@@ -218,9 +221,19 @@ export function PdfViewer({
     >
       <header className="flex items-center gap-1 border-b border-neutral-200 bg-white px-2 py-1.5 sm:gap-2 sm:px-3 dark:border-neutral-800 dark:bg-neutral-900">
         <FileText size={18} className="ml-1 shrink-0 text-red-500" />
-        <h2 className="min-w-0 flex-1 truncate text-sm font-medium" title={pdf?.filename}>
-          {pdf?.filename ?? "…"}
-        </h2>
+        {renaming && pdf ? (
+          <FileNameInput attachmentId={attachmentId} name={pdf.filename} onDone={() => setRenaming(false)} className="max-w-xl" />
+        ) : (
+          <h2 className="min-w-0 truncate text-sm font-medium" title={pdf?.filename}>
+            {pdf?.filename ?? "…"}
+          </h2>
+        )}
+        {pdf?.canRename && !renaming && (
+          <button className={iconButton} onClick={() => setRenaming(true)} aria-label={t("pdf.rename")} title={t("pdf.rename")} data-pdf-rename>
+            <Pencil size={15} />
+          </button>
+        )}
+        {!renaming && <span className="flex-1" />}
         {pages > 0 && (
           <div className="flex items-center gap-0.5 text-sm text-neutral-500">
             <button

@@ -195,6 +195,7 @@ Operators, by column type:
 | --- | --- |
 | `POST /api/pages/:id/attachments` | Uploads a file (`multipart/form-data`, field `file`): `{ "attachment": { "id", "filename", "url" } }`. Put its `url` in the content (`![photo](/api/attachments/…)`) or in a file column. |
 | `GET /api/attachments/:id` | Downloads it (`?download` to save it under its name). |
+| `PATCH /api/attachments/:id` | Renames it (an editor of its page; `423` while the page is locked): `{ "filename": "Lease 2026" }`. The extension stays, added back when left out; an empty name answers `400`. Blocks that showed the file under its old name, in pages you can edit, take the new one. Answers `{ "attachment": { "id", "filename", "url" }, "blocks" }` (blocks renamed). |
 | `GET /api/attachments/:id/pdf` | An attached PDF and its highlights: `{ "pdf": { "attachmentId", "pageId", "filename", "url", "canAnnotate", "highlights": [{ "id", "page", "rects", "text", "color", "threadId", "authorName" }] } }`. Rectangles are fractions of the page's width and height. |
 | `POST /api/attachments/:id/highlights` | Highlights words of a PDF (the "commenter" role on its page): `{ "page": 3, "rects": [{ "x": 0.1, "y": 0.2, "w": 0.5, "h": 0.02 }], "text": "…", "color": "yellow" }` (`yellow`, `green`, `blue` or `pink`). |
 | `PATCH /api/pdf-highlights/:id` | Changes its colour: `{ "color" }`. Its author, or an editor of the page. |

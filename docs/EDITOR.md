@@ -291,6 +291,12 @@ editor of the page. The editors of a page can hide the pages of a PDF (the eye a
 and size. Showing the pages can be turned off for yourself in **My account › Appearance**. Public pages and
 mini-sites keep a link to download the file.
 
+A PDF keeps the name its file had on the computer it came from. The editors of the page rename it with the pencil
+next to its name, in the block or in the full-screen view: **Enter** saves, **Escape** cancels, and a name that is
+empty or only spaces is refused. The extension (.pdf) stays, added back when left out. The new name is the one the
+file downloads under, and the title of the blocks that show it, in every page you can edit (a block whose title was
+changed by hand keeps it). Links to the file keep working: it is the same file.
+
 ## Locking a page or a database
 
 A reference page (a procedure, a contract, a checklist used by everyone) can be changed by accident. Lock it: in the

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
-import { ChevronLeft, ChevronRight, Download, EyeOff, Eye, FileText, Highlighter, Maximize2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, EyeOff, Eye, FileText, Highlighter, Maximize2, Pencil } from "lucide-react";
 import { attachmentIdFromUrl, isPdfFile, t } from "@nootion/shared";
 import { useSession } from "../lib/session";
 import { formatSize } from "../editor/nodes";
@@ -8,6 +8,7 @@ import { openPdf, type PDFDocumentProxy } from "./pdfjs";
 import { openPdfViewer } from "./open";
 import { PdfPage } from "./PdfPage";
 import { usePdf } from "./queries";
+import { FileNameInput } from "./RenameFile";
 
 /**
  * A file block. A PDF of this server shows its pages in the page, one at a time, with its highlights; clicking
@@ -40,6 +41,7 @@ export function FileBlockView({ node, editor, selected, updateAttributes }: Node
         open={preview !== false}
         selected={selected}
         onToggle={editor.isEditable ? () => updateAttributes({ preview: preview === false }) : undefined}
+        onRenamed={editor.isEditable ? (filename) => updateAttributes({ name: filename }) : undefined}
       />
     </NodeViewWrapper>
   );
@@ -53,6 +55,7 @@ function PdfPreview({
   open,
   selected,
   onToggle,
+  onRenamed,
 }: {
   attachmentId: string;
   url: string;
@@ -61,8 +64,12 @@ function PdfPreview({
   open: boolean;
   selected: boolean;
   onToggle?: () => void;
+  /** The file was renamed from this block, which takes its new name (absent when the page can't be edited). */
+  onRenamed?: (filename: string) => void;
 }) {
   const info = usePdf(attachmentId);
+  const [renaming, setRenaming] = useState(false);
+  const canRename = !!onRenamed && !!info.data?.canRename;
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
   const [failed, setFailed] = useState(false);
   const [page, setPage] = useState(1);
@@ -109,10 +116,19 @@ function PdfPreview({
     >
       <div className="flex items-center gap-2 px-3 py-2 text-sm">
         <FileText size={18} className="shrink-0 text-red-500" />
-        <button className="min-w-0 truncate text-left font-medium hover:underline" onClick={() => show()} title={t("pdf.open")}>
-          {name}
-        </button>
-        <span className="shrink-0 text-xs text-neutral-500">
+        {renaming && onRenamed ? (
+          <FileNameInput attachmentId={attachmentId} name={info.data?.filename ?? name} onRenamed={onRenamed} onDone={() => setRenaming(false)} />
+        ) : (
+          <button className="min-w-0 truncate text-left font-medium hover:underline" onClick={() => show()} title={t("pdf.open")}>
+            {name}
+          </button>
+        )}
+        {canRename && !renaming && (
+          <button className={iconButton} onClick={() => setRenaming(true)} title={t("pdf.rename")} aria-label={t("pdf.rename")} data-pdf-rename>
+            <Pencil size={14} />
+          </button>
+        )}
+        <span className={`shrink-0 text-xs text-neutral-500 ${renaming ? "hidden sm:inline" : ""}`}>
           {formatSize(size)}
           {pages > 0 && <> · {t("pdf.pages", { count: pages })}</>}
         </span>
@@ -121,7 +137,7 @@ function PdfPreview({
             · <Highlighter size={12} /> {highlights.length}
           </span>
         )}
-        <span className="flex-1" />
+        {!renaming && <span className="flex-1" />}
         {onToggle && (
           <button
             className={iconButton}

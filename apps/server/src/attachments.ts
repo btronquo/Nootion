@@ -1,7 +1,9 @@
 import type { FastifyReply } from "fastify";
+import * as Y from "yjs";
 import type { Db } from "./db/index.js";
 import { attachments } from "./db/schema.js";
-import { t } from "@nootion/shared";
+import { attachmentIdFromUrl, t } from "@nootion/shared";
+import type { ProseMirrorNode } from "./collab.js";
 import { fileStore, isFileBusy } from "./files.js";
 
 export type AttachmentRow = typeof attachments.$inferSelect;
@@ -109,4 +111,27 @@ export function cleanOrphanFiles(db: Db, dataDir: string): Promise<number> {
     cleaning = null;
   });
   return cleaning;
+}
+
+/**
+ * The file blocks of a page's content that show an attached file under the name `name` (the blocks whose title
+ * follows the file's name: one given a title of its own keeps it when the file is renamed).
+ */
+export function countFileBlocks(node: ProseMirrorNode, attachmentId: string, name: string): number {
+  const own = node.type === "fileAttachment" && attachmentIdFromUrl(node.attrs?.url) === attachmentId && node.attrs?.name === name ? 1 : 0;
+  return own + (node.content ?? []).reduce((n, c) => n + countFileBlocks(c, attachmentId, name), 0);
+}
+
+/** Gives the file blocks counted by countFileBlocks the file's new name, in a page's collaborative document. */
+export function renameFileBlocks(parent: Y.XmlFragment | Y.XmlElement, attachmentId: string, from: string, to: string): number {
+  let renamed = 0;
+  for (const child of parent.toArray()) {
+    if (!(child instanceof Y.XmlElement)) continue;
+    if (child.nodeName === "fileAttachment" && attachmentIdFromUrl(child.getAttribute("url")) === attachmentId && child.getAttribute("name") === from) {
+      child.setAttribute("name", to);
+      renamed++;
+    }
+    renamed += renameFileBlocks(child, attachmentId, from, to);
+  }
+  return renamed;
 }
