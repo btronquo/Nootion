@@ -3,6 +3,48 @@
 Übersetzung der Versionshinweise aus [CHANGELOG.md](../CHANGELOG.md), angezeigt im Fenster „Neu in Nootion“ nach einem
 Update. Eine Version, die hier fehlt, wird auf Englisch angezeigt.
 
+## [6.1.0] - 2026-12-18
+
+### Added
+
+- Ein PDF in seiner Vorschau umbenennen (#112): Ein Stift neben seinem Namen, im Block und im Vollbild, benennt die
+  Datei um (den Namen, unter dem sie heruntergeladen wird) und den Titel der Blöcke, die sie zeigen, in allen Seiten,
+  die Sie bearbeiten dürfen. Ein Block mit eigenem Titel behält ihn. Enter speichert, Escape bricht ab; ein leerer Name
+  wird abgelehnt, die Dateiendung bleibt.
+- Angehängte Dateien löschen (#115): **Datei löschen** im Menü eines Bild-, Video-, Audio-, PDF- oder Datei-Blocks und
+  eine Schaltfläche neben jeder Datei einer Dateien-Zelle entfernen die Datei nach einer Bestätigung vom Server,
+  zusammen mit dem Block (bzw. aus der Zelle). Das wird abgelehnt, solange eine andere Seite, ein Titelbild, eine
+  Vorlage… die Datei noch zeigt: Die Meldung sagt, wo. Dateien, die nichts mehr zeigt (gelöschte Blöcke, geleerte
+  Zellen, abgelegte, aber nie platzierte Bilder), werden nach 7 Tagen von selbst gelöscht, außer eine ältere Version
+  einer Seite zeigt sie noch.
+- Audio-Block (#116): `/audio` oder ein hochgeladener, abgelegter oder eingefügter Ton wird in der Seite abgespielt,
+  mit Wiedergabe/Pause, Fortschrittsleiste, Zeit, Lautstärke, einer Geschwindigkeitstaste (1× bis 2×) und einer
+  Download-Schaltfläche. MP3, M4A, WAV, OGG, Opus, AAC und FLAC. Töne, die schon in Datei-Blöcken liegen, spielen dort
+  ebenfalls; Importe aus anderen Werkzeugen, `<audio>`-Tags und allein auf ihrer Zeile verlinkte Töne werden zu
+  Audio-Blöcken.
+
+### Fixed
+
+- Smartphones und Tablets: Ein Tippen auf einen Link in einer bearbeitbaren Seite öffnet ihn (#110), wie ein Klick am
+  Computer (eine Seite der Website in der App, eine andere Website in einem neuen Tab, eine angehängte Datei in ihrem
+  Betrachter). Vorher setzte das Tippen den Cursor in den Link und öffnete die Tastatur. Langes Drücken setzt weiterhin
+  den Cursor, um den Link zu bearbeiten.
+- Bildbetrachter auf Touchscreens (#108): Zwei Finger zoomen das Bild (bis 6×) statt der ganzen Seite, ein Finger
+  verschiebt es im Zoom, doppeltes Tippen zoomt auf die Stelle oder zurück, und Wischen nach unten schließt den
+  Betrachter. Ein Tippen auf ein Bild öffnet es (auf einer bearbeitbaren Seite wählt das erste Tippen es aus, das
+  zweite öffnet es).
+- Bilder öffnen sich auch auf gesperrten Seiten im Vollbild (#109): Ein Klick konnte nichts öffnen.
+- PDF-Vorschau auf dem Smartphone (#114): Zwei Finger zoomen die Seiten (50 % bis 300 %) um die gezoomte Stelle, und die
+  Zoom-Schaltflächen − und + werden auf kleinen Bildschirmen angezeigt.
+- Ein PDF oder Bild im Vollbild zu öffnen nimmt den Cursor aus der Seite (#111): Die Tastatur des Smartphones bleibt
+  nicht mehr über der Vorschau, und Tippen ändert nicht mehr die Seite dahinter (auch in Safari, Firefox und der
+  macOS-App).
+- Links auf angehängte Dateien (`/api/attachments/…`) öffnen sich wie der Block der Datei (#113): ein PDF im Betrachter,
+  ein Bild im Bildbetrachter, andere Dateien werden heruntergeladen. Vorher schickten sie die App zur Startseite und
+  machten „Zurück“ unbrauchbar (vor allem in der installierten App) oder öffneten aus der Desktop-App die Anmeldeseite
+  des Browsers.
+- Ein hochgeladenes Seitensymbol in einem Link auf die Seite steht wieder auf Höhe des Textes (#106).
+
 ## [6.0.1] - 2026-12-16
 
 ### Fixed
