@@ -400,6 +400,17 @@ export const attachments = sqliteTable(
   (t) => [index("attachments_page_idx").on(t.pageId)],
 );
 
+/**
+ * Attached files that nothing showed at the last sweep (attachment-uses.ts), and since when: one still unused after
+ * a grace period is deleted, row and file. One used again leaves this table.
+ */
+export const attachmentUnused = sqliteTable("attachment_unused", {
+  attachmentId: text("attachment_id")
+    .primaryKey()
+    .references(() => attachments.id, { onDelete: "cascade" }),
+  since: integer("since", { mode: "timestamp_ms" }).notNull(),
+});
+
 export const databaseProperties = sqliteTable(
   "database_properties",
   {

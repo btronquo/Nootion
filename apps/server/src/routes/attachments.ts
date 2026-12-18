@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { randomUUID } from "node:crypto";
 import type { FastifyPluginAsync } from "fastify";
-import { eq, like } from "drizzle-orm";
+import { eq, inArray, like } from "drizzle-orm";
 import { countFileBlocks, renameFileBlocks, sendAttachment } from "../attachments.js";
 import { fileStore, streamToTemp } from "../files.js";
 import { attachments, pages } from "../db/schema.js";
@@ -10,6 +10,8 @@ import { HttpError, notFound, parseBody, requireUser } from "../http.js";
 import { getPageRole, requirePageRole } from "../permissions.js";
 import { assertUnlocked, isLocked } from "../locks.js";
 import { atLeast, renameAttachmentInput, renamedFilename, t } from "@nootion/shared";
+import { attachmentUses, removeFileBlocks, withoutFileCells } from "../attachment-uses.js";
+import { audit } from "../audit.js";
 
 export const attachmentRoutes: FastifyPluginAsync = async (app) => {
   const db = app.db;
@@ -91,5 +93,62 @@ export const attachmentRoutes: FastifyPluginAsync = async (app) => {
       }
     }
     return { attachment: { id: a.id, filename, mimeType: a.mimeType, size: a.size, url: `/api/attachments/${a.id}` }, blocks };
+  });
+
+  /**
+   * Deletes a file for good: its row (with its highlights) and the stored file. `page`: the page the user deletes it
+   * from, whose blocks and file cells showing it go with it. Refused (409) while anything else still shows it: another
+   * page, a cover, an icon, a template… Older versions of pages don't count: they show it missing afterwards.
+   */
+  app.delete<{ Params: { id: string }; Querystring: { page?: string } }>("/attachments/:id", async (req, reply) => {
+    const user = requireUser(req);
+    const a = db.select().from(attachments).where(eq(attachments.id, req.params.id)).get();
+    if (!a) throw notFound();
+    const { page: own } = requirePageRole(db, user.id, a.pageId, "editor");
+    const from = req.query.page ? requirePageRole(db, user.id, req.query.page, "editor").page : own;
+    assertUnlocked(from);
+    const uses = attachmentUses(db, app.collab, a.id, { except: req.query.page ? from.id : null, history: false });
+    if (uses.pageIds.size || uses.elsewhere) {
+      // The pages the user can see, those in the trash included (they can be restored).
+      const shown = db
+        .select({ id: pages.id, title: pages.title })
+        .from(pages)
+        .where(inArray(pages.id, [...uses.pageIds]))
+        .all()
+        .filter((p) => atLeast(getPageRole(db, user.id, p.id, { includeTrashed: true }), "viewer"))
+        .map((p) => ({ ...p, trashed: !getPageRole(db, user.id, p.id) }));
+      const names = shown.map((p) => {
+        const title = p.title || t("common.untitled");
+        return p.trashed ? t("error.fileInTrash", { title }) : title;
+      });
+      return reply.status(409).send({
+        error: "file_in_use",
+        message: names.length ? t("error.fileInUse", { pages: names.join(", ") }) : t("error.fileInUseElsewhere"),
+        pages: shown,
+        elsewhere: uses.pageIds.size - shown.length + uses.elsewhere,
+      });
+    }
+    let blocks = 0;
+    let cells = 0;
+    if (req.query.page) {
+      if (JSON.stringify(readContent(app.collab, db, from.id)).includes(a.id))
+        await editContent(app.collab, db, from.id, (doc) =>
+          doc.transact(() => {
+            blocks += removeFileBlocks(doc.getXmlFragment(CONTENT_FIELD), a.id);
+          }),
+        );
+      const props = db.select({ props: pages.props }).from(pages).where(eq(pages.id, from.id)).get()?.props;
+      if (props) {
+        const kept = withoutFileCells(props, a.id);
+        if (kept.removed) {
+          cells = kept.removed;
+          db.update(pages).set({ props: kept.props, updatedAt: new Date(), updatedBy: user.id }).where(eq(pages.id, from.id)).run();
+        }
+      }
+    }
+    db.delete(attachments).where(eq(attachments.id, a.id)).run();
+    await fileStore(dataDir).remove(a.id);
+    audit(db, req, { action: "file.deleted", target: { type: "page", id: own.id, label: own.title }, details: { file: a.filename } });
+    return { deleted: true, blocks, cells };
   });
 };
