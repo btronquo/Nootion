@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { ChevronLeft, ChevronRight, ExternalLink, X } from "lucide-react";
 import { t } from "@nootion/shared";
 import { useClosing } from "../components/ui";
+import { leaveEditor } from "../lib/focus";
 
 export type ViewerImage = { src: string; alt: string };
 
@@ -107,6 +108,9 @@ function Viewer({ images, start, onClose }: { images: ViewerImage[]; start: numb
     return () => window.removeEventListener("resize", measure);
   }, [index, measure]);
 
+  // The page behind loses the caret, and the phone its keyboard (#111).
+  useEffect(() => leaveEditor(), []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") close();
@@ -120,8 +124,6 @@ function Viewer({ images, start, onClose }: { images: ViewerImage[]; start: numb
     window.addEventListener("keydown", onKey, true);
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const focused = document.activeElement as HTMLElement | null;
-    focused?.blur?.();
     return () => {
       window.removeEventListener("keydown", onKey, true);
       document.body.style.overflow = overflow;
