@@ -233,6 +233,8 @@ on a phone, offline use and imports.
   16:9, 3:4, the file stays whole), download or reset them. They open full screen to go through a page's images.
 - Videos (`/video`): YouTube, Vimeo, Dailymotion, Loom, PeerTube, Twitch, Google Drive or Nextcloud share links, or
   video files.
+- Audio block (`/audio`): voice notes, interviews and recordings (MP3, M4A, WAV, OGG, Opus, AAC, FLAC) played in the
+  page, with play/pause, seek, time and playback speed. Dropped or pasted sounds land in one.
 - Drawing block (`/drawing`): pen, highlighter, shapes, arrows and text boxes, saved with the page, with a
   full-screen whiteboard and an SVG download.
 - Comments on a passage or on the whole page: threads with replies, resolved and reopened, that follow their

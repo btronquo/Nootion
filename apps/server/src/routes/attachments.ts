@@ -2,7 +2,7 @@ import fs from "node:fs";
 import { randomUUID } from "node:crypto";
 import type { FastifyPluginAsync } from "fastify";
 import { eq, inArray, like } from "drizzle-orm";
-import { countFileBlocks, renameFileBlocks, sendAttachment } from "../attachments.js";
+import { countFileBlocks, renameFileBlocks, sendAttachment, uploadedMimeType } from "../attachments.js";
 import { fileStore, streamToTemp } from "../files.js";
 import { attachments, pages } from "../db/schema.js";
 import { CONTENT_FIELD, editContent, readContent } from "../collab.js";
@@ -30,13 +30,10 @@ export const attachmentRoutes: FastifyPluginAsync = async (app) => {
       await fs.promises.rm(tmp.file, { force: true });
       throw tooLarge();
     }
-    const size = await store.putFile(id, tmp.file, file.mimetype || "application/octet-stream");
     const filename = (file.filename || "file").replace(/[\\/\r\n]/g, "_").slice(0, 255);
-    const row = db
-      .insert(attachments)
-      .values({ id, pageId: req.params.id, filename, mimeType: file.mimetype || "application/octet-stream", size, createdBy: user.id })
-      .returning()
-      .get();
+    const mimeType = uploadedMimeType(file.mimetype, filename);
+    const size = await store.putFile(id, tmp.file, mimeType);
+    const row = db.insert(attachments).values({ id, pageId: req.params.id, filename, mimeType, size, createdBy: user.id }).returning().get();
     app.extractor.wake();
     return { attachment: { id: row.id, filename: row.filename, mimeType: row.mimeType, size: row.size, url: `/api/attachments/${row.id}` } };
   });
