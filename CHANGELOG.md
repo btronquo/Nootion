@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- Rename a PDF from its preview (#112): a pencil next to its name, in the block and in the full-screen view, renames
+  the file (the name it downloads under) and the title of the blocks that show it, in every page you can edit. A
+  block given a title of its own keeps it. Enter saves, Escape cancels; an empty name is refused and the extension
+  stays. Scripts can do it too: `PATCH /api/attachments/:id` with `{ "filename" }`.
+
 ## [6.0.1] - 2026-12-16
 
 ### Fixed

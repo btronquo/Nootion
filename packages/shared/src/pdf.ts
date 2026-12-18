@@ -43,6 +43,8 @@ export interface PdfDocumentInfo {
   url: string;
   /** The reader may highlight (commenter and up). */
   canAnnotate: boolean;
+  /** The reader may rename the file (an editor of its page, unless the page is locked). */
+  canRename: boolean;
   highlights: PdfHighlight[];
 }
 
@@ -74,6 +76,22 @@ export function attachmentIdFromUrl(url: unknown): string | null {
   if (typeof url !== "string") return null;
   const m = /^\/api\/attachments\/([A-Za-z0-9-]{1,64})(?:[?#].*)?$/.exec(url);
   return m ? m[1]! : null;
+}
+
+/** A new name for an attached file (`PATCH /api/attachments/:id`). */
+export const renameAttachmentInput = z.object({ filename: z.string().max(1000) });
+
+/**
+ * The name a file takes when renamed to `wanted`: trimmed, without path separators or line breaks, at most 255
+ * characters, and keeping the extension it had (".pdf"), added back when left out, so that the file still opens
+ * the same way once downloaded. Null for a name that is empty or only spaces.
+ */
+export function renamedFilename(current: string, wanted: string): string | null {
+  const name = wanted.trim().replace(/[\\/\r\n\t]/g, "_");
+  const ext = /(\.[A-Za-z0-9]{1,10})$/.exec(current)?.[1] ?? "";
+  const base = ext && name.toLowerCase().endsWith(ext.toLowerCase()) ? name.slice(0, -ext.length).trimEnd() : name;
+  if (!base || /^\.+$/.test(base)) return null;
+  return base.slice(0, 255 - ext.length).trimEnd() + ext;
 }
 
 /** Whether a file attached to a page is a PDF, from its type or, failing that, its name. */
