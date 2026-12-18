@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { PDF_HIGHLIGHT_COLORS, pdfHighlightPath, t, type CommentThread, type PdfHighlight, type PdfHighlightColor } from "@nootion/shared";
 import { api } from "../lib/api";
+import { leaveEditor } from "../lib/focus";
 import { useClosing, Button, CancelButton, ErrorText, Modal } from "../components/ui";
 import { Popover } from "../database/Popover";
 import { PagePicker } from "../buttons/ButtonEditor";
@@ -189,6 +190,9 @@ export function PdfViewer({
       await navigator.clipboard?.writeText(plain).catch(() => {});
     }
   };
+
+  // The page behind is read-only while the viewer is open: its block loses the caret, and the phone its keyboard (#111).
+  useEffect(() => leaveEditor(), []);
 
   // Escape closes, unless a menu or a dialog is open (they close first).
   useEffect(() => {
