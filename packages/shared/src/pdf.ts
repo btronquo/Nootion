@@ -78,6 +78,19 @@ export function attachmentIdFromUrl(url: unknown): string | null {
   return m ? m[1]! : null;
 }
 
+/**
+ * The blocks that show an attached file, with the attribute that holds its address ("/api/attachments/<id>"): what
+ * "Delete file" takes out of a page along with the file (`DELETE /api/attachments/:id`).
+ */
+export const FILE_BLOCKS: Readonly<Record<string, string>> = { image: "src", video: "src", fileAttachment: "url" };
+
+/** The attached file a block shows (an image, a video, a PDF or another file); null for any other block. */
+export function blockAttachmentId(node: { type: string | { name: string }; attrs?: Record<string, unknown> | null }): string | null {
+  const type = typeof node.type === "string" ? node.type : node.type.name;
+  const attr = Object.hasOwn(FILE_BLOCKS, type) ? FILE_BLOCKS[type] : undefined;
+  return attr ? attachmentIdFromUrl(node.attrs?.[attr]) : null;
+}
+
 /** A new name for an attached file (`PATCH /api/attachments/:id`). */
 export const renameAttachmentInput = z.object({ filename: z.string().max(1000) });
 

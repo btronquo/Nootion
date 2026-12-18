@@ -297,6 +297,14 @@ empty or only spaces is refused. The extension (.pdf) stays, added back when lef
 file downloads under, and the title of the blocks that show it, in every page you can edit (a block whose title was
 changed by hand keeps it). Links to the file keep working: it is the same file.
 
+Deleting a block leaves its file on the server, so that undoing brings it back. To remove the file itself, choose
+**Delete file** in the menu of an image, video, PDF or file block (the dots on its left), or the crossed-out file next
+to a file in a database cell, and confirm: the file is deleted along with the block, or taken out of the cell. It is
+refused while another page, a page in the trash, a cover or a template still shows the file, and the message names
+the pages you can see. Older versions of the page then show the file missing. Files that nothing has shown for 7 days
+(blocks deleted, cells emptied, images dropped before they were placed) are deleted on their own, unless an older
+version of a page still shows them.
+
 ## Locking a page or a database
 
 A reference page (a procedure, a contract, a checklist used by everyone) can be changed by accident. Lock it: in the

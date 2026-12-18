@@ -11,6 +11,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   the file (the name it downloads under) and the title of the blocks that show it, in every page you can edit. A
   block given a title of its own keeps it. Enter saves, Escape cancels; an empty name is refused and the extension
   stays. Scripts can do it too: `PATCH /api/attachments/:id` with `{ "filename" }`.
+- Delete attached files (#115): **Delete file** in the menu of an image, video, PDF or file block, and a button next
+  to each file of a file cell, remove the file from the server along with the block (or from the cell), after a
+  confirmation. Refused while another page, a cover, a template… still shows the file: the message says where. Files
+  nothing shows any more (deleted blocks, emptied cells, images dropped before they were placed) are deleted on
+  their own after 7 days, unless an older version of a page still shows them. Scripts can do it too:
+  `DELETE /api/attachments/:id`.
 
 ## [6.0.1] - 2026-12-16
 
