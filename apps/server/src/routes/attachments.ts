@@ -44,4 +44,13 @@ export const attachmentRoutes: FastifyPluginAsync = async (app) => {
     requirePageRole(db, user.id, a.pageId, "viewer");
     return sendAttachment(reply, dataDir, a, req.query.download !== undefined, req.headers.range);
   });
+
+  // What a link to a file is, so the app opens it the right way (PDF viewer, image viewer or download).
+  app.get<{ Params: { id: string } }>("/attachments/:id/info", async (req) => {
+    const user = requireUser(req);
+    const a = db.select().from(attachments).where(eq(attachments.id, req.params.id)).get();
+    if (!a) throw notFound();
+    requirePageRole(db, user.id, a.pageId, "viewer");
+    return { attachment: { id: a.id, filename: a.filename, mimeType: a.mimeType, size: a.size, url: `/api/attachments/${a.id}` } };
+  });
 };
