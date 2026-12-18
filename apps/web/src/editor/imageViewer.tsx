@@ -1,16 +1,23 @@
 import { Extension } from "@tiptap/core";
 import { NodeSelection, Plugin, PluginKey } from "@tiptap/pm/state";
+import type { EditorView } from "@tiptap/pm/view";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { ChevronLeft, ChevronRight, ExternalLink, X } from "lucide-react";
 import { t } from "@nootion/shared";
 import { useClosing } from "../components/ui";
+import { leaveEditor } from "../lib/focus";
 
 export type ViewerImage = { src: string; alt: string };
 
 /**
- * Opens a page's images in a full-screen viewer when they are clicked, in the editor and in the read-only views.
- * Alt+click or Shift+click selects the image instead, as a click used to (to delete or move it).
+ * Opens a page's images in a full-screen viewer when they are clicked, in the editor and in the read-only views
+ * (a locked page, a public page). Alt+click or Shift+click selects the image instead, as a click used to (to delete or
+ * move it).
+ *
+ * The viewer opens on the click itself, not on the mouseup ProseMirror calls handleClick on: ProseMirror only calls it
+ * after a mousedown it handled, which is not the case after a touch, nor always on a page that can't be edited (#109).
+ * handleClick still claims the clicks that open the viewer, so that ProseMirror doesn't select the image as well.
  */
 export const ImageViewer = Extension.create({
   name: "imageViewer",
@@ -19,30 +26,50 @@ export const ImageViewer = Extension.create({
       new Plugin({
         key: new PluginKey("imageViewer"),
         props: {
-          handleClick: (view, _pos, event) => {
-            if (event.button !== 0 || event.altKey || event.shiftKey || event.ctrlKey || event.metaKey) return false;
-            const target = event.target as HTMLElement | null;
-            // Only the image blocks: blocks drawn by their own components (widgets, carousels...) handle their own clicks.
-            if (!(target instanceof HTMLImageElement) || !isImageBlock(target, view.dom)) return false;
-            // On a touch screen, where nothing shows on hover, a first tap picks the image (for its bar and handles),
-            // and a second one opens it.
-            if (view.editable && window.matchMedia?.("(hover: none)").matches) {
-              const sel = view.state.selection;
-              if (!(sel instanceof NodeSelection && view.nodeDOM(sel.from)?.contains(target))) return false;
-            }
-            const imgs = pageImages(view.dom);
-            event.preventDefault();
-            openImageViewer(
-              imgs.map((img) => ({ src: img.currentSrc || img.src, alt: img.alt })),
-              Math.max(0, imgs.indexOf(target)),
-            );
-            return true;
+          handleClick: (view, _pos, event) => !!clickedImage(view, event),
+          handleDOMEvents: {
+            click: (view, event) => {
+              const target = clickedImage(view, event);
+              if (!target) return false;
+              event.preventDefault();
+              // On a touch screen, where nothing shows on hover, a first tap picks the image of an editable page (for
+              // its bar and handles), and a second one opens it.
+              if (view.editable && touchScreen()) {
+                const sel = view.state.selection;
+                if (!(sel instanceof NodeSelection && view.nodeDOM(sel.from)?.contains(target))) {
+                  const pos = view.posAtDOM(target, 0);
+                  const $pos = pos >= 0 ? view.state.doc.resolve(pos) : null;
+                  const at = $pos?.nodeAfter?.type.name === "image" ? pos : $pos?.nodeBefore?.type.name === "image" ? pos - 1 : -1;
+                  if (at >= 0) view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, at)));
+                  return true;
+                }
+              }
+              const imgs = pageImages(view.dom);
+              openImageViewer(
+                imgs.map((img) => ({ src: img.currentSrc || img.src, alt: img.alt })),
+                Math.max(0, imgs.indexOf(target)),
+              );
+              return true;
+            },
           },
         },
       }),
     ];
   },
 });
+
+/** A screen without hover: a finger, which picks an image before opening it. */
+function touchScreen(): boolean {
+  return !!window.matchMedia?.("(hover: none)").matches;
+}
+
+/** The image block a plain click landed on, if it should open the viewer. */
+function clickedImage(view: EditorView, event: MouseEvent): HTMLImageElement | null {
+  if (event.button !== 0 || event.altKey || event.shiftKey || event.ctrlKey || event.metaKey) return null;
+  const target = event.target;
+  // Only the image blocks: blocks drawn by their own components (widgets, carousels...) handle their own clicks.
+  return target instanceof HTMLImageElement && isImageBlock(target, view.dom as HTMLElement) ? target : null;
+}
 
 /** The image blocks of the page, in reading order. */
 function pageImages(root: HTMLElement): HTMLImageElement[] {
@@ -107,6 +134,9 @@ function Viewer({ images, start, onClose }: { images: ViewerImage[]; start: numb
     return () => window.removeEventListener("resize", measure);
   }, [index, measure]);
 
+  // The page behind loses the caret, and the phone its keyboard (#111).
+  useEffect(() => leaveEditor(), []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") close();
@@ -120,8 +150,6 @@ function Viewer({ images, start, onClose }: { images: ViewerImage[]; start: numb
     window.addEventListener("keydown", onKey, true);
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const focused = document.activeElement as HTMLElement | null;
-    focused?.blur?.();
     return () => {
       window.removeEventListener("keydown", onKey, true);
       document.body.style.overflow = overflow;
@@ -137,8 +165,116 @@ function Viewer({ images, start, onClose }: { images: ViewerImage[]; start: numb
     }
   }, [full]);
 
-  // Swipe left or right to change image, on touch screens (small screens have no arrows, which would cover the image).
-  const touch = useRef<{ x: number; y: number } | null>(null);
+  // On touch screens: two fingers zoom the image (not the page), one finger moves it once zoomed, a double tap zooms
+  // in or back out. Not zoomed, a swipe left or right changes image (small screens have no arrows, which would cover
+  // the image) and a swipe down closes the viewer.
+  const [zoom, setZoom] = useState<Zoom>(NO_ZOOM);
+  // How far the image follows a finger swiping it down to close.
+  const [pull, setPull] = useState(0);
+  // Between gestures, the image glides to where it settles; during one, it follows the fingers.
+  const [settling, setSettling] = useState(false);
+  const gesture = useRef<Gesture | null>(null);
+  const lastTap = useRef<{ x: number; y: number; time: number } | null>(null);
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
+  useEffect(() => {
+    setZoom(NO_ZOOM);
+    setPull(0);
+  }, [index]);
+
+  /** Where the image's centre is when it is neither moved nor zoomed. */
+  const restingCentre = (z: Zoom) => {
+    const r = img.current!.getBoundingClientRect();
+    return { x: r.left + r.width / 2 - z.x, y: r.top + r.height / 2 - z.y };
+  };
+  /** The zoom, kept from drifting the image off the screen. */
+  const bounded = (z: Zoom): Zoom => {
+    const el = img.current;
+    if (!el || z.scale <= 1.01) return NO_ZOOM;
+    const maxX = Math.max(0, (el.offsetWidth * z.scale - window.innerWidth) / 2);
+    const maxY = Math.max(0, (el.offsetHeight * z.scale - window.innerHeight) / 2);
+    return { scale: z.scale, x: clamp(z.x, -maxX, maxX), y: clamp(z.y, -maxY, maxY) };
+  };
+  /** Zooms to this scale, keeping the point of the screen given under the finger. */
+  const zoomAt = (from: Zoom, scale: number, at: { x: number; y: number }, to: { x: number; y: number } = at): Zoom => {
+    const c = restingCentre(from);
+    // The point of the image (from its centre, unzoomed) under the finger.
+    const lx = (at.x - c.x - from.x) / from.scale;
+    const ly = (at.y - c.y - from.y) / from.scale;
+    return { scale, x: to.x - c.x - scale * lx, y: to.y - c.y - scale * ly };
+  };
+
+  const onTouchStart = (e: React.TouchEvent) => {
+    if (full || !img.current) return (gesture.current = null);
+    setSettling(false);
+    const z = zoomRef.current;
+    if (e.touches.length >= 2) {
+      const [a, b] = [e.touches[0]!, e.touches[1]!];
+      gesture.current = { kind: "pinch", start: z, dist: distance(a, b), mid: middle(a, b) };
+    } else if (e.touches.length === 1) {
+      const p = e.touches[0]!;
+      gesture.current = { kind: z.scale > 1 ? "pan" : "swipe", start: z, x: p.clientX, y: p.clientY, moved: false };
+    }
+  };
+  const onTouchMove = (e: React.TouchEvent) => {
+    const g = gesture.current;
+    if (!g) return;
+    if (g.kind === "pinch") {
+      if (e.touches.length < 2) return;
+      const [a, b] = [e.touches[0]!, e.touches[1]!];
+      const scale = clamp((g.start.scale * distance(a, b)) / g.dist, 1, MAX_ZOOM);
+      setZoom(zoomAt(g.start, scale, g.mid, middle(a, b)));
+      return;
+    }
+    const p = e.touches[0];
+    if (!p) return;
+    const dx = p.clientX - g.x;
+    const dy = p.clientY - g.y;
+    if (Math.hypot(dx, dy) > 8) g.moved = true;
+    if (g.kind === "pan") setZoom({ ...g.start, x: g.start.x + dx, y: g.start.y + dy });
+    // Downwards more than sideways: the image follows the finger, to be let go of.
+    else if (dy > 0 && dy > Math.abs(dx)) setPull(dy);
+    else setPull(0);
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const g = gesture.current;
+    if (!g) return;
+    const p = e.changedTouches[0];
+    if (g.kind === "pinch") {
+      // One finger still down: it carries on moving the image.
+      const rest = e.touches[0];
+      const z = zoomRef.current;
+      gesture.current = rest && z.scale > 1 ? { kind: "pan", start: z, x: rest.clientX, y: rest.clientY, moved: true } : null;
+      if (!rest) settle(bounded(z));
+      return;
+    }
+    if (e.touches.length > 0) return;
+    gesture.current = null;
+    if (!p) return;
+    const dx = p.clientX - g.x;
+    const dy = p.clientY - g.y;
+    if (!g.moved) {
+      // A double tap zooms in on that spot, or back out.
+      const now = Date.now();
+      const prev = lastTap.current;
+      if (prev && now - prev.time < 300 && Math.hypot(p.clientX - prev.x, p.clientY - prev.y) < 30) {
+        lastTap.current = null;
+        settle(g.start.scale > 1 ? NO_ZOOM : bounded(zoomAt(g.start, DOUBLE_TAP_ZOOM, { x: p.clientX, y: p.clientY })));
+        e.preventDefault();
+      } else lastTap.current = { x: p.clientX, y: p.clientY, time: now };
+      return;
+    }
+    if (g.kind === "pan") return settle(bounded(zoomRef.current));
+    if (dy > 100 && dy > Math.abs(dx)) return close();
+    setSettling(true);
+    setPull(0);
+    if (many && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1);
+  };
+  const settle = (z: Zoom) => {
+    setSettling(true);
+    setZoom(z);
+  };
+  const zoomed = zoom.scale > 1 || zoom.x !== 0 || zoom.y !== 0;
 
   const button = "flex h-10 w-10 items-center justify-center rounded-full bg-black/40 text-white/85 transition hover:bg-black/70 hover:text-white";
   return (
@@ -148,18 +284,12 @@ function Viewer({ images, start, onClose }: { images: ViewerImage[]; start: numb
       aria-label={image.alt || t("imageViewer.close")}
       className="nt-backdrop fixed inset-0 z-[100] bg-black/95 select-none"
       data-closing={closing || undefined}
-      onTouchStart={(e) => {
-        const p = e.touches[0];
-        touch.current = !full && e.touches.length === 1 && p ? { x: p.clientX, y: p.clientY } : null;
-      }}
-      onTouchEnd={(e) => {
-        const from = touch.current;
-        const p = e.changedTouches[0];
-        touch.current = null;
-        if (!from || !p || !many) return;
-        const dx = p.clientX - from.x;
-        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(p.clientY - from.y) * 1.5) go(dx < 0 ? 1 : -1);
-      }}
+      // Two fingers zoom the image, not the page behind.
+      style={{ touchAction: "none", ...(pull ? { backgroundColor: `rgb(0 0 0 / ${0.95 * Math.max(0.3, 1 - pull / 400)})` } : {}) }}
+      onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
+      onTouchEnd={onTouchEnd}
+      onTouchCancel={onTouchEnd}
     >
       <div
         ref={scroller}
@@ -174,12 +304,24 @@ function Viewer({ images, start, onClose }: { images: ViewerImage[]; start: numb
           alt={image.alt}
           draggable={false}
           onLoad={measure}
-          onClick={() => bigger && setFull((f) => !f)}
+          // On touch screens, two fingers or a double tap zoom instead.
+          onClick={() => bigger && !touchScreen() && setFull((f) => !f)}
+          style={
+            zoomed || pull
+              ? {
+                  transform: `translate(${zoom.x}px, ${zoom.y + pull}px) scale(${zoom.scale})`,
+                  transition: settling ? "transform 200ms var(--nt-ease-out)" : undefined,
+                }
+              : settling
+                ? { transition: "transform 200ms var(--nt-ease-out)" }
+                : undefined
+          }
           title={bigger ? t(full ? "imageViewer.zoomOut" : "imageViewer.zoomIn") : undefined}
           className={
             full
               ? "m-auto block max-w-none cursor-zoom-out"
-              : `nt-dialog max-h-full max-w-full rounded-sm object-contain shadow-2xl ${bigger ? "cursor-zoom-in" : ""}`
+              : // Moved by a finger, it fades out where it is when closed, instead of sinking from the middle.
+                `${zoomed || pull ? "" : "nt-dialog"} max-h-full max-w-full rounded-sm object-contain shadow-2xl ${bigger ? "cursor-zoom-in" : ""}`
           }
         />
       </div>
@@ -225,4 +367,25 @@ function Viewer({ images, start, onClose }: { images: ViewerImage[]; start: numb
       )}
     </div>
   );
+}
+
+type Zoom = { scale: number; x: number; y: number };
+const NO_ZOOM: Zoom = { scale: 1, x: 0, y: 0 };
+const MAX_ZOOM = 6;
+const DOUBLE_TAP_ZOOM = 2.5;
+
+/** A touch gesture in the viewer, from where it started. */
+type Gesture =
+  { kind: "pinch"; start: Zoom; dist: number; mid: { x: number; y: number } } | { kind: "pan" | "swipe"; start: Zoom; x: number; y: number; moved: boolean };
+
+function clamp(v: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, v));
+}
+
+function distance(a: React.Touch, b: React.Touch): number {
+  return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+}
+
+function middle(a: React.Touch, b: React.Touch): { x: number; y: number } {
+  return { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 };
 }

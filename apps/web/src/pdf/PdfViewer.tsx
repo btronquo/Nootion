@@ -10,6 +10,7 @@ import {
   MessageSquare,
   Minus,
   PanelRight,
+  Pencil,
   Plus,
   Quote as QuoteIcon,
   Copy,
@@ -18,6 +19,7 @@ import {
 } from "lucide-react";
 import { PDF_HIGHLIGHT_COLORS, pdfHighlightPath, t, type CommentThread, type PdfHighlight, type PdfHighlightColor } from "@nootion/shared";
 import { api } from "../lib/api";
+import { leaveEditor } from "../lib/focus";
 import { useClosing, Button, CancelButton, ErrorText, Modal } from "../components/ui";
 import { Popover } from "../database/Popover";
 import { PagePicker } from "../buttons/ButtonEditor";
@@ -28,6 +30,7 @@ import { HIGHLIGHT_FILL } from "./open";
 import { openPdf, type PDFDocumentProxy } from "./pdfjs";
 import { PdfPage } from "./PdfPage";
 import { usePdf, usePdfHighlights } from "./queries";
+import { FileNameInput } from "./RenameFile";
 
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
 
@@ -58,6 +61,7 @@ export function PdfViewer({
   const info = usePdf(attachmentId);
   const pdf = info.data;
   const edit = usePdfHighlights(attachmentId);
+  const [renaming, setRenaming] = useState(false);
   const threads = useComments(pdf?.pageId ?? "", !!pdf);
   const qc = useQueryClient();
 
@@ -92,6 +96,60 @@ export function PdfViewer({
     return () => ro.disconnect();
   }, []);
   const width = Math.round(Math.min(Math.max(room - 32, 200), 860) * zoom);
+
+  // Two fingers zoom the pages (not the page behind the viewer): they follow the fingers as a picture while the
+  // fingers move, and are drawn again at the new size once they lift, with the spot between the fingers kept in place.
+  const pagesBox = useRef<HTMLDivElement>(null);
+  const pinch = useRef<{ dist: number; mid: Point; origin: Point; factor: number; end: Point } | null>(null);
+  const anchor = useRef<{ origin: Point; factor: number; at: Point } | null>(null);
+  const onTouchStart = (e: React.TouchEvent) => {
+    const box = pagesBox.current;
+    if (e.touches.length !== 2 || !box) return;
+    const [a, b] = [e.touches[0]!, e.touches[1]!];
+    const mid = middle(a, b);
+    const r = box.getBoundingClientRect();
+    pinch.current = { dist: distance(a, b), mid, origin: { x: mid.x - r.left, y: mid.y - r.top }, factor: 1, end: mid };
+    box.style.transformOrigin = `${mid.x - r.left}px ${mid.y - r.top}px`;
+    box.style.willChange = "transform";
+  };
+  const onTouchMove = (e: React.TouchEvent) => {
+    const g = pinch.current;
+    const box = pagesBox.current;
+    if (!g || !box || e.touches.length < 2) return;
+    const [a, b] = [e.touches[0]!, e.touches[1]!];
+    // Within the zooms the buttons offer.
+    g.factor = clamp(distance(a, b) / g.dist, ZOOMS[0]! / zoom, ZOOMS[ZOOMS.length - 1]! / zoom);
+    g.end = middle(a, b);
+    box.style.transform = `translate(${g.end.x - g.mid.x}px, ${g.end.y - g.mid.y}px) scale(${g.factor})`;
+  };
+  const onTouchEndPinch = (e: React.TouchEvent) => {
+    const g = pinch.current;
+    const box = pagesBox.current;
+    if (!g || !box || e.touches.length >= 2) return;
+    pinch.current = null;
+    box.style.transform = "";
+    box.style.transformOrigin = "";
+    box.style.willChange = "";
+    const next = clamp(zoom * g.factor, ZOOMS[0]!, ZOOMS[ZOOMS.length - 1]!);
+    if (Math.abs(next - zoom) < 0.01) return;
+    anchor.current = { origin: g.origin, factor: next / zoom, at: g.end };
+    setZoom(next);
+  };
+  // Drawn at the new size: the spot that was between the fingers goes back under them.
+  useLayoutEffect(() => {
+    const a = anchor.current;
+    const box = pagesBox.current;
+    const s = scroller.current;
+    if (!a || !box || !s) return;
+    anchor.current = null;
+    const r = box.getBoundingClientRect();
+    // At once: the scroller scrolls smoothly otherwise.
+    s.scrollTo({
+      left: s.scrollLeft + r.left + a.origin.x * a.factor - a.at.x,
+      top: s.scrollTop + r.top + a.origin.y * a.factor - a.at.y,
+      behavior: "instant",
+    });
+  }, [zoom]);
 
   const [current, setCurrent] = useState(startPage ?? 1);
   const [active, setActive] = useState<string | null>(startHighlight ?? null);
@@ -187,6 +245,9 @@ export function PdfViewer({
     }
   };
 
+  // The page behind is read-only while the viewer is open: its block loses the caret, and the phone its keyboard (#111).
+  useEffect(() => leaveEditor(), []);
+
   // Escape closes, unless a menu or a dialog is open (they close first).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -215,16 +276,29 @@ export function PdfViewer({
       className="nt-backdrop fixed inset-0 z-[48] flex flex-col bg-neutral-100 dark:bg-neutral-950"
       data-closing={closing || undefined}
       data-pdf-viewer
+      // Fingers scroll the pages; two fingers zoom them (below), never the page behind.
+      style={{ touchAction: "pan-x pan-y" }}
     >
       <header className="flex items-center gap-1 border-b border-neutral-200 bg-white px-2 py-1.5 sm:gap-2 sm:px-3 dark:border-neutral-800 dark:bg-neutral-900">
         <FileText size={18} className="ml-1 shrink-0 text-red-500" />
-        <h2 className="min-w-0 flex-1 truncate text-sm font-medium" title={pdf?.filename}>
-          {pdf?.filename ?? "…"}
-        </h2>
+        {renaming && pdf ? (
+          <FileNameInput attachmentId={attachmentId} name={pdf.filename} onDone={() => setRenaming(false)} className="max-w-xl" />
+        ) : (
+          <h2 className="min-w-0 truncate text-sm font-medium" title={pdf?.filename}>
+            {pdf?.filename ?? "…"}
+          </h2>
+        )}
+        {pdf?.canRename && !renaming && (
+          <button className={iconButton} onClick={() => setRenaming(true)} aria-label={t("pdf.rename")} title={t("pdf.rename")} data-pdf-rename>
+            <Pencil size={15} />
+          </button>
+        )}
+        {!renaming && <span className="flex-1" />}
         {pages > 0 && (
           <div className="flex items-center gap-0.5 text-sm text-neutral-500">
+            {/* On a phone, the pages are scrolled with a finger: the arrows would leave no room for the zoom. */}
             <button
-              className={iconButton}
+              className={`${iconButton} max-sm:hidden`}
               disabled={current <= 1}
               onClick={() => goTo(current - 1)}
               aria-label={t("pdf.previousPage")}
@@ -236,7 +310,7 @@ export function PdfViewer({
               {t("pdf.pageOf", { page: current, count: pages })}
             </span>
             <button
-              className={iconButton}
+              className={`${iconButton} max-sm:hidden`}
               disabled={current >= pages}
               onClick={() => goTo(current + 1)}
               aria-label={t("pdf.nextPage")}
@@ -246,18 +320,19 @@ export function PdfViewer({
             </button>
           </div>
         )}
-        <div className="hidden items-center gap-0.5 sm:flex">
+        {/* On a phone, only the buttons: the percentage would leave no room for the name. */}
+        <div className="flex items-center gap-0.5" data-pdf-zoom>
           <button
             className={iconButton}
             disabled={zoom <= ZOOMS[0]!}
-            onClick={() => setZoom((z) => ZOOMS.filter((x) => x < z).pop() ?? z)}
+            onClick={() => setZoom((z) => ZOOMS.filter((x) => x < z - 0.01).pop() ?? z)}
             aria-label={t("pdf.zoomOut")}
             title={t("pdf.zoomOut")}
           >
             <Minus size={16} />
           </button>
           <button
-            className="w-12 rounded-md py-1 text-center text-xs tabular-nums text-neutral-500 hover:bg-neutral-200 dark:hover:bg-neutral-800"
+            className="w-12 rounded-md py-1 text-center text-xs tabular-nums text-neutral-500 hover:bg-neutral-200 max-sm:hidden dark:hover:bg-neutral-800"
             onClick={() => setZoom(1)}
             title={t("pdf.fitWidth")}
           >
@@ -266,7 +341,7 @@ export function PdfViewer({
           <button
             className={iconButton}
             disabled={zoom >= ZOOMS[ZOOMS.length - 1]!}
-            onClick={() => setZoom((z) => ZOOMS.find((x) => x > z) ?? z)}
+            onClick={() => setZoom((z) => ZOOMS.find((x) => x > z + 0.01) ?? z)}
             aria-label={t("pdf.zoomIn")}
             title={t("pdf.zoomIn")}
           >
@@ -299,12 +374,18 @@ export function PdfViewer({
           className="nt-smooth-scroll relative min-h-0 flex-1 overflow-auto px-4 py-4"
           onScroll={onScroll}
           onMouseUp={onPointerUp}
-          onTouchEnd={onPointerUp}
+          onTouchStart={onTouchStart}
+          onTouchMove={onTouchMove}
+          onTouchEnd={(e) => {
+            onTouchEndPinch(e);
+            onPointerUp();
+          }}
+          onTouchCancel={onTouchEndPinch}
         >
           {(failed || info.isError) && <p className="mt-20 text-center text-sm text-neutral-500">{t("pdf.cantOpen")}</p>}
           {!doc && !failed && !info.isError && <p className="mt-20 text-center text-sm text-neutral-400">{t("pdf.loading")}</p>}
           {doc && (
-            <div className="flex flex-col items-center gap-4" style={{ minWidth: width }}>
+            <div ref={pagesBox} className="flex flex-col items-center gap-4" style={{ minWidth: width }}>
               {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
                 <PdfPage
                   key={n}
@@ -656,4 +737,18 @@ function QuoteDialog({ highlight, filename, onClose }: { highlight: PdfHighlight
 
 function escapeHtml(s: string) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+}
+
+type Point = { x: number; y: number };
+
+function clamp(v: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, v));
+}
+
+function distance(a: React.Touch, b: React.Touch): number {
+  return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+}
+
+function middle(a: React.Touch, b: React.Touch): Point {
+  return { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 };
 }

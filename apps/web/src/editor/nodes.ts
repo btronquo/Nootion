@@ -10,6 +10,7 @@ import { DateMentionView } from "./DateMentionView";
 import { ButtonBlockView } from "./ButtonBlockView";
 import { DrawingBlockView } from "./DrawingBlockView";
 import { VideoBlockView } from "./VideoBlockView";
+import { AudioBlockView } from "./AudioBlockView";
 import { FileBlockView } from "../pdf/PdfBlockView";
 import { TableOfContentsView } from "./TableOfContentsView";
 import { columnsTemplate, validWidth } from "./columnResize";
@@ -27,6 +28,7 @@ import { randomId } from "../lib/browser";
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
     video: { insertVideo: (src?: string) => ReturnType };
+    audio: { insertAudio: (attrs?: { src: string; name: string }) => ReturnType };
     callout: { setCallout: () => ReturnType };
     fileAttachment: { insertFile: (attrs: { url: string; name: string; size: number; mimeType: string }) => ReturnType };
     pageLink: { insertPageLink: (attrs: { pageId: string; title: string }) => ReturnType };
@@ -844,6 +846,44 @@ export const Drawing = Node.create({
         () =>
         ({ commands }) =>
           commands.insertContent([{ type: this.name, attrs: { strokes: [], height: DRAWING_DEFAULT_HEIGHT } }, { type: "paragraph" }]),
+    };
+  },
+});
+
+/**
+ * An audio block: a sound file of the page (voice note, interview, recording…) in the browser's player, with its
+ * speed. Sounds uploaded, pasted or dropped in a page land in one (see insertUploaded).
+ */
+export const Audio = Node.create<{ pageId: string | null }>({
+  name: "audio",
+  group: "block",
+  atom: true,
+  draggable: true,
+  selectable: true,
+  addOptions() {
+    return { pageId: null };
+  },
+  addAttributes() {
+    return {
+      src: { default: null, parseHTML: (el) => el.dataset.src || null, renderHTML: (attrs) => (attrs.src ? { "data-src": attrs.src } : {}) },
+      name: { default: "", parseHTML: (el) => el.dataset.name || "", renderHTML: (attrs) => (attrs.name ? { "data-name": attrs.name } : {}) },
+    };
+  },
+  parseHTML() {
+    return [{ tag: "div[data-audio]" }];
+  },
+  renderHTML({ node, HTMLAttributes }) {
+    return ["div", mergeAttributes(HTMLAttributes, { "data-audio": "" }), `🎧 ${node.attrs.name || t("audio.title")}`];
+  },
+  addNodeView() {
+    return ReactNodeViewRenderer(AudioBlockView, { stopEvent: ({ event }) => !event.type.startsWith("drag") });
+  },
+  addCommands() {
+    return {
+      insertAudio:
+        (attrs) =>
+        ({ commands }) =>
+          commands.insertContent([{ type: this.name, attrs: { src: attrs?.src ?? null, name: attrs?.name ?? "" } }, { type: "paragraph" }]),
     };
   },
 });

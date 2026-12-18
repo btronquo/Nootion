@@ -175,3 +175,16 @@ describe("PDF preview setting", () => {
     expect((await boris.get("/api/auth/me")).json().user.pdfPreview).toBe(false);
   });
 });
+
+describe("attachment info", () => {
+  it("tells readers of the page what a linked file is, and nobody else", async () => {
+    const res = await eve.get(`/api/attachments/${file}/info`);
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json().attachment).toMatchObject({ id: file, filename: "quittance.pdf", mimeType: "application/pdf", url: `/api/attachments/${file}` });
+
+    const mallory = await inviteUser(app, boris, { name: "Mallory", email: "mallory@example.com", password: "mallory-password" });
+    // Without access, the file is as unknown as a missing one.
+    expect((await mallory.get(`/api/attachments/${file}/info`)).statusCode).toBe(404);
+    expect((await boris.get("/api/attachments/00000000-0000-0000-0000-000000000000/info")).statusCode).toBe(404);
+  });
+});

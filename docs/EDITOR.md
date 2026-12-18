@@ -272,7 +272,16 @@ twice. It needs edit rights, and an unlocked page. The button can be turned off 
 ## Reading and annotating PDFs
 
 A PDF attached to a page shows its pages right there, one at a time, with arrows to turn them. Clicking it opens
-it on the whole screen, to scroll through all its pages and zoom in or out.
+it on the whole screen, to scroll through all its pages and zoom in or out. On a phone or a tablet, two fingers
+zoom the pages (50 % to 300 %) around the spot you pinch, and the − and + buttons stay on the screen.
+
+Images open on the whole screen too, from a click (or a tap; on a page you can edit, a first tap selects the image and
+a second one opens it), on locked pages as well. On a touch screen, two fingers zoom the image, one finger moves it
+once zoomed, a double tap zooms on that spot or back out, a swipe left or right goes to the next or previous image,
+and a swipe down closes the viewer.
+
+A link to an attached file (`/api/attachments/…`), pasted or written in Markdown, opens like the file's block: a PDF in
+this viewer, an image in the image viewer, other files are downloaded.
 
 ![A PDF open on the whole screen: highlighted lines in yellow and green, and the list of highlights with a comment](screenshots/pdf-viewer.png)
 
@@ -290,6 +299,34 @@ highlights; highlighting takes the right to comment, and a highlight is changed 
 editor of the page. The editors of a page can hide the pages of a PDF (the eye at its top right), leaving its name
 and size. Showing the pages can be turned off for yourself in **My account › Appearance**. Public pages and
 mini-sites keep a link to download the file.
+
+A PDF keeps the name its file had on the computer it came from. The editors of the page rename it with the pencil
+next to its name, in the block or in the full-screen view: **Enter** saves, **Escape** cancels, and a name that is
+empty or only spaces is refused. The extension (.pdf) stays, added back when left out. The new name is the one the
+file downloads under, and the title of the blocks that show it, in every page you can edit (a block whose title was
+changed by hand keeps it). Links to the file keep working: it is the same file.
+
+Deleting a block leaves its file on the server, so that undoing brings it back. To remove the file itself, choose
+**Delete file** in the menu of an image, video, audio, PDF or file block (the dots on its left), or the crossed-out file next
+to a file in a database cell, and confirm: the file is deleted along with the block, or taken out of the cell. It is
+refused while another page, a page in the trash, a cover or a template still shows the file, and the message names
+the pages you can see. Older versions of the page then show the file missing. Files that nothing has shown for 7 days
+(blocks deleted, cells emptied, images dropped before they were placed) are deleted on their own, unless an older
+version of a page still shows them.
+
+## Audio block
+
+`/audio` adds an audio block: **Upload an audio file** (or a cloud drive's button, Nextcloud…) puts a sound in it, and
+it plays in the page: play/pause, seek, time and volume from the browser's player, the **1×** button for the speed
+(1.25×, 1.5×, 1.75×, 2×, 0.75×, then back to 1×), and a button to download the file. A sound dropped, pasted or uploaded
+in a page lands in an audio block, as an image or a video does; sounds already in a file block play there too.
+
+Formats: MP3, M4A (AAC), WAV, OGG, Opus, AAC and FLAC, whatever name the browser gives them (`audio/x-m4a`,
+`audio/x-wav`…). A sound sent without a type is recognized by the end of its name. They are served inline, by parts
+(Range), so that a long recording starts at once and can be played from any point. Imports turn audio blocks of
+other tools, `<audio>` tags and sounds linked alone on their line (Markdown) into audio blocks; the Markdown export
+writes them back as a link to the file (`[🎧 name](file)`). **Delete file** in the block's menu deletes the sound with
+it.
 
 ## Locking a page or a database
 

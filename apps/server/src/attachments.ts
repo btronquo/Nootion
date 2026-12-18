@@ -1,7 +1,9 @@
 import type { FastifyReply } from "fastify";
+import * as Y from "yjs";
 import type { Db } from "./db/index.js";
 import { attachments } from "./db/schema.js";
-import { t } from "@nootion/shared";
+import { attachmentIdFromUrl, t } from "@nootion/shared";
+import type { ProseMirrorNode } from "./collab.js";
 import { fileStore, isFileBusy } from "./files.js";
 
 export type AttachmentRow = typeof attachments.$inferSelect;
@@ -19,10 +21,43 @@ const INLINE_TYPES = new Set([
   "application/pdf",
   "video/mp4",
   "video/webm",
+  // Sounds, under the names browsers and systems give them (".m4a" is "audio/mp4" or "audio/x-m4a", ".wav"
+  // "audio/wav", "audio/x-wav" or "audio/wave"…), so that audio blocks play them instead of downloading them.
   "audio/mpeg",
+  "audio/mp3",
   "audio/ogg",
+  "audio/opus",
+  "audio/mp4",
+  "audio/x-m4a",
+  "audio/aac",
+  "audio/wav",
+  "audio/x-wav",
+  "audio/wave",
+  "audio/webm",
+  "audio/flac",
   "text/plain",
 ]);
+
+/** Sound files by the end of their name, for those a browser sends without a type ("application/octet-stream"). */
+const AUDIO_EXTENSIONS: Record<string, string> = {
+  mp3: "audio/mpeg",
+  m4a: "audio/mp4",
+  aac: "audio/aac",
+  ogg: "audio/ogg",
+  oga: "audio/ogg",
+  opus: "audio/ogg",
+  wav: "audio/wav",
+  weba: "audio/webm",
+  flac: "audio/flac",
+};
+
+/** The type an uploaded file is kept under: the browser's, or a sound's own when the browser gave none. */
+export function uploadedMimeType(mimeType: string | undefined, filename: string): string {
+  const given = (mimeType ?? "").trim();
+  if (given && given !== "application/octet-stream") return given;
+  const ext = /\.([a-z0-9]+)$/i.exec(filename)?.[1]?.toLowerCase();
+  return (ext && AUDIO_EXTENSIONS[ext]) || "application/octet-stream";
+}
 
 /**
  * Sends an attached file. A `range` header ("bytes=0-1023") gets that part only, so that videos can be played from
@@ -109,4 +144,27 @@ export function cleanOrphanFiles(db: Db, dataDir: string): Promise<number> {
     cleaning = null;
   });
   return cleaning;
+}
+
+/**
+ * The file blocks of a page's content that show an attached file under the name `name` (the blocks whose title
+ * follows the file's name: one given a title of its own keeps it when the file is renamed).
+ */
+export function countFileBlocks(node: ProseMirrorNode, attachmentId: string, name: string): number {
+  const own = node.type === "fileAttachment" && attachmentIdFromUrl(node.attrs?.url) === attachmentId && node.attrs?.name === name ? 1 : 0;
+  return own + (node.content ?? []).reduce((n, c) => n + countFileBlocks(c, attachmentId, name), 0);
+}
+
+/** Gives the file blocks counted by countFileBlocks the file's new name, in a page's collaborative document. */
+export function renameFileBlocks(parent: Y.XmlFragment | Y.XmlElement, attachmentId: string, from: string, to: string): number {
+  let renamed = 0;
+  for (const child of parent.toArray()) {
+    if (!(child instanceof Y.XmlElement)) continue;
+    if (child.nodeName === "fileAttachment" && attachmentIdFromUrl(child.getAttribute("url")) === attachmentId && child.getAttribute("name") === from) {
+      child.setAttribute("name", to);
+      renamed++;
+    }
+    renamed += renameFileBlocks(child, attachmentId, from, to);
+  }
+  return renamed;
 }

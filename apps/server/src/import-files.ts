@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import yauzl from "yauzl";
 import mammoth from "mammoth";
 import { parse as parseHtmlDom } from "node-html-parser";
-import { FILE_IMPORT_DETAILS_MAX, t, type CellValue, type FileImportJob, type NotionImportDetail } from "@nootion/shared";
+import { FILE_IMPORT_DETAILS_MAX, isPlayableAudio, t, type CellValue, type FileImportJob, type NotionImportDetail } from "@nootion/shared";
 import type { Db } from "./db/index.js";
 import { attachments, databaseProperties, databaseViews, pages } from "./db/schema.js";
 import { fileStore } from "./files.js";
@@ -761,7 +761,9 @@ export async function runFileImport(o: FileImportOptions): Promise<void> {
           ? { type: "image", attrs: { src: file.url, alt: file.name } }
           : /^video\/(mp4|webm)$/.test(file.mimeType)
             ? { type: "video", attrs: { src: file.url } }
-            : { type: "fileAttachment", attrs: { url: file.url, name: file.name, size: file.size, mimeType: file.mimeType } },
+            : isPlayableAudio(file.mimeType, file.name)
+              ? { type: "audio", attrs: { src: file.url, name: file.name } }
+              : { type: "fileAttachment", attrs: { url: file.url, name: file.name, size: file.size, mimeType: file.mimeType } },
       );
     }
     await storeFiles();

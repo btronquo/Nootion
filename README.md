@@ -5,7 +5,7 @@
 **Your pages, wikis and real databases, on your own server.**<br>
 An open-source, self-hosted workspace that fits in a single Docker container.
 
-[![Version 6.0.1](https://img.shields.io/badge/version-6.0.1-7c3aed)](CHANGELOG.md)
+[![Version 6.1.0](https://img.shields.io/badge/version-6.1.0-7c3aed)](CHANGELOG.md)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 [![CI](https://github.com/btronquo/Nootion/actions/workflows/ci.yml/badge.svg)](https://github.com/btronquo/Nootion/actions/workflows/ci.yml)
 [![Docker image](https://img.shields.io/badge/docker-ghcr.io%2Fbtronquo%2Fnootion-2496ED?logo=docker&logoColor=white)](https://github.com/btronquo/Nootion/pkgs/container/nootion)
@@ -22,7 +22,7 @@ An open-source, self-hosted workspace that fits in a single Docker container.
 
 </div>
 
-> Version 6.0.1. See [CHANGELOG.md](CHANGELOG.md) for what changed.
+> Version 6.1.0. See [CHANGELOG.md](CHANGELOG.md) for what changed.
 
 ![A Nootion page with its sidebar, a callout, a table of contents and formatted text](docs/screenshots/editor.png)
 
@@ -59,7 +59,7 @@ The interface is available in English, French, German, Spanish and Italian; each
 
 | Area | What you get |
 | --- | --- |
-| ✍️ **Writing** | Block editor with "/" commands, real-time collaboration, comments and mentions, tables, columns, callouts, toggles, code with highlighting, equations, Mermaid diagrams, drawings, synced blocks, PDFs you can annotate, page history down to a single block |
+| ✍️ **Writing** | Block editor with "/" commands, real-time collaboration, comments and mentions, tables, columns, callouts, toggles, code with highlighting, equations, Mermaid diagrams, drawings, synced blocks, audio, PDFs you can annotate and rename, page history down to a single block |
 | 🗃️ **Databases** | Typed columns, relations both ways, rollups, formulas, sub-items and dependencies; table, board, list, gallery, calendar and timeline views; linked views, row templates, public forms |
 | 📊 **Dashboards** | Value tiles with trends, charts, progress bars, a personal home page with widgets, a calendar across databases |
 | ⚡ **Automation** | Database automations, buttons, recurring templates and to-dos, reminders in plain words, webhooks |
@@ -73,6 +73,16 @@ The interface is available in English, French, German, Spanish and Italian; each
 | 🏠 **Hosting** | One Docker image (amd64 and arm64), SQLite and a data folder, no telemetry, AGPL-3.0 |
 
 ## Screenshots
+
+### New in 6.1
+
+| | |
+| --- | --- |
+| ![A page with an audio block playing an interview, and a PDF being renamed from the pencil next to its name](docs/screenshots/audio-block.png) | ![The menu of a PDF block with "Delete file" above "Delete"](docs/screenshots/delete-file.png) |
+| **Audio block** for voice notes and interviews, with playback speed, and **PDFs renamed** from their preview. | **Delete attached files** for good, and files nothing shows any more are cleaned up after 7 days. |
+
+Also in 6.1: pinch to zoom in the image viewer and the PDF preview on phones, links that open on a tap, images that
+open full screen on locked pages, and links to attached files that open in the app.
 
 ### New in 6.0
 
@@ -230,9 +240,12 @@ on a phone, offline use and imports.
 - Print a page or save it as PDF (Ctrl+P): only the page, toggles open, every row of its databases, optional new
   sheet before headings. See [docs/EDITOR.md](docs/EDITOR.md).
 - Images: a handle on each side to resize them, and a bar to align, caption, comment, crop (free or 1:1, 4:3,
-  16:9, 3:4, the file stays whole), download or reset them. They open full screen to go through a page's images.
+  16:9, 3:4, the file stays whole), download or reset them. They open full screen to go through a page's images,
+  with pinch to zoom on phones.
 - Videos (`/video`): YouTube, Vimeo, Dailymotion, Loom, PeerTube, Twitch, Google Drive or Nextcloud share links, or
   video files.
+- Audio block (`/audio`): voice notes, interviews and recordings (MP3, M4A, WAV, OGG, Opus, AAC, FLAC) played in the
+  page, with play/pause, seek, time and playback speed. Dropped or pasted sounds land in one.
 - Drawing block (`/drawing`): pen, highlighter, shapes, arrows and text boxes, saved with the page, with a
   full-screen whiteboard and an SVG download.
 - Comments on a passage or on the whole page: threads with replies, resolved and reopened, that follow their
@@ -247,9 +260,9 @@ on a phone, offline use and imports.
 - Page history: versions kept automatically with their authors, changes highlighted, any version restored, or only
   one block of it (a deleted paragraph, or the older wording of a changed one). See
   [docs/EDITOR.md](docs/EDITOR.md#restoring-one-block-from-the-history).
-- PDFs shown in the page and read full screen (zoom, text selection), with highlights in four colours, comments on a
-  passage and quotes in other pages that link back to it. See
-  [docs/EDITOR.md](docs/EDITOR.md#reading-and-annotating-pdfs).
+- PDFs shown in the page and read full screen (zoom, pinch on phones, text selection), with highlights in four colours,
+  comments on a passage and quotes in other pages that link back to it, and renamed from the pencil next to their name.
+  See [docs/EDITOR.md](docs/EDITOR.md#reading-and-annotating-pdfs).
 - Fonts of pages: Default, Sans, Serif, Mono, or fonts added by administrators (a font file or a font installed on the
   computers). See [docs/EDITOR.md](docs/EDITOR.md#fonts-of-pages).
 - Backlinks: each page lists the pages that mention it.
@@ -395,6 +408,8 @@ on a phone, offline use and imports.
 - Single Docker image (amd64 and arm64), data in `/data`.
 - Attached files in the data folder, or in S3-compatible storage (AWS S3, MinIO, Garage, Backblaze B2, Cloudflare
   R2…) for larger instances. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#attached-files-in-s3-compatible-storage).
+- Attached files deleted for good from the menu of their block or from a file cell, refused while another page still
+  shows them; files nothing shows any more are deleted on their own after 7 days.
 - Hardened by default: security headers and a content security policy, sign-in attempts limited, requests to
   addresses people type (webhooks, link previews) kept away from the server's own network, and a people directory
   limited to those one works with. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#securing-your-instance).
