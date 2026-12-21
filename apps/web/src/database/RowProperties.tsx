@@ -155,6 +155,9 @@ export function RowProperties({
     return o;
   };
 
+  const reorderOptions = (prop: DatabaseProperty) => (options: SelectOption[]) =>
+    void api(`/databases/${databaseId}/properties/${prop.id}`, { method: "PATCH", body: { config: { ...prop.config, options } } }).then(() => qc.invalidateQueries({ queryKey: key }));
+
   const line = (p: DatabaseProperty) => (
     <div key={p.id} className="flex items-start gap-2" data-row-property={p.id}>
       <PropertyLabel prop={p} onOpen={editable ? (anchor) => setMenu({ prop: p, anchor }) : undefined} />
@@ -171,6 +174,7 @@ export function RowProperties({
           variant="panel"
           onChange={(value) => update.mutate({ propId: p.id, value })}
           onCreateOption={createOption(p)}
+          onReorderOptions={editable ? reorderOptions(p) : undefined}
         />
       </div>
     </div>
