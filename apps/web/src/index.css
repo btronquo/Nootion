@@ -944,6 +944,43 @@ body.nt-resizing-columns * {
   cursor: col-resize !important;
   user-select: none !important;
 }
+/* Table columns being moved (DatabaseTable.tsx): the column, lifted, follows the pointer and the others slide aside
+   to make room; dropped, it glides into its slot. */
+.nt-col-shift {
+  transition: transform var(--nt-dur-base) var(--nt-ease-out);
+}
+.nt-col-lifted {
+  z-index: 20;
+  transform: translateX(var(--nt-col-dx, 0px));
+  pointer-events: none;
+  box-shadow:
+    -6px 0 10px -8px rgb(0 0 0 / 0.3),
+    6px 0 10px -8px rgb(0 0 0 / 0.3);
+  @apply bg-white dark:bg-neutral-900;
+}
+.nt-col-lifted[role="columnheader"] {
+  box-shadow:
+    0 6px 16px -6px rgb(0 0 0 / 0.3),
+    0 1px 3px rgb(0 0 0 / 0.12);
+  @apply rounded-sm bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200;
+}
+.nt-col-lifted.nt-col-settling {
+  transition:
+    transform var(--nt-dur-base) var(--nt-ease-out),
+    box-shadow var(--nt-dur-base) var(--nt-ease-out);
+  box-shadow: none;
+}
+body.nt-dragging-column,
+body.nt-dragging-column * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nt-col-shift,
+  .nt-col-lifted.nt-col-settling {
+    transition: none;
+  }
+}
 .nootion-content .column > :first-child {
   @apply mt-0;
 }
