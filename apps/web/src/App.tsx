@@ -118,7 +118,7 @@ function PrivateApp() {
         <Route path="/capture" element={<CapturePage />} />
         <Route path="/account" element={<AccountPage />} />
         <Route path="/sync" element={<SyncPage />} />
-        {user.role === "admin" && <Route path="/admin" element={<AdminPage />} />}
+        {user.role === "admin" && <Route path="/admin/:section?" element={<AdminPage />} />}
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
