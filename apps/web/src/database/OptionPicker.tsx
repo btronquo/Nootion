@@ -4,6 +4,7 @@ import { OPTION_COLORS, STATUS_GROUPS, orderedOptions, statusGroupOf, type Datab
 import { OPTION_CLASSES } from "./format";
 import { t } from "@nootion/shared";
 import { randomId } from "../lib/browser";
+import { usePopoverSide } from "./Popover";
 
 /** An option's pill; a status shows a dot before its name, like Notion, filled as the work advances. */
 export function OptionChip({ option, status }: { option: SelectOption; status?: boolean }) {
@@ -42,6 +43,8 @@ export function OptionPicker({
   const status = prop.type === "status";
   const filtered = options.filter((o) => norm(o.name).includes(norm(query)));
   const exact = options.find((o) => norm(o.name) === norm(query));
+  // Opened above the cell: the input goes at the bottom, against the cell, and the options above it.
+  const above = usePopoverSide() === "top";
 
   const toggle = (id: string) => {
     if (multi) onChange(selected.includes(id) ? selected.filter((s) => s !== id) : [...selected, id]);
@@ -49,7 +52,7 @@ export function OptionPicker({
   };
 
   return (
-    <div>
+    <div className={above ? "flex flex-col-reverse" : undefined}>
       <input
         autoFocus
         value={query}
@@ -65,7 +68,7 @@ export function OptionPicker({
           setQuery("");
         }}
         placeholder={multi ? t("option.searchMany") : t("option.searchOne")}
-        className="mb-1 w-full rounded border border-neutral-200 bg-transparent px-2 py-1.5 outline-none focus:border-neutral-400 dark:border-neutral-700"
+        className={`${above ? "mt-1" : "mb-1"} w-full rounded border border-neutral-200 bg-transparent px-2 py-1.5 outline-none focus:border-neutral-400 dark:border-neutral-700`}
       />
       <div className="max-h-64 overflow-y-auto">
         {(status ? STATUS_GROUPS.map((g) => ({ g, list: filtered.filter((o) => statusGroupOf(o) === g) })) : [{ g: null, list: filtered }]).map(

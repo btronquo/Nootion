@@ -23,7 +23,7 @@ import { formatCalc, formatDate, formatDateString, formatNumber, numberFormatOf,
 import { useDatabase } from "./hooks";
 import { pageTitle } from "../lib/tree";
 import { OptionChip, OptionPicker } from "./OptionPicker";
-import { Popover } from "./Popover";
+import { Popover, usePopoverSide } from "./Popover";
 import { ButtonAction } from "../buttons/ButtonAction";
 import { pluginCell } from "../plugins/PluginCell";
 import { linkHref, phoneHref, t, uniqueIdText } from "@nootion/shared";
@@ -496,14 +496,16 @@ function RelationPicker({ prop, value, onChange }: CellProps) {
       .replace(/[\u0300-\u036f]/g, "")
       .toLowerCase();
   const rows = (target.data?.rows ?? []).filter((r) => norm(pageTitle(r.title)).includes(norm(query)));
+  // Opened above the cell: the search input goes at the bottom, against the cell.
+  const above = usePopoverSide() === "top";
   return (
-    <div>
+    <div className={above ? "flex flex-col-reverse" : undefined}>
       <input
         autoFocus
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder={t("cell.searchIn", { title: pageTitle(target.data?.title ?? "") })}
-        className="mb-1 w-full rounded border border-neutral-200 bg-transparent px-2 py-1.5 outline-none focus:border-neutral-400 dark:border-neutral-700"
+        className={`${above ? "mt-1" : "mb-1"} w-full rounded border border-neutral-200 bg-transparent px-2 py-1.5 outline-none focus:border-neutral-400 dark:border-neutral-700`}
       />
       <div className="max-h-64 overflow-y-auto">
         {target.isError && <p className="px-2 py-1 text-neutral-500">{t("cell.relatedUnavailable")}</p>}
