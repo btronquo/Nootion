@@ -2,7 +2,7 @@
 
 This guide covers what goes beyond the basics of databases: opening rows in a side panel, moving cards on a board,
 public forms that add rows, sub-items and dependencies, hiding the properties of a row's page, keyboard navigation in
-tables and searching a view.
+tables, filling cells by dragging and searching a view.
 
 ## Opening a row in a side panel
 
@@ -139,6 +139,22 @@ A table view is driven like a spreadsheet:
 - **Space** or **Enter** ticks a checkbox cell and presses a button cell.
 - **Tab** and **Shift+Tab** walk along the row, then on to the next one. The table is a single tab stop: Tab from
   before it lands on the cell last visited, and Tab from its last cell goes on to what follows.
+
+## Filling cells by dragging
+
+![A category cell's handle pulled down a column, the cells to fill outlined in blue](screenshots/table-fill-handle.png)
+
+As in a spreadsheet, a cell's value can be copied to the cells above or below it. A small blue handle shows at the
+bottom right of the cell under the pointer or with the focus: hold it, pull it down (or up) the column, and on release
+every cell passed over takes that cell's value. Only that cell is copied, not the rest of its row.
+
+- The cells to fill are outlined while dragging; **Escape** gives up without changing anything.
+- Every column a person can type in can be filled: title, text, numbers, select, multi-select, status, dates, people,
+  checkboxes, relations, files… Columns the database computes (formulas, rollups, unique IDs, created/edited by and
+  time, buttons) have no handle.
+- Cells that already have the value are left alone. A cell being typed in is saved first, and its new value is the one
+  copied.
+- The rows are those shown, in the view's order: with a filter, rows hidden by it are not filled.
 
 ## Searching a view
 

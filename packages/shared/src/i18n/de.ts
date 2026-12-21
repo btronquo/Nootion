@@ -2442,6 +2442,7 @@ export const de: Catalogue = {
   "table.rowHandleSorted": "Klicken für das Menü (entferne die Sortierung, um von Hand umzuordnen)",
   "table.selectAll": "Alle auswählen",
   "table.selectRow": "Zeile auswählen",
+  "table.fillHandle": "Ziehen, um diesen Wert in die Zellen darüber oder darunter zu kopieren",
   "table.selected": { one: "{count} ausgewählt", other: "{count} ausgewählt" },
   "tabs.close": "Tab schließen",
   "tabs.closeOthers": "Andere Tabs schließen",

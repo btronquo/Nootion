@@ -2438,6 +2438,7 @@ export const fr: Messages = {
   "table.rowHandleSorted": "Cliquer pour ouvrir le menu (retire le tri pour réordonner à la main)",
   "table.selectAll": "Tout sélectionner",
   "table.selectRow": "Sélectionner la ligne",
+  "table.fillHandle": "Tirer pour recopier cette valeur dans les cellules au-dessus ou en dessous",
   "table.selected": { one: "{count} sélectionnée", other: "{count} sélectionnées" },
   "tabs.close": "Fermer l'onglet",
   "tabs.closeOthers": "Fermer les autres onglets",

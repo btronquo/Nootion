@@ -2436,6 +2436,7 @@ export const es: Catalogue = {
   "table.rowHandleSorted": "Haz clic para abrir el menú (quita la ordenación para reordenar a mano)",
   "table.selectAll": "Seleccionar todo",
   "table.selectRow": "Seleccionar la fila",
+  "table.fillHandle": "Arrastrar para copiar este valor en las celdas de arriba o de abajo",
   "table.selected": { one: "{count} seleccionada", other: "{count} seleccionadas" },
   "tabs.close": "Cerrar pestaña",
   "tabs.closeOthers": "Cerrar las demás pestañas",

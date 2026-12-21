@@ -58,6 +58,7 @@ import { useFoldedRows } from "./subItems";
 import { askConfirm } from "../lib/confirm";
 import { createGridNavStore, gridMove, GridNavContext } from "./gridNav";
 import { clampOffset, dropIndex, shiftOf, slotOffset } from "./columnDrag";
+import { canFill, copyValue, fillRange, sameValue } from "./fillDrag";
 
 const DEFAULT_WIDTH = 180;
 const TITLE_WIDTH = 260;
@@ -223,6 +224,10 @@ export function TableView({
   // Keyboard navigation between the cells, as in a spreadsheet.
   const gridRef = useRef<HTMLDivElement>(null);
   const [nav] = useState(createGridNavStore);
+  // The cells being filled by dragging a cell's handle: its column, the cell dragged from, and the rows passed over.
+  const [fill, setFill] = useState<{ propId: string; from: string; rows: Set<string> } | null>(null);
+  const dataRef = useRef(data);
+  dataRef.current = data;
   useEffect(() => {
     // The grid's tab stop stays on a cell that is shown (its row may have been deleted, filtered out or folded):
     // otherwise the first one.
@@ -430,6 +435,75 @@ export function TableView({
     return { className: "nt-col-shift", style: dx ? { transform: `translateX(${dx}px)` } : undefined };
   }
 
+  /** Copying a cell down (or up) its column, as in a spreadsheet: its handle is pulled over the cells to fill, and on
+   *  release they take its value. Escape gives up. */
+  function startFill(e: React.PointerEvent, rowId: string, prop: DatabaseProperty) {
+    const grid = gridRef.current;
+    if (!editable || !actions || !grid || e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    // A cell being typed in is saved first: its new value is the one copied.
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && grid.contains(active)) active.blur();
+    // The rows as shown, top to bottom (sub-items shown only to place their parent are left out).
+    const order = Array.from(grid.querySelectorAll<HTMLElement>("[role=row][data-row-id]"))
+      .filter((r) => !r.dataset.rowContext)
+      .map((r) => r.dataset.rowId!);
+    let range: string[] = [];
+    document.body.classList.add("nt-filling-cells");
+    window.getSelection()?.removeAllRanges();
+    setFill({ propId: prop.id, from: rowId, rows: new Set() });
+
+    const onMove = (ev: PointerEvent) => {
+      const el = document.elementFromPoint(ev.clientX, ev.clientY);
+      const over = el?.closest<HTMLElement>("[role=row][data-row-id]");
+      // Above or below the table, the range stops at its first or last row.
+      let to = over && grid.contains(over) ? over.dataset.rowId! : null;
+      if (!to) {
+        const r = grid.getBoundingClientRect();
+        if (ev.clientY < r.top) to = order[0] ?? null;
+        else if (ev.clientY > r.bottom) to = order[order.length - 1] ?? null;
+        else return;
+      }
+      const next = fillRange(order, rowId, to);
+      if (next.length === range.length && next.every((id, i) => id === range[i])) return;
+      range = next;
+      setFill({ propId: prop.id, from: rowId, rows: new Set(next) });
+    };
+    const end = (apply: boolean) => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
+      window.removeEventListener("keydown", onKey, true);
+      document.body.classList.remove("nt-filling-cells");
+      setFill(null);
+      if (!apply || !range.length) return;
+      // The value as it is now (an edit saved when the handle was taken counts).
+      const current = dataRef.current;
+      const source = current.rows.find((r) => r.id === rowId);
+      if (!source) return;
+      const value = prop.type === "title" ? source.title : (source.values[prop.id] ?? null);
+      for (const id of range) {
+        const row = current.rows.find((r) => r.id === id);
+        if (!row) continue;
+        const was = prop.type === "title" ? row.title : row.values[prop.id];
+        if (!sameValue(was, value)) actions.updateCell.mutate({ rowId: id, propId: prop.id, value: copyValue(value) });
+      }
+    };
+    const onUp = () => end(true);
+    const onCancel = () => end(false);
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key !== "Escape") return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      end(false);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onCancel);
+    window.addEventListener("keydown", onKey, true);
+  }
+
   function startResize(e: React.PointerEvent, propId: string, start: number) {
     e.preventDefault();
     e.stopPropagation();
@@ -496,6 +570,7 @@ export function TableView({
               key={row.id}
               role="row"
               data-row-id={row.id}
+              data-row-context={node?.context ? "" : undefined}
               onContextMenu={(e) => openRowMenu(e, row.id)}
               onDragOver={(e) => {
                 if (!rowDrag.current) return;
@@ -574,8 +649,9 @@ export function TableView({
               </div>
               {visible.map((c, i) => {
                 const motion = columnMotion(i, c.prop.id);
+                const filling = fill?.propId === c.prop.id && (fill.from === row.id || fill.rows.has(row.id));
                 return (
-                <div key={c.prop.id} style={{ width: widthOf(c), ...motion.style }} className={`relative shrink-0 border-r border-neutral-200 dark:border-neutral-800 ${motion.className}`} data-nav-col>
+                <div key={c.prop.id} style={{ width: widthOf(c), ...motion.style }} className={`group/cell relative shrink-0 border-r border-neutral-200 dark:border-neutral-800 ${motion.className}`} data-nav-col>
                   {c.prop.type === "title" && (row.icon || node) ? (
                     // The row's page icon, before its title, as in Notion (after the indent of a sub-item).
                     <div className="flex items-start">
@@ -635,6 +711,23 @@ export function TableView({
                     >
                       <Maximize2 size={11} /> {t("common.open")}
                     </Link>
+                  )}
+                  {filling && (
+                    <div
+                      className={`pointer-events-none absolute inset-0 z-[4] ring-2 ring-inset ring-blue-400 ${fill.from === row.id ? "" : "bg-blue-50/60 dark:bg-blue-950/30"}`}
+                      data-fill-range
+                    />
+                  )}
+                  {editable && !node?.context && canFill(c.prop.type) && (!fill || (fill.from === row.id && fill.propId === c.prop.id)) && (
+                    // The handle that copies the cell to the ones it is pulled over, on the focused or hovered cell.
+                    <div
+                      onPointerDown={(e) => startFill(e, row.id, c.prop)}
+                      title={t("table.fillHandle")}
+                      aria-hidden
+                      data-fill-handle
+                      data-print-hide
+                      className={`absolute -bottom-px right-1 z-[6] h-2 w-2 cursor-ns-resize rounded-full border border-white bg-blue-500 shadow-sm transition-opacity dark:border-neutral-900 ${fill ? "opacity-100" : "opacity-0 group-hover/cell:opacity-100 group-focus-within/cell:opacity-100"}`}
+                    />
                   )}
                 </div>
                 );
