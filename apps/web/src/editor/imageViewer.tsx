@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight, ExternalLink, X } from "lucide-react";
 import { t } from "@nootion/shared";
 import { useClosing } from "../components/ui";
 import { leaveEditor } from "../lib/focus";
+import { NO_ZOOM, zoomAt, type Point, type Zoom } from "./imageZoom";
 
 export type ViewerImage = { src: string; alt: string };
 
@@ -182,10 +183,15 @@ function Viewer({ images, start, onClose }: { images: ViewerImage[]; start: numb
     setPull(0);
   }, [index]);
 
-  /** Where the image's centre is when it is neither moved nor zoomed. */
-  const restingCentre = (z: Zoom) => {
-    const r = img.current!.getBoundingClientRect();
-    return { x: r.left + r.width / 2 - z.x, y: r.top + r.height / 2 - z.y };
+  /**
+   * Where the image's centre is on the screen when it is neither moved nor zoomed. Read from its layout, which the
+   * transform doesn't change, and not from its box on the screen: during a pinch, or while it glides back into place,
+   * that box is wherever the transform has taken it so far (#120).
+   */
+  const restingCentre = () => {
+    const el = img.current!;
+    const box = scroller.current!.getBoundingClientRect();
+    return { x: box.left + el.offsetLeft + el.offsetWidth / 2, y: box.top + el.offsetTop + el.offsetHeight / 2 };
   };
   /** The zoom, kept from drifting the image off the screen. */
   const bounded = (z: Zoom): Zoom => {
@@ -195,14 +201,6 @@ function Viewer({ images, start, onClose }: { images: ViewerImage[]; start: numb
     const maxY = Math.max(0, (el.offsetHeight * z.scale - window.innerHeight) / 2);
     return { scale: z.scale, x: clamp(z.x, -maxX, maxX), y: clamp(z.y, -maxY, maxY) };
   };
-  /** Zooms to this scale, keeping the point of the screen given under the finger. */
-  const zoomAt = (from: Zoom, scale: number, at: { x: number; y: number }, to: { x: number; y: number } = at): Zoom => {
-    const c = restingCentre(from);
-    // The point of the image (from its centre, unzoomed) under the finger.
-    const lx = (at.x - c.x - from.x) / from.scale;
-    const ly = (at.y - c.y - from.y) / from.scale;
-    return { scale, x: to.x - c.x - scale * lx, y: to.y - c.y - scale * ly };
-  };
 
   const onTouchStart = (e: React.TouchEvent) => {
     if (full || !img.current) return (gesture.current = null);
@@ -210,7 +208,7 @@ function Viewer({ images, start, onClose }: { images: ViewerImage[]; start: numb
     const z = zoomRef.current;
     if (e.touches.length >= 2) {
       const [a, b] = [e.touches[0]!, e.touches[1]!];
-      gesture.current = { kind: "pinch", start: z, dist: distance(a, b), mid: middle(a, b) };
+      gesture.current = { kind: "pinch", start: z, dist: distance(a, b), mid: middle(a, b), centre: restingCentre() };
     } else if (e.touches.length === 1) {
       const p = e.touches[0]!;
       gesture.current = { kind: z.scale > 1 ? "pan" : "swipe", start: z, x: p.clientX, y: p.clientY, moved: false };
@@ -223,7 +221,7 @@ function Viewer({ images, start, onClose }: { images: ViewerImage[]; start: numb
       if (e.touches.length < 2) return;
       const [a, b] = [e.touches[0]!, e.touches[1]!];
       const scale = clamp((g.start.scale * distance(a, b)) / g.dist, 1, MAX_ZOOM);
-      setZoom(zoomAt(g.start, scale, g.mid, middle(a, b)));
+      setZoom(zoomAt(g.start, scale, g.centre, g.mid, middle(a, b)));
       return;
     }
     const p = e.touches[0];
@@ -259,7 +257,7 @@ function Viewer({ images, start, onClose }: { images: ViewerImage[]; start: numb
       const prev = lastTap.current;
       if (prev && now - prev.time < 300 && Math.hypot(p.clientX - prev.x, p.clientY - prev.y) < 30) {
         lastTap.current = null;
-        settle(g.start.scale > 1 ? NO_ZOOM : bounded(zoomAt(g.start, DOUBLE_TAP_ZOOM, { x: p.clientX, y: p.clientY })));
+        settle(g.start.scale > 1 ? NO_ZOOM : bounded(zoomAt(g.start, DOUBLE_TAP_ZOOM, restingCentre(), { x: p.clientX, y: p.clientY })));
         e.preventDefault();
       } else lastTap.current = { x: p.clientX, y: p.clientY, time: now };
       return;
@@ -369,14 +367,12 @@ function Viewer({ images, start, onClose }: { images: ViewerImage[]; start: numb
   );
 }
 
-type Zoom = { scale: number; x: number; y: number };
-const NO_ZOOM: Zoom = { scale: 1, x: 0, y: 0 };
 const MAX_ZOOM = 6;
 const DOUBLE_TAP_ZOOM = 2.5;
 
 /** A touch gesture in the viewer, from where it started. */
 type Gesture =
-  { kind: "pinch"; start: Zoom; dist: number; mid: { x: number; y: number } } | { kind: "pan" | "swipe"; start: Zoom; x: number; y: number; moved: boolean };
+  { kind: "pinch"; start: Zoom; dist: number; mid: Point; centre: Point } | { kind: "pan" | "swipe"; start: Zoom; x: number; y: number; moved: boolean };
 
 function clamp(v: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, v));
