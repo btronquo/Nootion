@@ -5,17 +5,25 @@ import { clampOffset, dropIndex, shiftOf, slotOffset } from "../src/database/col
 const widths = [260, 180, 100, 180, 200];
 
 describe("dropIndex", () => {
-  it("stays in place until the middle of a neighbour is passed", () => {
+  it("stays in place until its leading edge passes the middle of a neighbour", () => {
     expect(dropIndex(widths, 3, 0)).toBe(3);
-    expect(dropIndex(widths, 3, -80)).toBe(3);
-    expect(dropIndex(widths, 3, -150)).toBe(2);
-    expect(dropIndex(widths, 1, 60)).toBe(1);
-    expect(dropIndex(widths, 1, 150)).toBe(2);
+    // Going left: its left edge (540) has to pass the middle of column 2 (490).
+    expect(dropIndex(widths, 3, -40)).toBe(3);
+    expect(dropIndex(widths, 3, -60)).toBe(2);
+    // Going right: its right edge (440) has to pass the middle of column 2 (490).
+    expect(dropIndex(widths, 1, 40)).toBe(1);
+    expect(dropIndex(widths, 1, 60)).toBe(2);
   });
 
   it("goes as far as the pointer, both ways", () => {
     expect(dropIndex(widths, 4, -500)).toBe(1);
     expect(dropIndex(widths, 1, 500)).toBe(4);
+  });
+
+  it("reaches the last place with columns of the same width, held at the table's edge", () => {
+    const same = [260, 180, 180, 180];
+    expect(dropIndex(same, 2, clampOffset(same, 2, 1000))).toBe(3);
+    expect(dropIndex(same, 2, clampOffset(same, 2, -1000))).toBe(0);
   });
 
   it("never jumps over the fixed title column", () => {

@@ -19,14 +19,21 @@ export function clampOffset(widths: number[], from: number, dx: number): number 
 }
 
 /**
- * The place the column at `from`, moved by `dx` pixels, would take: the number of other columns whose middle it has
- * passed. A column that must stay where it is (`fixed`, the title) is never jumped over.
+ * The place the column at `from`, moved by `dx` pixels, would take. Its leading edge (the right one going right, the
+ * left one going left) passing the middle of a neighbour takes that neighbour's place, so both ends of the table can
+ * be reached even though the column can't go past them. A column that must stay where it is (`fixed`, the title) is
+ * never jumped over.
  */
 export function dropIndex(widths: number[], from: number, dx: number, fixed = -1): number {
   const lefts = columnLefts(widths);
-  const center = lefts[from] + widths[from] / 2 + dx;
-  let k = 0;
-  for (let j = 0; j < widths.length; j++) if (j !== from && lefts[j] + widths[j] / 2 < center) k++;
+  const left = lefts[from] + dx;
+  const right = left + widths[from];
+  let k = from;
+  for (let j = 0; j < widths.length; j++) {
+    const middle = lefts[j] + widths[j] / 2;
+    if (j > from && dx > 0 && right > middle) k++;
+    if (j < from && dx < 0 && left < middle) k--;
+  }
   if (fixed >= 0 && fixed !== from) k = from > fixed ? Math.max(k, fixed + 1) : Math.min(k, fixed - 1);
   return k;
 }
