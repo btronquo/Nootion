@@ -31,6 +31,8 @@ export function OptionPicker({
   multi,
   onChange,
   onCreate,
+  initialQuery = "",
+  onDone,
 }: {
   prop: DatabaseProperty;
   selected: string[];
@@ -38,8 +40,12 @@ export function OptionPicker({
   onChange: (ids: string[]) => void;
   /** Absent: only existing options can be picked (a locked database). */
   onCreate?: (name: string) => Promise<SelectOption>;
+  /** The search to open with: a character typed on the cell. */
+  initialQuery?: string;
+  /** Single choice: called once Enter has picked an option, to close the picker. */
+  onDone?: () => void;
 }) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   // The selection as the picker opened: those options lead a multi-select list, and stay put while they are ticked.
   const [pinned] = useState(() => (multi ? selected : []));
   const status = prop.type === "status";
@@ -51,7 +57,14 @@ export function OptionPicker({
   const visible = groups.flatMap(({ list }) => list);
   const canCreate = !!query.trim() && !exact && !!onCreate;
   const count = visible.length + (canCreate ? 1 : 0);
-  const [active, setActive] = useState(0);
+  const [active, setActive] = useState(() =>
+    initialQuery
+      ? startIndex(
+          options.filter((o) => norm(o.name).includes(norm(initialQuery))),
+          options.find((o) => norm(o.name) === norm(initialQuery))?.id,
+        )
+      : 0,
+  );
   const current = Math.min(active, count - 1);
   // Opened above the cell: the input goes at the bottom, against the cell, and the options above it.
   const above = usePopoverSide() === "top";
@@ -67,15 +80,18 @@ export function OptionPicker({
     else onChange(selected[0] === id ? [] : [id]);
   };
 
+  /** Whether an option was picked (or created). */
   const create = async () => {
-    if (!onCreate) return;
+    if (!onCreate) return false;
     const o = await onCreate(query.trim());
     onChange(multi ? [...selected, o.id] : [o.id]);
     setQuery("");
     setActive(0);
+    return true;
   };
 
-  const pick = (i: number) => {
+  /** Whether an option was picked; a created one once it exists. */
+  const pick = (i: number): boolean | Promise<boolean> => {
     const o = visible[i];
     if (o) {
       toggle(o.id);
@@ -84,7 +100,10 @@ export function OptionPicker({
         setQuery("");
         setActive(0);
       }
-    } else if (canCreate) void create();
+      return true;
+    }
+    if (canCreate) return create();
+    return false;
   };
 
   const rowClass = (i: number) => `flex w-full items-center rounded px-2 py-1 text-left ${i === current ? "bg-neutral-100 dark:bg-neutral-800" : ""}`;
@@ -109,8 +128,15 @@ export function OptionPicker({
           if (e.nativeEvent.isComposing) return;
           if (e.key === "ArrowDown" || e.key === "ArrowUp") {
             if (count) setActive((current + (e.key === "ArrowDown" ? 1 : count - 1)) % count);
-          } else if (e.key === "Enter" && count) pick(current);
-          else return;
+          } else if (e.key === "Enter" && count) {
+            const chosen = pick(current);
+            // A single choice is made: back to the cell, as in a spreadsheet.
+            if (!multi && onDone)
+              void Promise.resolve(chosen).then(
+                (ok) => ok && onDone(),
+                () => undefined,
+              );
+          } else return;
           e.preventDefault();
         }}
         spellCheck={false}
