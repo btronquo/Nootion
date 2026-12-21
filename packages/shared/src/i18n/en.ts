@@ -2418,6 +2418,7 @@ export const en = {
   "table.rowHandleSorted": "Click to open the menu (remove the sort to reorder by hand)",
   "table.selectAll": "Select all",
   "table.selectRow": "Select row",
+  "table.fillHandle": "Drag to copy this value to the cells above or below",
   "table.selected": { one: "{count} selected", other: "{count} selected" },
   "tabs.close": "Close tab",
   "tabs.closeOthers": "Close other tabs",

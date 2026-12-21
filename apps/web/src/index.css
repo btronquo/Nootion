@@ -970,6 +970,11 @@ body.nt-resizing-columns * {
     box-shadow var(--nt-dur-base) var(--nt-ease-out);
   box-shadow: none;
 }
+body.nt-filling-cells,
+body.nt-filling-cells * {
+  cursor: ns-resize !important;
+  user-select: none !important;
+}
 body.nt-dragging-column,
 body.nt-dragging-column * {
   cursor: grabbing !important;
