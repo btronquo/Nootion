@@ -158,7 +158,9 @@ function usePlace(path: string, pages: Map<string, PageSummary>): { title: strin
     "/sync": [t("sync.title"), <RefreshCw size={14} key="i" />],
     "/admin": [t("admin.title"), <Settings size={14} key="i" />],
   };
-  const [title, glyph] = places[pathname.replace(/(.)\/$/, "$1")] ?? [pathname, null];
+  // Each section of the administration has a page of its own (/admin/sso).
+  const place = pathname.replace(/(.)\/$/, "$1").replace(/^\/admin\/.*/, "/admin");
+  const [title, glyph] = places[place] ?? [pathname, null];
   return { title, icon: icon(glyph) };
 }
 
