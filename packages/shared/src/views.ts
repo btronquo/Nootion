@@ -484,6 +484,32 @@ function sortKey(prop: DatabaseProperty, kind: FilterKind, row: DatabaseRow, ctx
   }
 }
 
+/** Column types a view's search box looks into, besides the row title. */
+export const VIEW_SEARCH_TYPES: readonly PropertyType[] = ["text", "url", "email", "phone", "select", "multi_select", "status"];
+
+/**
+ * Rows matching the words typed in a view's search box: every word must be found in the row title, a text, URL,
+ * email or phone cell, or the name of a chosen option. Case and accents are ignored. An empty query keeps every row.
+ */
+export function searchRows(rows: DatabaseRow[], properties: DatabaseProperty[], query: string): DatabaseRow[] {
+  const words = norm(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return rows;
+  const searched = properties.filter((p) => VIEW_SEARCH_TYPES.includes(p.type));
+  const optionName = (p: DatabaseProperty, id: unknown) => p.config.options?.find((o) => o.id === id)?.name ?? "";
+  return rows.filter((row) => {
+    const parts = [row.title];
+    for (const p of searched) {
+      const v = row.values[p.id];
+      if (v === null || v === undefined) continue;
+      if (Array.isArray(v)) parts.push(...v.map((id) => optionName(p, id)));
+      else if (hasOptions(p.type)) parts.push(optionName(p, v));
+      else if (typeof v === "string") parts.push(v);
+    }
+    const text = norm(parts.join("\n"));
+    return words.every((w) => text.includes(w));
+  });
+}
+
 /** Rows of a view: filtered (simple filters, all of them, then the advanced filter), then sorted (empty values last). */
 export function applyView(
   ctx: ViewContext,

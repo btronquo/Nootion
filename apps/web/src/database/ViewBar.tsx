@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import {
   ArrowUpDown,
   ChevronLeft,
@@ -15,6 +15,7 @@ import {
   MoreHorizontal,
   Plus,
   Rows3,
+  Search,
   Settings2,
   SquareKanban,
   Table2,
@@ -82,6 +83,8 @@ export function ViewBar({
   editable,
   rowsEditable = editable,
   structureEditable = editable,
+  search = "",
+  onSearch,
 }: {
   data: DatabaseData;
   view: DatabaseViewInfo;
@@ -93,6 +96,9 @@ export function ViewBar({
   rowsEditable?: boolean;
   /** The columns themselves can be added, changed and deleted (not when the database is locked). */
   structureEditable?: boolean;
+  /** The words typed in the view's search box, which filters the rows shown. */
+  search?: string;
+  onSearch?: (query: string) => void;
 }) {
   const [menu, setMenu] = useState<{ kind: "view" | "add" | "filter" | "sort" | "group" | "date" | "props" | "more" | "templates"; anchor: HTMLElement } | null>(null);
   const close = () => setMenu(null);
@@ -162,6 +168,7 @@ export function ViewBar({
           data-print-hide
           data-view-tools
         >
+          {onSearch && <ViewSearch query={search} onChange={onSearch} tool={tool} />}
           {!editable && rowsEditable && (
             <button className={tool(false)} onClick={() => setAutomations(true)} data-automations-button>
               <Zap size={14} /> {t("automation.button")}
@@ -353,6 +360,55 @@ export function ViewBar({
             </div>
           )}
         </PropertiesMenu>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The magnifier of the view bar: opens a box whose words filter the rows of the view as they are typed. Escape
+ * empties it and closes it; it stays open while it holds words.
+ */
+function ViewSearch({ query, onChange, tool }: { query: string; onChange: (query: string) => void; tool: (on: boolean) => string }) {
+  const [open, setOpen] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const close = () => {
+    onChange("");
+    setOpen(false);
+  };
+  if (!open && !query)
+    return (
+      <button className={tool(false)} onClick={() => setOpen(true)} aria-label={t("view.search")} title={t("view.search")} data-view-search-button>
+        <Search size={14} />
+      </button>
+    );
+  return (
+    <div className="flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-neutral-500" role="search" data-view-search>
+      <button className="shrink-0" onClick={() => input.current?.focus()} aria-label={t("view.search")} tabIndex={-1}>
+        <Search size={14} className={query ? "text-blue-600 dark:text-blue-400" : undefined} />
+      </button>
+      <input
+        ref={input}
+        autoFocus
+        type="search"
+        value={query}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            e.preventDefault();
+            e.stopPropagation();
+            close();
+          }
+        }}
+        onBlur={() => !query && setOpen(false)}
+        placeholder={t("view.searchPlaceholder")}
+        aria-label={t("view.searchPlaceholder")}
+        className="w-36 min-w-0 bg-transparent text-neutral-900 outline-none placeholder:text-neutral-400 sm:w-48 dark:text-neutral-100 [&::-webkit-search-cancel-button]:hidden"
+      />
+      {query && (
+        <button className="shrink-0 rounded p-0.5 hover:bg-neutral-100 dark:hover:bg-neutral-800" onClick={close} aria-label={t("view.searchClear")} title={t("view.searchClear")}>
+          <X size={14} />
+        </button>
       )}
     </div>
   );

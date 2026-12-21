@@ -1,7 +1,8 @@
 # Databases
 
 This guide covers what goes beyond the basics of databases: opening rows in a side panel, moving cards on a board,
-public forms that add rows, sub-items and dependencies, and hiding the properties of a row's page.
+public forms that add rows, sub-items and dependencies, hiding the properties of a row's page, keyboard navigation in
+tables and searching a view.
 
 ## Opening a row in a side panel
 
@@ -129,3 +130,16 @@ A table view is driven like a spreadsheet:
 - **Space** or **Enter** ticks a checkbox cell and presses a button cell.
 - **Tab** and **Shift+Tab** walk along the row, then on to the next one. The table is a single tab stop: Tab from
   before it lands on the cell last visited, and Tab from its last cell goes on to what follows.
+
+## Searching a view
+
+The **magnifier** in a view's toolbar opens a search box: the rows of the view are filtered as you type, on top of the
+view's own filters and sort, in every layout (table, board, list, gallery, calendar, timeline), on a database's page
+as in a database inside a page, and on phones.
+
+- Words are looked for in the row title, the text, URL, email and phone columns, and the names of the options chosen
+  in select, multi-select and status columns. With several words, each must be found somewhere in the row. Case and
+  accents are ignored.
+- Escape, or the cross, empties the box and closes it. The search is not saved in the view: it is gone when the page
+  is left.
+- A row added while searching stays shown, even if it doesn't match yet.

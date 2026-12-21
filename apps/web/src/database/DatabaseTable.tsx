@@ -5,6 +5,7 @@ import { SkeletonLines } from "../components/Skeleton";
 import { plainClick, useOpenRow } from "../components/RowPeek";
 import {
   applyView,
+  searchRows,
   nestRows,
   subItemProps,
   subItemsOf,
@@ -91,10 +92,36 @@ export function DatabaseViews(props: ViewProps) {
   const viewsEditable = data.linked ? !!actions && data.linked.canEditViews : structure;
   const me = useSession().user?.id ?? null;
   const ctx: ViewContext = useMemo(() => ({ ...data, me }), [data, me]);
-  const rows = useMemo(() => applyView(ctx, view?.config ?? {}), [ctx, view?.config]);
+  const viewRows = useMemo(() => applyView(ctx, view?.config ?? {}), [ctx, view?.config]);
+  // The words of the view bar's search box. Rows added while searching stay shown, though they don't match yet.
+  const [search, setSearch] = useState<{ query: string; known: Set<string> }>({ query: "", known: new Set() });
+  const onSearch = (query: string) =>
+    setSearch((s) => ({ query, known: s.query.trim() || !query.trim() ? s.known : new Set(data.rows.map((r) => r.id)) }));
+  const rows = useMemo(() => {
+    if (!search.query.trim()) return viewRows;
+    const found = new Set(searchRows(viewRows, data.properties, search.query).map((r) => r.id));
+    return viewRows.filter((r) => found.has(r.id) || !search.known.has(r.id));
+  }, [viewRows, data.properties, search]);
   return (
     <div>
-      {view && <ViewBar data={data} view={view} onSelect={select} actions={actions} editable={viewsEditable} rowsEditable={editable} structureEditable={structure} />}
+      {view && (
+        <ViewBar
+          data={data}
+          view={view}
+          onSelect={select}
+          actions={actions}
+          editable={viewsEditable}
+          rowsEditable={editable}
+          structureEditable={structure}
+          search={search.query}
+          onSearch={onSearch}
+        />
+      )}
+      {search.query.trim() && !rows.length && viewRows.length > 0 && (
+        <p className="px-1 pt-2 text-sm text-neutral-500" data-view-search-empty>
+          {t("view.searchEmpty", { query: search.query.trim() })}
+        </p>
+      )}
       {view?.type === "board" ? (
         <div className="pt-2">
           <BoardView {...props} view={view} ctx={ctx} rows={rows} editable={editable} />

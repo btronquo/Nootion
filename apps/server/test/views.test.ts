@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyView,
+  searchRows,
   calendarDateProp,
   daysBetween,
   formatRelativePeriod,
@@ -212,6 +213,46 @@ describe("filters, sorts and groups", () => {
       ],
     };
     expect(initialValues(ctx, config, { prop: status, key: "s1" })).toEqual({ owner: ["u1"], paid: false, status: "s1" });
+  });
+});
+
+describe("view search", () => {
+  const note = prop("note", "text");
+  const site = prop("site", "url");
+  const tags = prop("tags", "multi_select", {
+    options: [
+      { id: "t1", name: "Énergie", color: "yellow" },
+      { id: "t2", name: "Maison", color: "blue" },
+    ],
+  });
+  const props = [title, note, site, tags, status, amount];
+  const list = [
+    row("Facture EDF", { note: "Relevé du compteur", site: "https://edf.fr", tags: ["t1", "t2"], status: "s2", amount: 120 }),
+    row("Box Free", { note: null, site: "https://free.fr", tags: [], status: "s1", amount: 30 }),
+    row("Électricien", { note: "Devis tableau", site: null, tags: ["t2"], status: null, amount: null }),
+  ];
+  const find = (q: string) => titles(searchRows(list, props, q));
+
+  it("keeps every row when nothing is typed", () => {
+    expect(find("  ")).toEqual(["Facture EDF", "Box Free", "Électricien"]);
+  });
+  it("matches the title, text and URL cells, case and accents ignored", () => {
+    expect(find("electricien")).toEqual(["Électricien"]);
+    expect(find("RELEVE")).toEqual(["Facture EDF"]);
+    expect(find("free.fr")).toEqual(["Box Free"]);
+  });
+  it("matches the names of select, multi-select and status options", () => {
+    expect(find("energie")).toEqual(["Facture EDF"]);
+    expect(find("maison")).toEqual(["Facture EDF", "Électricien"]);
+    expect(find("à payer")).toEqual(["Box Free"]);
+  });
+  it("needs every word, wherever each one is found", () => {
+    expect(find("maison devis")).toEqual(["Électricien"]);
+    expect(find("edf payée")).toEqual(["Facture EDF"]);
+    expect(find("edf devis")).toEqual([]);
+  });
+  it("leaves out the other column types", () => {
+    expect(find("120")).toEqual([]);
   });
 });
 
