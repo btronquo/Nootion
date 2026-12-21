@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SelectOption } from "@nootion/shared";
-import { pinnedFirst, startIndex } from "../src/database/optionOrder";
+import { canMove, moveOption, moveOptionTo, pinnedFirst, startIndex } from "../src/database/optionOrder";
 
 const opt = (id: string): SelectOption => ({ id, name: id, color: "gray" });
 const options = ["a", "b", "c", "d", "e"].map(opt);
@@ -36,5 +36,51 @@ describe("startIndex", () => {
 
   it("falls back to the first option when the match is not listed", () => {
     expect(startIndex(options, "z")).toBe(0);
+  });
+});
+
+describe("moveOption", () => {
+  it("moves an option one place up or down, keeping its id", () => {
+    expect(ids(moveOption(options, false, "c", -1))).toEqual(["a", "c", "b", "d", "e"]);
+    expect(ids(moveOption(options, false, "c", 1))).toEqual(["a", "b", "d", "c", "e"]);
+  });
+
+  it("leaves the list as it is at either end", () => {
+    expect(moveOption(options, false, "a", -1)).toBe(options);
+    expect(moveOption(options, false, "e", 1)).toBe(options);
+    expect(canMove(options, false, "a", -1)).toBe(false);
+    expect(canMove(options, false, "a", 1)).toBe(true);
+  });
+
+  it("moves a status option within its category", () => {
+    const status: SelectOption[] = [
+      { ...opt("t1"), group: "todo" },
+      { ...opt("d1"), group: "done" },
+      { ...opt("t2"), group: "todo" },
+      { ...opt("p1"), group: "in_progress" },
+    ];
+    expect(ids(moveOption(status, true, "t2", -1))).toEqual(["t2", "d1", "t1", "p1"]);
+    expect(moveOption(status, true, "p1", -1)).toBe(status);
+    expect(moveOption(status, true, "d1", 1)).toBe(status);
+  });
+});
+
+describe("moveOptionTo", () => {
+  it("puts an option dragged down after the target, dragged up before it", () => {
+    expect(ids(moveOptionTo(options, false, "b", "d"))).toEqual(["a", "c", "d", "b", "e"]);
+    expect(ids(moveOptionTo(options, false, "d", "b"))).toEqual(["a", "d", "b", "c", "e"]);
+    expect(moveOptionTo(options, false, "b", "b")).toBe(options);
+  });
+
+  it("moves a status option dropped on another category into it", () => {
+    const status: SelectOption[] = [
+      { ...opt("t1"), group: "todo" },
+      { ...opt("d1"), group: "done" },
+    ];
+    const next = moveOptionTo(status, true, "t1", "d1");
+    expect(next.map((o) => [o.id, o.group])).toEqual([
+      ["d1", "done"],
+      ["t1", "done"],
+    ]);
   });
 });

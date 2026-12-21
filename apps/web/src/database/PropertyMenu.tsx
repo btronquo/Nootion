@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { ArrowRightLeft, EyeOff, Plus, Trash2, X } from "lucide-react";
+import { ArrowRightLeft, ChevronDown, ChevronUp, EyeOff, GripVertical, Plus, Trash2, X } from "lucide-react";
 import {
   buttonConfigSchema,
   emptyButtonConfig,
@@ -28,6 +28,7 @@ import {
 } from "@nootion/shared";
 import { colorLabel, CURRENCIES, OPTION_CLASSES, typeLabel } from "./format";
 import { useDatabase } from "./hooks";
+import { canMove, moveOption, moveOptionTo } from "./optionOrder";
 import { pageTitle } from "../lib/tree";
 import { ButtonEditor } from "../buttons/ButtonEditor";
 import { newOption, statusGroupLabel } from "./OptionPicker";
@@ -219,14 +220,73 @@ export function PropertyMenu({
   );
 }
 
-/** Options of a select, multi-select or status column: color, name, delete; a status's by category. */
+/**
+ * Options of a select, multi-select or status column: color, name, order, delete; a status's by category.
+ * The order is changed with the arrows (keyboard, touch) or by dragging the grip (computer).
+ */
 function OptionsEditor({ prop, onChange }: { prop: DatabaseProperty; onChange: (config: PropertyConfig) => void }) {
   const options = prop.config.options ?? [];
   const status = prop.type === "status";
+  const [dragged, setDragged] = useState<string | null>(null);
+  const [over, setOver] = useState<string | null>(null);
   const set = (next: SelectOption[]) => onChange({ ...prop.config, options: next });
   const patch = (id: string, change: Partial<SelectOption>) => set(options.map((x) => (x.id === id ? { ...x, ...change } : x)));
+  const move = (id: string, delta: -1 | 1) => {
+    const next = moveOption(options, status, id, delta);
+    if (next !== options) set(next);
+  };
+  const endDrag = () => {
+    setDragged(null);
+    setOver(null);
+  };
+  const arrow = (o: SelectOption, delta: -1 | 1) => {
+    const label = t(delta < 0 ? "option.moveUp" : "option.moveDown", { name: o.name });
+    return (
+      <button
+        title={label}
+        aria-label={label}
+        disabled={!canMove(options, status, o.id, delta)}
+        onClick={() => move(o.id, delta)}
+        className="shrink-0 rounded text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 disabled:opacity-30 disabled:hover:bg-transparent dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
+      >
+        {delta < 0 ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+      </button>
+    );
+  };
   const row = (o: SelectOption) => (
-    <div key={o.id} className="flex items-center gap-1">
+    <div
+      key={o.id}
+      className={`flex items-center gap-1 rounded ${dragged === o.id ? "opacity-40" : ""} ${over === o.id && dragged !== o.id ? "ring-1 ring-blue-400" : ""}`}
+      onDragOver={(e) => {
+        if (!dragged) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "move";
+        if (over !== o.id) setOver(o.id);
+      }}
+      onDrop={(e) => {
+        if (!dragged) return;
+        e.preventDefault();
+        const next = moveOptionTo(options, status, dragged, o.id);
+        endDrag();
+        if (next !== options) set(next);
+      }}
+    >
+      {options.length > 1 && (
+        // Dragging works with a mouse; on a touch screen the arrows do the same.
+        <span
+          draggable
+          title={t("option.drag")}
+          onDragStart={(e) => {
+            e.dataTransfer.effectAllowed = "move";
+            e.dataTransfer.setData("text/plain", o.name);
+            setDragged(o.id);
+          }}
+          onDragEnd={endDrag}
+          className="flex shrink-0 cursor-grab text-neutral-300 hover:text-neutral-500 active:cursor-grabbing pointer-coarse:hidden dark:text-neutral-600 dark:hover:text-neutral-400"
+        >
+          <GripVertical size={13} />
+        </span>
+      )}
       <select
         aria-label={t("option.colorOf", { name: o.name })}
         value={o.color}
@@ -264,6 +324,12 @@ function OptionsEditor({ prop, onChange }: { prop: DatabaseProperty; onChange: (
               </option>
             ))}
           </select>
+        </span>
+      )}
+      {options.length > 1 && (
+        <span className="flex shrink-0">
+          {arrow(o, -1)}
+          {arrow(o, 1)}
         </span>
       )}
       <button
