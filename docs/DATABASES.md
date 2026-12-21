@@ -29,6 +29,15 @@ outside), it glides back. When the view has no sort, a card can be dropped **bet
 another one, and keeps that place. Inside a page, only the card follows the pointer, not the whole database. Nothing
 moves when the system asks to reduce motion.
 
+## Moving columns in a table
+
+![A table column lifted and following the pointer, the other columns sliding aside](screenshots/table-column-drag.png)
+
+A column is moved by dragging its header. The whole column, header and cells, lifts and follows the pointer; the other
+columns slide aside to show where it will land, and once dropped it glides into its place. Near the edge of a table
+wider than the page, it scrolls along. Escape puts the column back where it was; a plain click on the header still
+opens its menu. The title column stays first. Nothing moves when the system asks to reduce motion.
+
 ## Public forms
 
 ![A public form: a title, a description, three questions and the send button](screenshots/database-form.png)

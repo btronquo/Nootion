@@ -57,9 +57,21 @@ import { countGroupRows, limitGroups, ShowMoreRows, useShownRows } from "./progr
 import { useFoldedRows } from "./subItems";
 import { askConfirm } from "../lib/confirm";
 import { createGridNavStore, gridMove, GridNavContext } from "./gridNav";
+import { clampOffset, dropIndex, shiftOf, slotOffset } from "./columnDrag";
 
 const DEFAULT_WIDTH = 180;
 const TITLE_WIDTH = 260;
+/** How long a dropped column takes to glide into its place (--nt-dur-base). */
+const COLUMN_SETTLE_MS = 180;
+
+const reducedMotion = () => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+/** Columns in the given order of ids (any not in it at the end), or as they are. */
+function byOrder<T extends { prop: { id: string } }>(cols: T[], order: string[] | null): T[] {
+  if (!order) return cols;
+  const rank = new Map(order.map((id, i) => [id, i]));
+  return [...cols].sort((a, b) => (rank.get(a.prop.id) ?? order.length) - (rank.get(b.prop.id) ?? order.length));
+}
 
 /** Table view of a database the user is signed in to. */
 export function DatabaseTable({ id, compact, owner }: { id: string; compact?: boolean; owner?: ViewOwner | null }) {
@@ -191,7 +203,9 @@ export function TableView({
   };
   const addRow = (group?: { prop: DatabaseProperty; key: string }) => actions!.addRow.mutate(initialValues(ctx, view?.config ?? {}, group));
   const columns = useMemo(() => orderedColumns(data.properties, view?.config.columns), [data.properties, view?.config.columns]);
-  const visible = columns.filter((c) => !c.col.hidden);
+  // A column just dropped is shown in its new place right away, until the view's new order comes back.
+  const [dropped, setDropped] = useState<{ order: string[]; of: typeof columns } | null>(null);
+  const visible = byOrder(columns.filter((c) => !c.col.hidden), dropped?.of === columns ? dropped.order : null);
   const hidden = columns.filter((c) => c.col.hidden);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [menu, setMenu] = useState<{ propId: string; anchor: HTMLElement } | null>(null);
@@ -199,7 +213,9 @@ export function TableView({
   const [calcMenu, setCalcMenu] = useState<{ propId: string; anchor: HTMLElement } | null>(null);
   const [showHidden, setShowHidden] = useState<HTMLElement | null>(null);
   const [widths, setWidths] = useState<Record<string, number>>({});
-  const drag = useRef<string | null>(null);
+  // The column being moved: it follows the pointer (--nt-col-dx on the grid), the others slide aside to make room.
+  const [colDrag, setColDrag] = useState<{ id: string; from: number; to: number; width: number; settling: boolean } | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const mobile = useIsMobile();
   const [rowMenu, setRowMenu] = useState<{ rowId: string; anchor: MenuAnchor } | null>(null);
   const rowDrag = useRef<string | null>(null);
@@ -295,13 +311,123 @@ export function TableView({
   const currentColumns = () => columns.map((c) => ({ ...c.col, width: widths[c.prop.id] ?? c.col.width }));
   const setColumn = (propId: string, patch: Partial<ViewColumn>) => saveColumns(currentColumns().map((c) => (c.propertyId === propId ? { ...c, ...patch } : c)));
 
-  function move(fromId: string, toId: string) {
-    if (fromId === toId) return;
+  /** Puts a column at another place among the visible ones (hidden columns keep theirs). */
+  function moveColumn(id: string, to: number) {
     const cols = currentColumns();
-    const from = cols.findIndex((c) => c.propertyId === fromId);
-    const [c] = cols.splice(from, 1);
-    cols.splice(cols.findIndex((x) => x.propertyId === toId), 0, c);
+    const from = visible.findIndex((c) => c.prop.id === id);
+    if (from < 0 || from === to) return;
+    const anchor = visible[to].prop.id;
+    const [c] = cols.splice(cols.findIndex((x) => x.propertyId === id), 1);
+    const at = cols.findIndex((x) => x.propertyId === anchor);
+    cols.splice(to > from ? at + 1 : at, 0, c);
+    const order = visible.map((v) => v.prop.id).filter((x) => x !== id);
+    order.splice(to, 0, id);
+    setDropped({ order, of: columns });
     saveColumns(cols);
+  }
+
+  /** Moving a column by its header, as in a spreadsheet: it lifts after a few pixels, follows the pointer, and the
+   *  others slide aside to show where it will land. A plain click still opens the column's menu. */
+  function startColumnDrag(e: React.PointerEvent, from: number) {
+    const id = visible[from]?.prop.id;
+    const grid = gridRef.current;
+    if (!structure || !id || !grid || visible[from].prop.type === "title" || e.button !== 0) return;
+    const x0 = e.clientX;
+    const scroller = scrollRef.current;
+    const s0 = scroller?.scrollLeft ?? 0;
+    const ws = visible.map(widthOf);
+    // The title column stays where it is: nothing lands on its other side.
+    const titleAt = visible.findIndex((c) => c.prop.type === "title");
+    let started = false;
+    let to = from;
+    let x = x0;
+    let raf = 0;
+
+    const update = () => {
+      const dx = clampOffset(ws, from, x - x0 + (scroller ? scroller.scrollLeft - s0 : 0));
+      grid.style.setProperty("--nt-col-dx", `${dx}px`);
+      const k = dropIndex(ws, from, dx, titleAt);
+      if (k !== to) {
+        to = k;
+        setColDrag((d) => d && { ...d, to: k });
+      }
+    };
+    // Near the edges of a table wider than the page, it scrolls along.
+    const autoScroll = () => {
+      raf = requestAnimationFrame(autoScroll);
+      if (!scroller) return;
+      const r = scroller.getBoundingClientRect();
+      const edge = 48;
+      const speed = x < r.left + edge ? -Math.ceil((r.left + edge - x) / 4) : x > r.right - edge ? Math.ceil((x - r.right + edge) / 4) : 0;
+      if (!speed) return;
+      const before = scroller.scrollLeft;
+      scroller.scrollLeft += speed;
+      if (scroller.scrollLeft !== before) update();
+    };
+
+    const onMove = (ev: PointerEvent) => {
+      x = ev.clientX;
+      if (!started) {
+        if (Math.abs(x - x0) < 4) return;
+        started = true;
+        document.body.classList.add("nt-dragging-column");
+        window.getSelection()?.removeAllRanges();
+        setColDrag({ id, from, to, width: ws[from], settling: false });
+        raf = requestAnimationFrame(autoScroll);
+      }
+      update();
+    };
+    // The click that ends a drag doesn't open the column's menu.
+    const swallowClick = () => {
+      const swallow = (ev: MouseEvent) => {
+        ev.stopPropagation();
+        ev.preventDefault();
+      };
+      window.addEventListener("click", swallow, { capture: true, once: true });
+      setTimeout(() => window.removeEventListener("click", swallow, { capture: true }), 0);
+    };
+    // Escape puts it back where it was.
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key !== "Escape" || !started) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      to = from;
+      onUp();
+      // The button is still down: its release doesn't open the menu either.
+      window.addEventListener("pointerup", swallowClick, { once: true });
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      window.removeEventListener("keydown", onKey, true);
+      cancelAnimationFrame(raf);
+      if (!started) return;
+      document.body.classList.remove("nt-dragging-column");
+      swallowClick();
+      // The column glides into its slot, then the new order is saved.
+      grid.style.setProperty("--nt-col-dx", `${slotOffset(ws, from, to)}px`);
+      setColDrag((d) => d && { ...d, to, settling: true });
+      const finish = () => {
+        grid.style.removeProperty("--nt-col-dx");
+        if (to !== from) moveColumn(id, to);
+        setColDrag(null);
+      };
+      if (reducedMotion()) finish();
+      else setTimeout(finish, COLUMN_SETTLE_MS);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    window.addEventListener("keydown", onKey, true);
+  }
+
+  /** Where a column is drawn while one is being moved. */
+  function columnMotion(i: number, id: string): { className: string; style?: React.CSSProperties } {
+    if (!colDrag) return { className: "" };
+    if (id === colDrag.id) return { className: `nt-col-lifted ${colDrag.settling ? "nt-col-settling" : ""}` };
+    const dx = shiftOf(i, colDrag.from, colDrag.to, colDrag.width);
+    return { className: "nt-col-shift", style: dx ? { transform: `translateX(${dx}px)` } : undefined };
   }
 
   function startResize(e: React.PointerEvent, propId: string, start: number) {
@@ -446,8 +572,10 @@ export function TableView({
                   />
                 )}
               </div>
-              {visible.map((c) => (
-                <div key={c.prop.id} style={{ width: widthOf(c) }} className="relative shrink-0 border-r border-neutral-200 dark:border-neutral-800" data-nav-col>
+              {visible.map((c, i) => {
+                const motion = columnMotion(i, c.prop.id);
+                return (
+                <div key={c.prop.id} style={{ width: widthOf(c), ...motion.style }} className={`relative shrink-0 border-r border-neutral-200 dark:border-neutral-800 ${motion.className}`} data-nav-col>
                   {c.prop.type === "title" && (row.icon || node) ? (
                     // The row's page icon, before its title, as in Notion (after the indent of a sub-item).
                     <div className="flex items-start">
@@ -509,7 +637,8 @@ export function TableView({
                     </Link>
                   )}
                 </div>
-              ))}
+                );
+              })}
             </div>
   );
 
@@ -517,17 +646,18 @@ export function TableView({
     (structure || Object.keys(view?.config.calculations ?? {}).length > 0) && (
             <div role="row" aria-label={t("table.calculations")} className="group/calc flex">
               <div className={gutter} />
-              {visible.map((c) => {
+              {visible.map((c, i) => {
                 const fn = view?.config.calculations?.[c.prop.id];
                 const result = fn ? calcColumn(data, c.prop, fn, calcRows) : null;
+                const motion = columnMotion(i, c.prop.id);
                 return (
                   <button
                     key={c.prop.id}
-                    style={{ width: widthOf(c) }}
+                    style={{ width: widthOf(c), ...motion.style }}
                     disabled={!structure}
                     aria-label={t("table.calcOf", { name: c.prop.name })}
                     onClick={(e) => setCalcMenu({ propId: c.prop.id, anchor: e.currentTarget })}
-                    className="flex shrink-0 items-center justify-end gap-1 truncate px-2 py-1.5 text-xs text-neutral-500 enabled:hover:bg-neutral-100 dark:enabled:hover:bg-neutral-800"
+                    className={`flex shrink-0 items-center justify-end gap-1 truncate px-2 py-1.5 text-xs text-neutral-500 enabled:hover:bg-neutral-100 dark:enabled:hover:bg-neutral-800 ${motion.className}`}
                   >
                     {fn ? (
                       <>
@@ -579,7 +709,7 @@ export function TableView({
         </div>
       )}
       {/* The rows' + and ⋮⋮ buttons sit in the margin on the left, as in Notion. */}
-      <div className={`thin-scroll overflow-x-auto ${actions ? "-ml-12 pl-12" : ""} ${compact ? "" : "pb-2"}`}>
+      <div ref={scrollRef} className={`thin-scroll overflow-x-auto ${actions ? "-ml-12 pl-12" : ""} ${compact ? "" : "pb-2"}`}>
         <GridNavContext.Provider value={nav}>
         <div
           ref={gridRef}
@@ -607,17 +737,15 @@ export function TableView({
                 />
               )}
             </div>
-            {visible.map((c) => (
+            {visible.map((c, i) => {
+              const motion = columnMotion(i, c.prop.id);
+              return (
               <div
                 key={c.prop.id}
                 role="columnheader"
-                style={{ width: widthOf(c) }}
-                draggable={structure && c.prop.type !== "title"}
-                onDragStart={() => (drag.current = c.prop.id)}
-                onDragOver={(e) => structure && drag.current && c.prop.type !== "title" && e.preventDefault()}
-                onDrop={() => drag.current && move(drag.current, c.prop.id)}
-                onDragEnd={() => (drag.current = null)}
-                className="relative shrink-0 border-r border-neutral-200 dark:border-neutral-800"
+                style={{ width: widthOf(c), ...motion.style }}
+                onPointerDown={(e) => startColumnDrag(e, i)}
+                className={`relative shrink-0 select-none border-r border-neutral-200 dark:border-neutral-800 ${motion.className}`}
               >
                 <button
                   disabled={!structure}
@@ -636,7 +764,8 @@ export function TableView({
                   />
                 )}
               </div>
-            ))}
+              );
+            })}
             {structure && (
               <button data-print-hide aria-label={t("table.addProperty")} onClick={(e) => setAdding(e.currentTarget)} className="flex w-10 shrink-0 items-center justify-center hover:bg-neutral-100 dark:hover:bg-neutral-800">
                 <Plus size={16} />
