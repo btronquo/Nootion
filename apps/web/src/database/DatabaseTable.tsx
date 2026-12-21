@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronDown, ChevronRight, GripVertical, Maximize2, Plus, Trash2 } from "lucide-react";
 import { SkeletonLines } from "../components/Skeleton";
@@ -55,6 +55,7 @@ import type { MenuAnchor } from "../components/PageMenu";
 import { countGroupRows, limitGroups, ShowMoreRows, useShownRows } from "./progressive";
 import { useFoldedRows } from "./subItems";
 import { askConfirm } from "../lib/confirm";
+import { createGridNavStore, gridMove, GridNavContext } from "./gridNav";
 
 const DEFAULT_WIDTH = 180;
 const TITLE_WIDTH = 260;
@@ -176,6 +177,40 @@ export function TableView({
   const [rowMenu, setRowMenu] = useState<{ rowId: string; anchor: MenuAnchor } | null>(null);
   const rowDrag = useRef<string | null>(null);
   const [dropAt, setDropAt] = useState<{ rowId: string; before: boolean } | null>(null);
+  // Keyboard navigation between the cells, as in a spreadsheet.
+  const gridRef = useRef<HTMLDivElement>(null);
+  const [nav] = useState(createGridNavStore);
+  useEffect(() => {
+    // The grid's tab stop stays on a cell that is shown (its row may have been deleted, filtered out or folded):
+    // otherwise the first one.
+    const cells = gridRef.current?.querySelectorAll<HTMLElement>("[data-nav-key]");
+    if (!cells) return;
+    const key = nav.get();
+    if (key && Array.prototype.some.call(cells, (c: HTMLElement) => c.dataset.navKey === key)) return;
+    nav.set(cells[0]?.dataset.navKey ?? null);
+  });
+
+  /** The arrow keys, Home, End and Tab on a cell move to another cell, scrolled into view. */
+  function onGridKeyDown(e: React.KeyboardEvent) {
+    const grid = gridRef.current;
+    const target = e.target as HTMLElement;
+    if (!grid || e.defaultPrevented || e.nativeEvent.isComposing) return;
+    // Only keys typed on a cell itself (or on its checkbox or button), not in its editor or its popup.
+    const cell = target.closest<HTMLElement>("[data-nav-key]");
+    const onCell = target === cell || (target instanceof HTMLInputElement && target.type === "checkbox") || target instanceof HTMLButtonElement;
+    if (!cell || !onCell || !grid.contains(cell)) return;
+    const row = cell.closest<HTMLElement>("[role=row][data-row-id]");
+    if (!row) return;
+    const rowEls = Array.from(grid.querySelectorAll<HTMLElement>("[role=row][data-row-id]"));
+    const slots = (r: HTMLElement) => Array.from(r.querySelectorAll<HTMLElement>("[data-nav-col]"));
+    const here = slots(row);
+    const next = gridMove({ row: rowEls.indexOf(row), col: here.findIndex((s) => s.contains(cell)) }, { rows: rowEls.length, cols: here.length }, e);
+    const to = next && slots(rowEls[next.row])[next.col]?.querySelector<HTMLElement>("[data-nav-key]");
+    if (!to) return;
+    e.preventDefault();
+    to.focus({ preventScroll: true });
+    to.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
   // Rows keep a manual order; a sorted view shows its own.
   const sorted = (view?.config.sorts ?? []).length > 0;
   const groupOf = useMemo(() => new Map((groups ?? []).flatMap((g) => g.rows.map((r) => [r.id, g.key] as const))), [groups]);
@@ -331,6 +366,7 @@ export function TableView({
                   {editable && (
                     <button
                       type="button"
+                      tabIndex={-1}
                       title={t("table.addRowBelow")}
                       aria-label={t("table.addRowBelow")}
                       onClick={() => addRowBelow(row)}
@@ -344,6 +380,7 @@ export function TableView({
                     title={editable && sorted ? t("table.rowHandleSorted") : editable ? t("table.rowHandle") : t("rowMenu.label")}
                     aria-label={t("rowMenu.label")}
                     aria-haspopup="menu"
+                    tabIndex={-1}
                     draggable={editable && !sorted}
                     onDragStart={(e) => {
                       rowDrag.current = row.id;
@@ -368,6 +405,7 @@ export function TableView({
                   <input
                     type="checkbox"
                     aria-label={t("table.selectRow")}
+                    tabIndex={-1}
                     className={`h-3.5 w-3.5 accent-blue-600 ${selected.has(row.id) ? "" : "opacity-0 group-hover:opacity-60"}`}
                     checked={selected.has(row.id)}
                     onChange={() =>
@@ -382,7 +420,7 @@ export function TableView({
                 )}
               </div>
               {visible.map((c) => (
-                <div key={c.prop.id} style={{ width: widthOf(c) }} className="relative shrink-0 border-r border-neutral-200 dark:border-neutral-800">
+                <div key={c.prop.id} style={{ width: widthOf(c) }} className="relative shrink-0 border-r border-neutral-200 dark:border-neutral-800" data-nav-col>
                   {c.prop.type === "title" && (row.icon || node) ? (
                     // The row's page icon, before its title, as in Notion (after the indent of a sub-item).
                     <div className="flex items-start">
@@ -435,6 +473,7 @@ export function TableView({
                         openRow(rowHref(row));
                       }}
                       data-row-open
+                      tabIndex={-1}
                       title={t("common.open")}
                       aria-label={t("table.openRow", { title: row.title || t("common.untitled") })}
                       className="absolute right-1 top-1.5 z-[5] flex items-center gap-1 rounded border border-neutral-200 bg-white px-1.5 py-0.5 text-xs text-neutral-500 opacity-0 hover:bg-neutral-100 group-hover:opacity-100 dark:border-neutral-700 dark:bg-neutral-900"
@@ -514,7 +553,19 @@ export function TableView({
       )}
       {/* The rows' + and ⋮⋮ buttons sit in the margin on the left, as in Notion. */}
       <div className={`thin-scroll overflow-x-auto ${actions ? "-ml-12 pl-12" : ""} ${compact ? "" : "pb-2"}`}>
-        <div role="grid" aria-label={data.title || t("common.database")} className="inline-block min-w-full align-top">
+        <GridNavContext.Provider value={nav}>
+        <div
+          ref={gridRef}
+          role="grid"
+          aria-label={data.title || t("common.database")}
+          onKeyDown={onGridKeyDown}
+          onFocus={(e) => {
+            // The last focused cell (with the keyboard or the mouse) is the one Tab comes back to.
+            const cell = (e.target as HTMLElement).closest<HTMLElement>("[data-nav-key]");
+            if (cell && gridRef.current?.contains(cell)) nav.set(cell.dataset.navKey!);
+          }}
+          className="inline-block min-w-full align-top"
+        >
           {/* Header */}
           <div role="row" className="flex border-b border-neutral-200 text-neutral-500 dark:border-neutral-800">
             <div className={`${gutter} flex items-center justify-center`}>
@@ -617,6 +668,7 @@ export function TableView({
           {rows.length === 0 && !editable && <div className="px-3 py-2 text-neutral-400">{t("table.noRows")}</div>}
 
         </div>
+        </GridNavContext.Provider>
       </div>
       {editable && !(groups && canMoveBetweenGroups(groupProp!.type)) && (
         <button

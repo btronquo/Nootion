@@ -114,3 +114,18 @@ A row opened as a page lists its properties above its content. To keep pages cle
 - **For one page, for everyone**: its ⋯ menu › *Properties* overrides each reader's choice (or goes back to it).
 - Public pages follow the page's choice and leave out the hidden properties.
 
+
+## Keyboard navigation in tables
+
+A table view is driven like a spreadsheet:
+
+- **Arrow keys** move from cell to cell (Ctrl/Cmd + arrow: to the edge of the table), scrolling the cell into view.
+  **Home** and **End** go to the start or end of the row, with Ctrl/Cmd to the first or last cell of the table.
+- **Enter** or **F2** edits the focused cell. **Enter** saves, **Escape** cancels; either way the cell keeps the focus,
+  so the arrows go on to the next one.
+- **Typing a character** on a cell replaces its value with what is typed (text, number, link, e-mail, phone), or
+  searches the options of a select, multi-select or status cell. In a single choice, Enter picks the option and
+  goes back to the cell.
+- **Space** or **Enter** ticks a checkbox cell and presses a button cell.
+- **Tab** and **Shift+Tab** walk along the row, then on to the next one. The table is a single tab stop: Tab from
+  before it lands on the cell last visited, and Tab from its last cell goes on to what follows.

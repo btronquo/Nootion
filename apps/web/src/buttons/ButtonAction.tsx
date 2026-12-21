@@ -31,12 +31,15 @@ export function ButtonAction({
   source,
   label,
   compact,
+  tabIndex,
 }: {
   config: ButtonConfig;
   source: RunButtonInput["source"] | null;
   /** Shown when the button has no label of its own. */
   label: string;
   compact?: boolean;
+  /** -1 in a table, where the cell around the button is the one reached with the keyboard. */
+  tabIndex?: number;
 }) {
   const ref = useRef<HTMLButtonElement>(null);
   const navigate = useNavigate();
@@ -73,6 +76,7 @@ export function ButtonAction({
       <button
         ref={ref}
         type="button"
+        tabIndex={tabIndex}
         disabled={!runnable || busy}
         title={runnable ? undefined : t("button.nothingToDo")}
         onClick={(e) => {
