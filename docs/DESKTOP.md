@@ -190,6 +190,9 @@ opening it on the Googlebook. The web app is also a PWA, which Chrome on a Googl
   (`tauri android init`), with the app's icon. What differs from the desktop build is in
   [tauri.android.conf.json](../apps/desktop/src-tauri/tauri.android.conf.json) (identifier `app.nootion.android`,
   no local server) and behind `#[cfg(desktop)]` in the Rust code.
+- Android draws apps under the status bar and the navigation bar. The generated `MainActivity` is replaced by
+  [android/MainActivity.kt](../apps/desktop/android/MainActivity.kt), which keeps the page clear of them, of the
+  camera cutout and of the keyboard.
 - Android only installs signed apps, and only updates an app with one signed by the same key. Make the key once
   and keep it safe (losing it means users must uninstall to update):
 

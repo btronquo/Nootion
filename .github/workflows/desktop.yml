@@ -217,6 +217,12 @@ jobs:
           gradle=src-tauri/gen/android/app/build.gradle.kts
           grep -q 'manifestPlaceholders\["usesCleartextTraffic"\] = "false"' "$gradle"
           sed -i 's/manifestPlaceholders\["usesCleartextTraffic"\] = "false"/manifestPlaceholders["usesCleartextTraffic"] = "true"/' "$gradle"
+          # Tauri's MainActivity draws the app under the status and navigation bars without making room for them:
+          # Nootion's (android/MainActivity.kt) pads the page by them. Same package, so it replaces it in place.
+          activity=$(find src-tauri/gen/android/app/src/main -name MainActivity.kt)
+          test "$(echo "$activity" | wc -l)" = 1
+          grep -q '^package app\.nootion\.android$' "$activity"
+          cp android/MainActivity.kt "$activity"
       - run: pnpm tauri android build --apk --target aarch64 --target x86_64
       # Android only installs signed apps, and only updates an app signed with the same key. The release key is the
       # ANDROID_KEYSTORE secret (a .jks or .p12 in base64) with ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS.
