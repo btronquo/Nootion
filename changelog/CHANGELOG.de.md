@@ -3,6 +3,60 @@
 Übersetzung der Versionshinweise aus [CHANGELOG.md](../CHANGELOG.md), angezeigt im Fenster „Neu in Nootion“ nach einem
 Update. Eine Version, die hier fehlt, wird auf Englisch angezeigt.
 
+## [6.2.0] - 2026-12-22
+
+### Added
+
+- Tastatur wie in einer Tabellenkalkulation (#125): Die Pfeiltasten gehen von Zelle zu Zelle (Strg/Cmd + Pfeil bis zum
+  Rand), Pos1 und Ende entlang der Zeile, Enter oder F2 bearbeitet, Enter speichert und Escape bricht ab, ohne die Zelle
+  zu verlassen. Ein getippter Buchstabe beginnt die Bearbeitung mit ihm oder sucht in den Optionen einer Auswahl-,
+  Mehrfachauswahl- oder Statuszelle. Leertaste oder Enter hakt ein Kontrollkästchen ab und drückt einen Button. Die
+  Tabelle ist ein einziger Tab-Stopp: Tab geht die Zeile entlang und dann zur nächsten.
+- Zellen durch Ziehen ausfüllen: Ein kleiner blauer Griff unten rechts an einer Zelle kopiert ihren Wert in die Zellen,
+  über die er gezogen wird, die Spalte hinauf oder hinunter, wie in einer Tabellenkalkulation. Die zu füllenden Zellen
+  werden umrandet, Escape bricht ab. Jede Spalte, in die man tippen kann, hat einen; berechnete Spalten nicht.
+- In einer Ansicht suchen (#126): Eine Lupe in der Werkzeugleiste jeder Datenbankansicht filtert die Zeilen beim
+  Tippen, zusätzlich zu den Filtern und der Sortierung der Ansicht, in jedem Layout und auf dem Handy. Gesucht wird im
+  Titel, in Text-, URL-, E-Mail- und Telefonspalten und in den Namen der gewählten Optionen; jedes Wort muss vorkommen,
+  Groß- und Kleinschreibung und Akzente zählen nicht. Die Suche wird nicht in der Ansicht gespeichert.
+- Optionen einer Auswahl-, Mehrfachauswahl- oder Statusspalte neu ordnen (#123): Pfeile nach oben und unten und ein
+  Griff in den Spalteneinstellungen, am Computer auch ein Griff an jeder Option im Menü einer Zelle. Die neue
+  Reihenfolge gilt überall (Zellmenüs, Board-Gruppen, Filter), und die Zellen behalten ihre Option. Eine Statusoption,
+  die in eine andere Kategorie gezogen wird, wechselt dorthin.
+
+- Android-App: Ein Button **Server wechseln** in der Seitenleiste, auf der Anmeldeseite und in der Befehlspalette führt
+  zurück zur Serverliste. Bisher ging das nur mit der Zurück-Taste des Systems. Die Serverauswahl der Android-App
+  spricht jetzt nur noch von Servern.
+
+### Changed
+
+- Eine Tabellenspalte verschieben geht flüssig: Die ganze Spalte hebt sich und folgt dem Zeiger, die anderen weichen
+  aus, um zu zeigen, wo sie landet, und beim Loslassen gleitet sie an ihren Platz. Die Tabelle scrollt an ihren Rändern
+  mit, Escape stellt die Spalte zurück. Nichts bewegt sich, wenn das System weniger Bewegung wünscht. Eine Spalte kann
+  jetzt auch an die letzte Stelle gelegt werden.
+- Menüs von Auswahl-, Mehrfachauswahl- und Statuszellen (#122): Die bereits gewählten Optionen stehen oben, die
+  Pfeiltasten gehen durch die Optionen bis zu „Erstellen“, und Enter hakt die markierte ab oder erstellt das Getippte.
+  Das Suchfeld hat keine Rechtschreibprüfung und Autokorrektur mehr.
+- Das Suchfeld im Menü einer Zelle bleibt an der Zelle, wenn sich das Menü in den unteren Zeilen über ihr öffnet (#124).
+- Die Verwaltung hat eine Seite pro Bereich (#121), jede mit eigener Adresse (`/admin/sso`, `/admin/backups`…) zum
+  Merken oder Weitergeben. `/admin` öffnet die Benutzer, alte Links (`/admin#sso`) führen zur neuen Seite.
+
+### Fixed
+
+- Android-App: Die Seite liegt nicht mehr unter der Statusleiste und der Navigationsleiste (#127). Seit Android 15 lag
+  die Kopfzeile unter der Uhrzeit und das Seitenende unter den Navigationstasten.
+- Bildbetrachter auf Touchscreens: Ein Bild abseits seiner Mitte mit zwei Fingern zu zoomen hält die gezoomte Stelle
+  zwischen den Fingern, statt das Bild wegrutschen zu lassen (#120).
+
+### Security
+
+- Mehrere Zugriffsprüfungen des Servers wurden verschärft, rund um Gäste und API-Tokens, die Synchronisierung der
+  Desktop-App, die Live-Bearbeitung, die Ersteinrichtung und Single Sign-on. Ein Update wird empfohlen.
+- Single Sign-on findet und erstellt Konten nur noch anhand des `email`-Claims, nicht mehr anhand von Anmeldenamen wie
+  `preferred_username` oder `upn`. Ein Anbieter ohne `email`-Claim meldet bereits verknüpfte Konten weiter an, erstellt
+  aber keine neuen mehr.
+- Eine verbundene App (zum Beispiel ein KI-Assistent), die 90 Tage lang nichts tut, muss erneut zugelassen werden.
+
 ## [6.1.0] - 2026-12-18
 
 ### Added
