@@ -355,10 +355,12 @@ export async function buildApp(opts: {
   // When access may have been taken away, drop live editing sessions: clients reconnect at once
   // and go through the permission check again.
   const ACCESS_CHANGES = [
-    /^\/api\/pages\/[^/]+\/shares/,
+    /^\/api\/pages\/[^/]+\/(group-)?shares/,
     /^\/api\/pages\/[^/]+(\/permanent)?$/,
     /^\/api\/workspaces\/[^/]+(\/members.*|\/content)?$/,
     /^\/api\/admin\/users\//,
+    // A group taken off a page, a person out of a group, a group deleted.
+    /^\/api\/admin\/groups(\/|$)/,
   ];
   app.addHook("onResponse", async (req, reply) => {
     if (SAFE_METHODS.has(req.method) || reply.statusCode >= 400) return;
