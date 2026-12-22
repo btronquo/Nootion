@@ -41,6 +41,8 @@ export interface CellProps {
   onChange: (value: CellValue) => void;
   /** Absent: new options can't be added (a locked database). */
   onCreateOption?: (name: string) => Promise<SelectOption>;
+  /** Present: the options of a select or status column can be reordered by dragging them in the cell's menu. */
+  onReorderOptions?: (options: SelectOption[]) => void;
   /** "table": compact, one line. "panel": property list of an opened row. */
   variant?: "table" | "panel";
   /** Address of an attached file (differs on public pages). */
@@ -477,7 +479,7 @@ function InlineEditor({ prop, value, onChange, onDone, seed }: CellProps & { onD
 
 /** `seed`: a character typed on the cell, which starts an option search. `onDone`: closes the editor, back to the cell. */
 function PopupEditor(props: CellProps & { seed?: string; onDone: () => void }) {
-  const { prop, value, onChange, onCreateOption, seed, onDone } = props;
+  const { prop, value, onChange, onCreateOption, onReorderOptions, seed, onDone } = props;
   if (prop.type === "select" || prop.type === "multi_select" || prop.type === "status") {
     const multi = prop.type === "multi_select";
     const selected = value === null || value === undefined ? [] : multi ? (value as string[]) : [value as string];
@@ -490,6 +492,7 @@ function PopupEditor(props: CellProps & { seed?: string; onDone: () => void }) {
         onCreate={onCreateOption}
         initialQuery={seed}
         onDone={onDone}
+        onReorder={onReorderOptions}
       />
     );
   }
