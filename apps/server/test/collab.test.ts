@@ -154,6 +154,41 @@ describe("real-time editing", { timeout: 15000 }, () => {
     expect(textOf(again.doc)).toContain("Après le retrait");
   });
 
+  it("taking someone out of the group a page is shared with ends their session", async () => {
+    const ws = await boris.personalWorkspace();
+    const page = await boris.createPage(ws, "Notes");
+    const aliceId = await alice.id();
+    const group = (await boris.post("/api/admin/groups", { name: "Équipe" })).json().group.id as string;
+    await boris.put(`/api/admin/groups/${group}/members`, { userId: aliceId });
+    await boris.put(`/api/pages/${page}/group-shares`, { groupId: group, role: "editor" });
+    const a = connect(boris, page);
+    const b = connect(alice, page);
+    await a.synced;
+    expect(await b.synced).toBe(true);
+
+    await boris.delete(`/api/admin/groups/${group}/members/${aliceId}`);
+    await wait(1500);
+    write(a.doc, "Après le retrait");
+    await wait(500);
+    expect(textOf(b.doc)).not.toContain("Après le retrait");
+  });
+
+  it("signing out ends the sessions open with that sign-in", async () => {
+    const ws = await boris.personalWorkspace();
+    const page = await boris.createPage(ws, "Notes");
+    await boris.put(`/api/pages/${page}/shares`, { userId: await alice.id(), role: "editor" });
+    const a = connect(boris, page);
+    const b = connect(alice, page);
+    await a.synced;
+    expect(await b.synced).toBe(true);
+
+    await alice.post("/api/auth/logout", {});
+    await wait(1500);
+    write(a.doc, "Après la déconnexion");
+    await wait(500);
+    expect(textOf(b.doc)).not.toContain("Après la déconnexion");
+  });
+
   it("the content is visible through the public link, without leaking linked private pages", async () => {
     const ws = await boris.personalWorkspace();
     const page = await boris.createPage(ws, "Recette");
