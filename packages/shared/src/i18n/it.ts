@@ -288,6 +288,7 @@ export const it: Catalogue = {
   "auth.newPassword": "Password (almeno 8 caratteri)",
   "auth.password": "Password",
   "auth.passwordTooShort": "La password deve contenere almeno 8 caratteri",
+  "auth.switchServer": "Cambia server",
   "automation.anyValue": "a un valore qualsiasi",
   "automation.badEndDate": "Il giorno di fine viene prima del giorno di inizio.",
   "automation.badTrigger": "Questo attivatore richiede una colonna esistente del tipo giusto.",

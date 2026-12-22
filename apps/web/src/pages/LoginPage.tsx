@@ -10,9 +10,10 @@ import { t, type SsoInfo } from "@nootion/shared";
 import { api, ApiError } from "../lib/api";
 import { useSession } from "../lib/session";
 import { AuthCard, Button, ErrorText, Field } from "../components/ui";
-import { Fingerprint } from "lucide-react";
+import { ArrowLeftRight, Fingerprint } from "lucide-react";
 import { startAuthentication } from "@simplewebauthn/browser";
 import { passkeyError, passkeysBlocked } from "../components/Passkeys";
+import { switchServerAction } from "../lib/nativeApp";
 
 export function LoginPage() {
   const { refresh } = useSession();
@@ -36,6 +37,7 @@ export function LoginPage() {
   // With passwords off, the form stays for administrators, behind a link.
   const [showPassword, setShowPassword] = useState(params.has("password"));
   const passwordForm = !sso || sso.passwordLogin || showPassword;
+  const switchServer = switchServerAction();
 
   async function signedIn() {
     await refresh();
@@ -206,6 +208,14 @@ export function LoginPage() {
           <Link to="/forgot" className="text-neutral-500 hover:underline">
             {t("forgot.link")}
           </Link>
+        </p>
+      )}
+      {/* In the Android app: back to its server picker, to sign in elsewhere. */}
+      {switchServer && (
+        <p className="mt-4 text-center text-sm">
+          <button type="button" className="inline-flex items-center gap-1.5 text-neutral-500 hover:underline" onClick={switchServer} data-switch-server>
+            <ArrowLeftRight size={14} /> {t("auth.switchServer")}
+          </button>
         </p>
       )}
     </AuthCard>

@@ -23,10 +23,12 @@ import {
   Trash2,
   User,
   Waypoints,
+  ArrowLeftRight,
 } from "lucide-react";
 import { localeLabel, LOCALES, currentLocale, t, type Locale, type PageDetail, type PageSummary, type WorkspaceSummary } from "@nootion/shared";
 import { api } from "../lib/api";
 import { useRegisterActions, type Action } from "../lib/actions";
+import { switchServerAction } from "../lib/nativeApp";
 import { setLocale } from "../lib/i18n";
 import { workspaceName } from "../lib/labels";
 import { keys, useRefreshPages, useWorkspaces } from "../lib/queries";
@@ -202,6 +204,10 @@ export function useAppActions({
         run: () => navigate("/admin/setup"),
       },
     );
+    // In the Android app only (lib/nativeApp.ts).
+    const switchServer = switchServerAction();
+    if (switchServer)
+      actions.push({ id: "switch-server", title: () => t("auth.switchServer"), section: "go", icon: <ArrowLeftRight size={16} />, run: switchServer });
 
     const themes: [ThemeChoice, () => string, React.ReactNode][] = [
       ["light", () => t("account.themeLight"), <Sun size={16} key="i" />],

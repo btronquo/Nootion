@@ -289,6 +289,7 @@ export const de: Catalogue = {
   "auth.newPassword": "Passwort (mindestens 8 Zeichen)",
   "auth.password": "Passwort",
   "auth.passwordTooShort": "Das Passwort muss mindestens 8 Zeichen lang sein",
+  "auth.switchServer": "Server wechseln",
   "automation.anyValue": "auf einen beliebigen Wert",
   "automation.badEndDate": "Der Endtag liegt vor dem Starttag.",
   "automation.badTrigger": "Dieser Auslöser braucht eine vorhandene Spalte des passenden Typs.",
