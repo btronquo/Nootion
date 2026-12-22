@@ -65,6 +65,13 @@ describe("sign in", () => {
       { origin: "https://evil.example.com" },
     );
     expect(res.statusCode).toBe(403);
+    // Also when the address is written with escaped letters (it reaches the same route).
+    const escaped = await new Client(app).post(
+      "/%61pi/auth/login",
+      { email: ADMIN.email, password: ADMIN.password },
+      { origin: "https://evil.example.com" },
+    );
+    expect(escaped.statusCode).toBe(403);
   });
 });
 
