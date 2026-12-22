@@ -9,3 +9,7 @@ data
 .env
 .env.*
 apps/desktop
+
+# Local work folders.
+sync
+_prive

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { eq } from "drizzle-orm";
 import { appendContent, readContent } from "../src/collab.js";
-import { syncChanges, workspaceMembers, workspaces } from "../src/db/schema.js";
+import { pages, syncChanges, workspaceMembers, workspaces } from "../src/db/schema.js";
 import { applyChanges, changesSince, type SyncChange } from "../src/sync.js";
 import { Client, inviteUser, makeApp, setupAdmin } from "./helpers.js";
 
@@ -185,5 +185,78 @@ describe("sync between a server and the desktop app", () => {
       "content-type": "application/octet-stream",
     });
     expect(put.statusCode).toBe(404);
+  });
+});
+
+describe("pushing to a server", () => {
+  it("keeps pages and rows in the space pushed to, and names the pusher as their author", async () => {
+    const alice = await inviteUser(server, onServer, { name: "Alice", email: "alice@example.com", password: "alice-password" });
+    const aliceId = await alice.id();
+    await onServer.put(`/api/workspaces/${ws}/members`, { userId: aliceId, role: "editor" });
+    // A space Alice is not in, with a page and a database.
+    const other = (await onServer.post("/api/workspaces", { name: "Direction" })).json().workspace.id as string;
+    const secret = await onServer.createPage(other, "Réorganisation");
+    const database = (await onServer.post("/api/databases", { workspaceId: other, parentId: null, title: "Salaires" })).json().database.id as string;
+    const notes = await onServer.createPage(ws, "Notes");
+
+    const now = Date.now();
+    const page = (id: string, parentId: string | null, kind = "page") => ({
+      entity: "page",
+      id,
+      data: {
+        id,
+        workspaceId: ws,
+        parentId,
+        kind,
+        title: id,
+        icon: null,
+        fullWidth: false,
+        cover: null,
+        coverPosition: 50,
+        position: 0,
+        createdBy: null,
+        createdAt: now,
+        deletedAt: null,
+        deletedBy: null,
+        props: null,
+        template: false,
+        defaultTemplateId: null,
+        fieldClock: { title: now, parentId: now },
+        content: null,
+      },
+    });
+    const ids = [
+      "11111111-1111-4111-8111-111111111111",
+      "22222222-2222-4222-8222-222222222222",
+      "33333333-3333-4333-8333-333333333333",
+      "44444444-4444-4444-8444-444444444444",
+    ];
+    const res = await alice.post(`/api/sync/${ws}/push`, {
+      peer: PEER,
+      changes: [
+        page(ids[0]!, secret),
+        page(ids[1]!, database, "row"),
+        // Parents in the same space are fine, including one this push adds (after its child).
+        page(ids[2]!, ids[3]!),
+        page(ids[3]!, notes),
+      ],
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json().applied).toBe(2);
+    expect((await alice.get(`/api/pages/${ids[0]}`)).statusCode).toBe(404);
+    const rows = (await onServer.post(`/api/databases/${database}/query`, {})).json().rows;
+    expect(rows).toEqual([]);
+    const added = (await alice.get(`/api/pages/${ids[2]}`)).json().page;
+    expect(added.parentId).toBe(ids[3]);
+    expect(server.db.select({ by: pages.createdBy }).from(pages).where(eq(pages.id, ids[3]!)).get()?.by).toBe(aliceId);
+
+    // Moving an existing page there is refused too; the rest of the change goes through.
+    const later = now + 1000;
+    const move = page(notes, secret);
+    move.data.title = "Notes déplacées";
+    move.data.fieldClock = { title: later, parentId: later };
+    await alice.post(`/api/sync/${ws}/push`, { peer: PEER, changes: [move] });
+    const moved = (await alice.get(`/api/pages/${notes}`)).json().page;
+    expect(moved).toMatchObject({ title: "Notes déplacées", parentId: null });
   });
 });

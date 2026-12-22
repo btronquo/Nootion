@@ -70,6 +70,8 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
     const token = req.cookies[SESSION_COOKIE];
     if (token) deleteSession(app.db, token);
     clearSessionCookie(reply);
+    // An editor left open on this device stops receiving the pages (it reconnects without a session).
+    if (token) app.collab.revalidateAll();
     return { ok: true };
   });
 
@@ -111,6 +113,7 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
     if (input.newPassword) {
       // Signs out every other device; this one gets a fresh session.
       deleteUserSessions(app.db, user.id);
+      app.collab.revalidateAll();
       startSession(app, reply, user.id);
     }
     return { user: toPublicUser(updated) };

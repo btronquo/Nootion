@@ -45,8 +45,12 @@ export const setupRoutes: FastifyPluginAsync = async (app) => {
   // Creates the first administrator. Closed for good once any account exists.
   app.post("/setup", { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (req, reply) => {
     const input = parseBody(setupInput, req.body);
-    if (hasUsers()) throw new HttpError(409, "already_setup", t("error.alreadySetup"));
-    const user = await createUser(db, { ...input, role: "admin", locale: input.locale ?? requestLocale(req) });
+    const alreadySetup = () => new HttpError(409, "already_setup", t("error.alreadySetup"));
+    if (hasUsers()) throw alreadySetup();
+    // Checked again as the account is written: of two requests at once, only one makes the administrator.
+    const user = await createUser(db, { ...input, role: "admin", locale: input.locale ?? requestLocale(req) }, (tx) => {
+      if ((tx.select({ n: count() }).from(users).get()?.n ?? 0) > 0) throw alreadySetup();
+    });
     // The setup assistant comes next; Administration offers to resume it until it is finished or skipped.
     saveInstanceSettings(db, { ...getInstanceSettings(db), setupPending: true });
     startSession(app, reply, user.id);
@@ -89,7 +93,12 @@ export const setupRoutes: FastifyPluginAsync = async (app) => {
       backups: !!app.backups.get(),
       plugins: { enabled: plugins.filter((p) => p.enabled).length, total: plugins.length },
       assistant: { installed: !!assistant, enabled: !!assistant?.enabled },
-      members: db.select({ n: count() }).from(users).where(and(ne(users.role, "guest"), eq(users.disabled, false))).get()?.n ?? 0,
+      members:
+        db
+          .select({ n: count() })
+          .from(users)
+          .where(and(ne(users.role, "guest"), eq(users.disabled, false)))
+          .get()?.n ?? 0,
       invitations:
         db
           .select({ n: count() })

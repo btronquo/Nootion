@@ -29,7 +29,8 @@ The connection then shows in **My account › API tokens** as a *connected app*.
 once. Signing in again from Claude asks you again.
 
 Behind the scenes this is OAuth 2.1 with PKCE and dynamic client registration: Claude registers itself, gets a code
-once you allow it, and exchanges it for an access token that lasts an hour and that it renews by itself.
+once you allow it, and exchanges it for an access token that lasts an hour and that it renews by itself. A connected
+app that makes no request for 90 days is disconnected: it has to be allowed again.
 
 ## Connecting Claude Code or another agent
 

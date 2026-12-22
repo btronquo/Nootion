@@ -1,7 +1,8 @@
 # Databases
 
 This guide covers what goes beyond the basics of databases: opening rows in a side panel, moving cards on a board,
-public forms that add rows, sub-items and dependencies, and hiding the properties of a row's page.
+public forms that add rows, sub-items and dependencies, hiding the properties of a row's page, keyboard navigation in
+tables, filling cells by dragging and searching a view.
 
 ## Opening a row in a side panel
 
@@ -27,6 +28,15 @@ would land and the other cards glide aside to make room. Dropped, it settles in 
 outside), it glides back. When the view has no sort, a card can be dropped **between two cards**, in its column or
 another one, and keeps that place. Inside a page, only the card follows the pointer, not the whole database. Nothing
 moves when the system asks to reduce motion.
+
+## Moving columns in a table
+
+![A table column lifted and following the pointer, the other columns sliding aside](screenshots/table-column-drag.png)
+
+A column is moved by dragging its header. The whole column, header and cells, lifts and follows the pointer; the other
+columns slide aside to show where it will land, and once dropped it glides into its place. Near the edge of a table
+wider than the page, it scrolls along. Escape puts the column back where it was; a plain click on the header still
+opens its menu. The title column stays first. Nothing moves when the system asks to reduce motion.
 
 ## Public forms
 
@@ -114,3 +124,47 @@ A row opened as a page lists its properties above its content. To keep pages cle
 - **For one page, for everyone**: its ⋯ menu › *Properties* overrides each reader's choice (or goes back to it).
 - Public pages follow the page's choice and leave out the hidden properties.
 
+
+## Keyboard navigation in tables
+
+A table view is driven like a spreadsheet:
+
+- **Arrow keys** move from cell to cell (Ctrl/Cmd + arrow: to the edge of the table), scrolling the cell into view.
+  **Home** and **End** go to the start or end of the row, with Ctrl/Cmd to the first or last cell of the table.
+- **Enter** or **F2** edits the focused cell. **Enter** saves, **Escape** cancels; either way the cell keeps the focus,
+  so the arrows go on to the next one.
+- **Typing a character** on a cell replaces its value with what is typed (text, number, link, e-mail, phone), or
+  searches the options of a select, multi-select or status cell. In a single choice, Enter picks the option and
+  goes back to the cell.
+- **Space** or **Enter** ticks a checkbox cell and presses a button cell.
+- **Tab** and **Shift+Tab** walk along the row, then on to the next one. The table is a single tab stop: Tab from
+  before it lands on the cell last visited, and Tab from its last cell goes on to what follows.
+
+## Filling cells by dragging
+
+![A category cell's handle pulled down a column, the cells to fill outlined in blue](screenshots/table-fill-handle.png)
+
+As in a spreadsheet, a cell's value can be copied to the cells above or below it. A small blue handle shows at the
+bottom right of the cell under the pointer or with the focus: hold it, pull it down (or up) the column, and on release
+every cell passed over takes that cell's value. Only that cell is copied, not the rest of its row.
+
+- The cells to fill are outlined while dragging; **Escape** gives up without changing anything.
+- Every column a person can type in can be filled: title, text, numbers, select, multi-select, status, dates, people,
+  checkboxes, relations, files… Columns the database computes (formulas, rollups, unique IDs, created/edited by and
+  time, buttons) have no handle.
+- Cells that already have the value are left alone. A cell being typed in is saved first, and its new value is the one
+  copied.
+- The rows are those shown, in the view's order: with a filter, rows hidden by it are not filled.
+
+## Searching a view
+
+The **magnifier** in a view's toolbar opens a search box: the rows of the view are filtered as you type, on top of the
+view's own filters and sort, in every layout (table, board, list, gallery, calendar, timeline), on a database's page
+as in a database inside a page, and on phones.
+
+- Words are looked for in the row title, the text, URL, email and phone columns, and the names of the options chosen
+  in select, multi-select and status columns. With several words, each must be found somewhere in the row. Case and
+  accents are ignored.
+- Escape, or the cross, empties the box and closes it. The search is not saved in the view: it is gone when the page
+  is left.
+- A row added while searching stays shown, even if it doesn't match yet.

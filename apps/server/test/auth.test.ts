@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { ADMIN, Client, inviteUser, makeApp, setupAdmin } from "./helpers.js";
+import { users } from "../src/db/schema.js";
 
 let app: FastifyInstance;
 beforeEach(async () => {
@@ -21,6 +22,14 @@ describe("first launch", () => {
     expect((await c.get("/api/setup")).json()).toEqual({ needsSetup: false, mail: false, sso: null, passkeys: "http://localhost:3000" });
     const again = await new Client(app).post("/api/setup", { ...ADMIN, email: "pirate@example.com" });
     expect(again.statusCode).toBe(409);
+  });
+
+  it("makes a single administrator when two setups come at once", async () => {
+    const tries = await Promise.all(
+      ["a", "b", "c"].map((who) => new Client(app).post("/api/setup", { ...ADMIN, email: `${who}@example.com` })),
+    );
+    expect(tries.map((r) => r.statusCode).sort()).toEqual([200, 409, 409]);
+    expect(app.db.select().from(users).all()).toHaveLength(1);
   });
 
   it("refuses a password that is too short", async () => {
@@ -65,6 +74,13 @@ describe("sign in", () => {
       { origin: "https://evil.example.com" },
     );
     expect(res.statusCode).toBe(403);
+    // Also when the address is written with escaped letters (it reaches the same route).
+    const escaped = await new Client(app).post(
+      "/%61pi/auth/login",
+      { email: ADMIN.email, password: ADMIN.password },
+      { origin: "https://evil.example.com" },
+    );
+    expect(escaped.statusCode).toBe(403);
   });
 });
 

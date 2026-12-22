@@ -26,6 +26,19 @@ export function parseBody<T>(schema: ZodType<T>, body: unknown): T {
   return result.data;
 }
 
+/**
+ * The path of a request as the router reads it: without the query, percent-escapes decoded. Checks made on the path
+ * (guests, tokens, CSRF…) must use this, not `req.url`: "/api/%77orkspaces" reaches the route "/api/workspaces".
+ */
+export function requestPath(url: string): string {
+  const raw = url.split("?")[0]!;
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
 export function requireUser(req: FastifyRequest) {
   if (!req.user) throw unauthorized();
   return req.user;
