@@ -105,12 +105,19 @@ describe("single sign-on", () => {
     ).toEqual({ label: "Contoso", passwordLogin: true });
   });
 
+  it("doesn't take a sign-in name for an address", async () => {
+    await boris.put("/api/admin/sso", settings());
+    const res = await ssoLogin({ sub: "sub-pirate", preferred_username: "alice@example.com" });
+    expect(res.location).toBe("/login?sso_error=no_email");
+    expect(res.session).toBeUndefined();
+  });
+
   it("links an existing account by its address, then by the provider's id, with a short session", async () => {
     await boris.put("/api/admin/sso", settings());
     const first = await ssoLogin(
       {
         sub: "sub-alice",
-        preferred_username: "Alice@Example.com",
+        email: "Alice@Example.com",
         name: "Alice Martin",
       },
       "?next=/page/abc",
