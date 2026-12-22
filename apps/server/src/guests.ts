@@ -3,7 +3,7 @@ import { t } from "@nootion/shared";
 import { and, eq, sql } from "drizzle-orm";
 import type { Db, DbLike } from "./db/index.js";
 import { invitations, pagePermissions, workspaceMembers, workspaces } from "./db/schema.js";
-import { HttpError } from "./http.js";
+import { HttpError, requestPath } from "./http.js";
 import { getChain, isTrashed } from "./permissions.js";
 import { getInstanceSettings } from "./settings.js";
 import type { UserRow } from "./users.js";
@@ -39,7 +39,7 @@ const GUEST_DENIED: { methods: string[] | "*"; path: RegExp }[] = [
 
 /** Whether a guest is refused this request. */
 export function guestRefused(method: string, url: string): boolean {
-  const path = url.split("?")[0]!;
+  const path = requestPath(url);
   return GUEST_DENIED.some((d) => (d.methods === "*" || d.methods.includes(method)) && d.path.test(path));
 }
 

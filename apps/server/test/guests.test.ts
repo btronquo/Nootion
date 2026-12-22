@@ -158,6 +158,11 @@ describe("what a guest sees", () => {
       gina.post(`/api/pages/${page}/guests`, { email: "ami@dehors.fr" }),
       gina.post("/api/oauth/authorize", {}),
       gina.post("/api/import/files", {}),
+      // The same addresses with escaped letters reach the same routes: they are refused alike.
+      gina.post("/api/%77orkspaces", { name: "À moi" }),
+      gina.get("/api/users/%6cookup?email=alice@example.com"),
+      gina.get("/api/%67roups"),
+      gina.post("/api/%69mport/files", {}),
     ];
     for (const res of await Promise.all(refused)) {
       expect(res.statusCode, `${res.raw.req.method} ${res.raw.req.url}`).toBe(403);
