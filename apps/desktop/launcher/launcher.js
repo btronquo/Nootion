@@ -6,6 +6,7 @@ const invoke = (cmd, args) => window.__TAURI__.core.invoke(cmd, args);
 const TEXT = {
   fr: {
     tagline: "Ouvrez votre serveur Nootion, ou un espace sur cet ordinateur.",
+    taglineMobile: "Choisissez votre serveur Nootion, ou ajoutez-en un.",
     yourServers: "Vos serveurs",
     addServer: "Ajouter un serveur",
     editServer: "Modifier le serveur",
@@ -32,6 +33,7 @@ const TEXT = {
     chooseAnother: "Choisir un autre serveur",
     err_local: "L'espace local n'a pas pu démarrer. Détails dans le fichier server.log du dossier de l'application.",
     version: "Nootion pour ordinateur {v}",
+    versionMobile: "Nootion pour Android {v}",
     serverVersion: "version {v}",
     neverOpened: "jamais ouvert",
     insecure: "Ce serveur n'utilise pas HTTPS : votre mot de passe circulerait en clair sur le réseau.",
@@ -41,10 +43,12 @@ const TEXT = {
     err_tls: "Le certificat HTTPS de ce serveur n'est pas valide.",
     err_not_nootion: "Un serveur répond à cette adresse, mais ce n'est pas Nootion.",
     err_save_failed: "Le serveur répond, mais il n'a pas pu être enregistré sur cet ordinateur.",
+    err_save_failedMobile: "Le serveur répond, mais il n'a pas pu être enregistré dans l'application.",
     err_unknown: "Une erreur inattendue s'est produite.",
   },
   en: {
     tagline: "Open your Nootion server, or a space on this computer.",
+    taglineMobile: "Pick your Nootion server, or add one.",
     yourServers: "Your servers",
     addServer: "Add a server",
     editServer: "Edit server",
@@ -71,6 +75,7 @@ const TEXT = {
     chooseAnother: "Choose another server",
     err_local: "The local space couldn't start. Details are in server.log, in the app's folder.",
     version: "Nootion for desktop {v}",
+    versionMobile: "Nootion for Android {v}",
     serverVersion: "version {v}",
     neverOpened: "never opened",
     insecure: "This server doesn't use HTTPS: your password would travel unencrypted over the network.",
@@ -80,10 +85,12 @@ const TEXT = {
     err_tls: "This server's HTTPS certificate isn't valid.",
     err_not_nootion: "Something answers at this address, but it isn't Nootion.",
     err_save_failed: "The server answers, but it couldn't be saved on this computer.",
+    err_save_failedMobile: "The server answers, but it couldn't be saved in the app.",
     err_unknown: "Something unexpected went wrong.",
   },
   de: {
     tagline: "Öffne deinen Nootion-Server oder einen Bereich auf diesem Computer.",
+    taglineMobile: "Wähle deinen Nootion-Server oder füge einen hinzu.",
     yourServers: "Deine Server",
     addServer: "Server hinzufügen",
     editServer: "Server bearbeiten",
@@ -110,6 +117,7 @@ const TEXT = {
     chooseAnother: "Anderen Server wählen",
     err_local: "Der lokale Bereich konnte nicht starten. Details stehen in der Datei server.log im Ordner der App.",
     version: "Nootion für den Computer {v}",
+    versionMobile: "Nootion für Android {v}",
     serverVersion: "Version {v}",
     neverOpened: "nie geöffnet",
     insecure: "Dieser Server verwendet kein HTTPS: Dein Passwort würde unverschlüsselt über das Netzwerk gesendet.",
@@ -119,10 +127,12 @@ const TEXT = {
     err_tls: "Das HTTPS-Zertifikat dieses Servers ist ungültig.",
     err_not_nootion: "Unter dieser Adresse antwortet ein Server, aber es ist nicht Nootion.",
     err_save_failed: "Der Server antwortet, konnte aber nicht auf diesem Computer gespeichert werden.",
+    err_save_failedMobile: "Der Server antwortet, konnte aber nicht in der App gespeichert werden.",
     err_unknown: "Ein unerwarteter Fehler ist aufgetreten.",
   },
   es: {
     tagline: "Abre tu servidor Nootion o un espacio en este ordenador.",
+    taglineMobile: "Elige tu servidor Nootion o añade uno.",
     yourServers: "Tus servidores",
     addServer: "Añadir un servidor",
     editServer: "Editar el servidor",
@@ -149,6 +159,7 @@ const TEXT = {
     chooseAnother: "Elegir otro servidor",
     err_local: "El espacio local no ha podido iniciarse. Encontrarás los detalles en el archivo server.log de la carpeta de la aplicación.",
     version: "Nootion para ordenador {v}",
+    versionMobile: "Nootion para Android {v}",
     serverVersion: "versión {v}",
     neverOpened: "nunca abierto",
     insecure: "Este servidor no usa HTTPS: tu contraseña viajaría sin cifrar por la red.",
@@ -158,10 +169,12 @@ const TEXT = {
     err_tls: "El certificado HTTPS de este servidor no es válido.",
     err_not_nootion: "Algo responde en esta dirección, pero no es Nootion.",
     err_save_failed: "El servidor responde, pero no se ha podido guardar en este ordenador.",
+    err_save_failedMobile: "El servidor responde, pero no se ha podido guardar en la aplicación.",
     err_unknown: "Se ha producido un error inesperado.",
   },
   it: {
     tagline: "Apri il tuo server Nootion o uno spazio su questo computer.",
+    taglineMobile: "Scegli il tuo server Nootion o aggiungine uno.",
     yourServers: "I tuoi server",
     addServer: "Aggiungi un server",
     editServer: "Modifica il server",
@@ -188,6 +201,7 @@ const TEXT = {
     chooseAnother: "Scegli un altro server",
     err_local: "Lo spazio locale non si è avviato. I dettagli sono nel file server.log, nella cartella dell'applicazione.",
     version: "Nootion per computer {v}",
+    versionMobile: "Nootion per Android {v}",
     serverVersion: "versione {v}",
     neverOpened: "mai aperto",
     insecure: "Questo server non usa HTTPS: la tua password viaggerebbe in chiaro sulla rete.",
@@ -197,6 +211,7 @@ const TEXT = {
     err_tls: "Il certificato HTTPS di questo server non è valido.",
     err_not_nootion: "A questo indirizzo risponde qualcosa, ma non è Nootion.",
     err_save_failed: "Il server risponde, ma non è stato possibile salvarlo su questo computer.",
+    err_save_failedMobile: "Il server risponde, ma non è stato possibile salvarlo nell'app.",
     err_unknown: "Si è verificato un errore imprevisto.",
   },
 };
@@ -226,9 +241,14 @@ let insecureAccepted = null;
 /** The profile being edited, if any. */
 let editing = null;
 
+/** The Android build, told by the app with its state. */
+let mobile = false;
+/** `key`, or its "…Mobile" variant in the Android build when there is one. */
+const variant = (key) => (mobile && TEXT[lang][`${key}Mobile`] ? `${key}Mobile` : key);
+
 function translate() {
   document.documentElement.lang = lang;
-  for (const el of document.querySelectorAll("[data-t]")) el.textContent = t(el.dataset.t);
+  for (const el of document.querySelectorAll("[data-t]")) el.textContent = t(variant(el.dataset.t));
   for (const el of document.querySelectorAll("[data-t-placeholder]")) el.placeholder = t(el.dataset.tPlaceholder);
 }
 
@@ -240,7 +260,7 @@ function say(text, kind = "") {
 
 function errorText(e) {
   const code = typeof e === "object" && e && "code" in e ? e.code : "unknown";
-  return TEXT[lang][`err_${code}`] ? t(`err_${code}`) : t("err_unknown");
+  return TEXT[lang][`err_${code}`] ? t(variant(`err_${code}`)) : t("err_unknown");
 }
 
 const splash = $("splash");
@@ -442,8 +462,10 @@ async function start() {
   showSplash(t("loading"));
   const state = await invoke("launcher_state");
   lang = pickLang(state.lang);
+  // Android has no space on the device and no menu bar: its words speak only of servers.
+  mobile = state.mobile === true;
   translate();
-  $("version").textContent = t("version", { v: state.version });
+  $("version").textContent = t(variant("version"), { v: state.version });
   $("local-section").hidden = !state.localAvailable;
   // On Android (Googlebooks), the back button leads from a server back here: show the list instead of reopening it.
   const back = performance.getEntriesByType("navigation")[0]?.type === "back_forward";

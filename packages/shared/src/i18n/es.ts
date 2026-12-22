@@ -289,6 +289,7 @@ export const es: Catalogue = {
   "auth.newPassword": "Contraseña (al menos 8 caracteres)",
   "auth.password": "Contraseña",
   "auth.passwordTooShort": "La contraseña debe tener al menos 8 caracteres",
+  "auth.switchServer": "Cambiar de servidor",
   "automation.anyValue": "a cualquier valor",
   "automation.badEndDate": "El día de fin es anterior al día de inicio.",
   "automation.badTrigger": "Este disparador necesita una columna existente del tipo adecuado.",

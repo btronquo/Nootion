@@ -4,7 +4,8 @@
 //! server's own web app: the interface, offline mode and updates all come from the server, as in a browser.
 //! Pages loaded from a server get no access to the app's commands (see `capabilities/default.json`).
 //! "On this computer" runs that same server in the background, with its data in the app's folder (`local.rs`).
-//! The Android build has no menu bar and no local server: it only connects to Nootion servers.
+//! The Android build has no menu bar and no local server: it only connects to Nootion servers. Its servers' pages
+//! get `window.nootionApp` instead (`switch_server_script`), so the web app shows a "Switch server" button.
 
 mod i18n;
 mod local;
@@ -45,6 +46,8 @@ struct LauncherState {
     version: &'static str,
     /// Whether this build ships the local server.
     local_available: bool,
+    /// The Android build: no menu bar, the launcher speaks of the device instead of the computer.
+    mobile: bool,
 }
 
 #[tauri::command]
@@ -56,6 +59,7 @@ fn launcher_state(app: AppHandle, state: State<'_, AppState>) -> LauncherState {
         lang: i18n::lang().code(),
         version: env!("NOOTION_DESKTOP_VERSION"),
         local_available: local::available(&app),
+        mobile: cfg!(mobile),
     }
 }
 
@@ -145,6 +149,25 @@ fn launcher_url(app: &AppHandle) -> Url {
     Url::parse(base).expect("static url")
 }
 
+/// Run at the start of every page of the window. On a server's pages, `window.nootionApp.switchServer()` goes back
+/// to the server picker; the web app shows a "Switch server" button when it exists. It's only a link to the
+/// picker: like the rest of the server's page, it gets no access to the app's commands.
+#[cfg(mobile)]
+fn switch_server_script(app: &AppHandle) -> String {
+    let picker = launcher_url(app).join("index.html?choose=1").expect("static url");
+    let origin = launcher_url(app).origin().ascii_serialization();
+    format!(
+        r#"(() => {{
+  if (location.origin === {origin:?}) return;
+  const picker = {picker:?};
+  Object.defineProperty(window, "nootionApp", {{
+    value: Object.freeze({{ switchServer: () => location.assign(picker) }}),
+  }});
+}})();"#,
+        picker = picker.as_str(),
+    )
+}
+
 fn is_launcher(app: &AppHandle, url: &Url) -> bool {
     url.origin() == launcher_url(app).origin()
 }
@@ -155,6 +178,9 @@ fn create_main_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     let builder = WebviewWindowBuilder::new(app, MAIN, WebviewUrl::App("index.html".into()));
     #[cfg(desktop)]
     let builder = builder.title("Nootion").inner_size(1280.0, 840.0).min_inner_size(400.0, 500.0).center();
+    // No menu bar on Android: the web app offers to switch servers itself.
+    #[cfg(mobile)]
+    let builder = builder.initialization_script(switch_server_script(app));
     builder
         // On Windows, the webview's native drag and drop handler (made to receive dropped files) takes every drag,
         // so the page's HTML5 drag and drop never starts: blocks, sidebar pages, board cards... could not be moved.

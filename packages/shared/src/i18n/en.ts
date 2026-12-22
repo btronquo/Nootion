@@ -286,6 +286,7 @@ export const en = {
   "auth.newPassword": "Password (at least 8 characters)",
   "auth.password": "Password",
   "auth.passwordTooShort": "The password must be at least 8 characters long",
+  "auth.switchServer": "Switch server",
   "automation.anyValue": "to any value",
   "automation.badEndDate": "The end day comes before the start day.",
   "automation.badTrigger": "This trigger needs an existing column of the right type.",
