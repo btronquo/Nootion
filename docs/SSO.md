@@ -73,6 +73,11 @@ their password, and SSO only makes new accounts.
 Whatever the setting, an address the provider marks as not verified (`email_verified: false`) is refused: it
 neither links an account nor makes one. Nootion itself doesn't need to send e-mail for any of this.
 
+The address is read from the `email` claim only. Sign-in names that some providers let people choose
+(`preferred_username`, `upn`) never find, link or make an account. A provider that sends no `email` claim still signs
+in the accounts already linked to it, and is refused for new ones: check that the provider sends it (with Entra ID, the
+users need an e-mail address).
+
 ### Other providers
 
 The fields are the same everywhere; only the issuer URL and where to find the client change.

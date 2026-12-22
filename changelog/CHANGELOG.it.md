@@ -3,6 +3,63 @@
 Traduzione delle note di versione di [CHANGELOG.md](../CHANGELOG.md), mostrata nella finestra «Novità di Nootion» dopo un
 aggiornamento. Una versione assente da questo file viene mostrata in inglese.
 
+## [6.2.0] - 2026-12-22
+
+### Added
+
+- Tastiera come in un foglio di calcolo nelle tabelle (#125): le frecce passano da una cella all'altra (Ctrl/Cmd +
+  freccia fino al bordo), Inizio e Fine lungo la riga, Invio o F2 modifica, Invio salva ed Esc annulla senza lasciare la
+  cella. Digitare una lettera inizia a modificare la cella con essa, o cerca tra le opzioni di una cella di selezione,
+  selezione multipla o stato. Spazio o Invio spunta una casella e preme un pulsante. La tabella è un unico punto di
+  tabulazione: Tab avanza lungo la riga e poi passa alla successiva.
+- Riempire le celle trascinando: una piccola maniglia blu in basso a destra di una cella copia il suo valore nelle celle
+  su cui viene trascinata, in su o in giù lungo la colonna, come in un foglio di calcolo. Le celle da riempire sono
+  evidenziate da un bordo, Esc annulla. Ogni colonna in cui si può scrivere ne ha una; quelle calcolate no.
+- Cercare in una vista (#126): una lente nella barra degli strumenti di ogni vista di database filtra le righe mentre si
+  digita, oltre ai filtri e all'ordinamento della vista, in ogni disposizione e sul telefono. Cerca nel titolo, nelle
+  colonne di testo, URL, e-mail e telefono e nei nomi delle opzioni scelte; ogni parola deve essere trovata, senza
+  badare a maiuscole e accenti. La ricerca non viene salvata nella vista.
+- Riordinare le opzioni di una colonna di selezione, selezione multipla o stato (#123): frecce su e giù e una maniglia
+  nelle impostazioni della colonna, e sul computer una maniglia su ogni opzione del menu di una cella. Il nuovo ordine
+  vale ovunque (menu delle celle, gruppi della bacheca, filtri) e le celle conservano la loro opzione. Un'opzione di
+  stato trascinata in un'altra categoria vi passa.
+
+- App Android: un pulsante **Cambia server**, nella barra laterale, nella pagina di accesso e nella palette dei comandi,
+  riporta all'elenco dei server. Prima lo faceva solo il tasto indietro del sistema. La scelta del server dell'app
+  Android ora parla solo di server.
+
+### Changed
+
+- Spostare una colonna di una tabella è fluido: l'intera colonna si solleva e segue il puntatore, le altre si scostano
+  per mostrare dove verrà posata, e al rilascio scivola al suo posto. La tabella scorre vicino ai bordi ed Esc rimette
+  la colonna al suo posto. Niente si muove quando il sistema chiede di ridurre le animazioni. Ora una colonna può anche
+  essere posata all'ultimo posto.
+- Menu delle celle di selezione, selezione multipla e stato (#122): le opzioni già scelte sono in cima, le frecce
+  scorrono le opzioni fino a «Crea», e Invio spunta quella evidenziata o crea quanto digitato. Il campo di ricerca non
+  usa più il correttore né la correzione automatica.
+- Il campo di ricerca del menu di una cella resta vicino alla cella quando il menu si apre sopra, nelle ultime righe
+  (#124).
+- L'amministrazione ha una pagina per sezione (#121), ognuna con il suo indirizzo (`/admin/sso`, `/admin/backups`…) da
+  salvare nei preferiti o inviare. `/admin` si apre sugli utenti, e i vecchi link (`/admin#sso`) portano alla nuova
+  pagina.
+
+### Fixed
+
+- App Android: la pagina non finisce più sotto la barra di stato né sotto la barra di navigazione (#127). Da Android 15,
+  l'intestazione stava sotto l'ora e il fondo delle pagine sotto i pulsanti di navigazione.
+- Visualizzatore di immagini sugli schermi touch: pizzicare un'immagine lontano dal centro tiene il punto pizzicato tra
+  le dita, invece di far scivolare via l'immagine (#120).
+
+### Security
+
+- Diversi controlli di accesso del server sono stati rafforzati, riguardo agli ospiti e ai token API, alla
+  sincronizzazione dell'app desktop, alla modifica in tempo reale, alla prima installazione e al single sign-on.
+  L'aggiornamento è consigliato.
+- Il single sign-on trova e crea gli account solo a partire dal claim `email`, non più dai nomi di accesso come
+  `preferred_username` o `upn`. Un provider che non invia `email` continua a far accedere gli account già collegati, ma
+  non ne crea più di nuovi.
+- Un'app collegata (un assistente IA, per esempio) che non fa nulla per 90 giorni deve essere autorizzata di nuovo.
+
 ## [6.1.0] - 2026-12-18
 
 ### Added

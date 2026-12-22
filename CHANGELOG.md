@@ -5,6 +5,57 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [6.2.0] - 2026-12-22
+
+### Added
+
+- Spreadsheet-style keyboard in tables (#125): arrow keys move from cell to cell (Ctrl/Cmd + arrow to the edge),
+  Home and End along the row, Enter or F2 edits, Enter saves and Escape cancels without leaving the cell. Typing a
+  letter starts editing the cell with it, or searches the options of a select, multi-select or status cell. Space or
+  Enter ticks a checkbox and presses a button. The table is a single Tab stop: Tab walks along the row, then on to the
+  next one.
+- Fill cells by dragging: a small blue handle at the bottom right of a cell copies its value to the cells it is
+  pulled over, up or down the column, as in a spreadsheet. The cells to fill are outlined, Escape gives up. Every
+  column you can type in has one; computed columns don't.
+- Search a view (#126): a magnifier in the toolbar of every database view filters its rows as you type, on top of the
+  view's filters and sort, in every layout and on phones. It looks in the title, text, URL, e-mail and phone columns and
+  the names of the options chosen; every word must match, case and accents ignored. The search isn't saved in the view.
+- Reorder the options of a select, multi-select or status column (#123): up and down arrows and a grip in the column
+  settings, and on a computer a grip on each option of a cell's menu. The new order shows everywhere (cell menus, board
+  groups, filters), and cells keep their option. A status option dragged onto another category joins it.
+
+- Android app: a **Switch server** button, in the sidebar, on the sign-in page and in the command palette, goes back to
+  the list of servers. Before, only the system back button did. The server picker of the Android app now speaks only of
+  servers.
+
+### Changed
+
+- Moving a table column is smooth: the whole column lifts and follows the pointer, the others slide aside to show where
+  it will land, and it glides into place on release. The table scrolls along near its edges and Escape puts the column
+  back. Nothing moves when the system asks to reduce motion. A column can now be dropped in the last place too.
+- Option menus of select, multi-select and status cells (#122): the options already chosen are listed first, the arrow
+  keys move through the options down to "Create", and Enter ticks the highlighted one or creates what was typed. The
+  search field no longer runs the spellchecker or autocorrect.
+- The search field of a cell's menu stays against the cell when the menu opens above it, on the bottom rows (#124).
+- Administration has one page per section (#121), each with its own address (`/admin/sso`, `/admin/backups`…) to
+  bookmark or send. `/admin` opens on Users, and old links (`/admin#sso`) lead to the new page.
+
+### Fixed
+
+- Android app: the page no longer goes under the status bar or the navigation bar (#127). Since Android 15, the header
+  sat under the clock and the bottom of pages under the navigation buttons.
+- Image viewer on touch screens: pinching an image away from its centre keeps the pinched spot between the fingers,
+  instead of sliding the image away (#120).
+
+### Security
+
+- Several access checks of the server were tightened, around guests and API tokens, desktop sync, live editing, the
+  first setup and single sign-on. Updating is recommended.
+- Single sign-on finds and creates accounts from the `email` claim only, no longer from sign-in names such as
+  `preferred_username` or `upn`. A provider that sends no `email` claim still signs in accounts already linked to it,
+  but no longer makes new ones (see [docs/SSO.md](docs/SSO.md)).
+- A connected app (an AI assistant, for example) that does nothing for 90 days has to be allowed again.
+
 ## [6.1.0] - 2026-12-18
 
 ### Added

@@ -3,6 +3,64 @@
 Traduction des notes de version de [CHANGELOG.md](../CHANGELOG.md), affichée dans la fenêtre « Quoi de neuf dans Nootion » après
 une mise à jour. Une version absente de ce fichier s'affiche en anglais.
 
+## [6.2.0] - 2026-12-22
+
+### Added
+
+- Clavier façon tableur dans les tableaux (#125) : les flèches passent d'une cellule à l'autre (Ctrl/Cmd + flèche
+  jusqu'au bord), Début et Fin le long de la ligne, Entrée ou F2 modifie, Entrée enregistre et Échap annule sans quitter
+  la cellule. Taper une lettre commence à modifier la cellule avec elle, ou cherche dans les options d'une cellule
+  sélection, multi-sélection ou statut. Espace ou Entrée coche une case et appuie sur un bouton. Le tableau est un seul
+  arrêt de tabulation : Tab avance le long de la ligne, puis passe à la suivante.
+- Recopier une cellule en tirant sa poignée : une petite poignée bleue en bas à droite d'une cellule recopie sa valeur
+  dans les cellules sur lesquelles on la tire, vers le haut ou le bas de la colonne, comme dans un tableur. Les cellules
+  à remplir sont encadrées, Échap annule. Toutes les colonnes où l'on peut saisir en ont une, pas les colonnes calculées.
+- Rechercher dans une vue (#126) : une loupe dans la barre d'outils de chaque vue de base filtre ses lignes au fil de la
+  frappe, en plus des filtres et du tri de la vue, dans toutes les dispositions et sur téléphone. Elle cherche dans le
+  titre, les colonnes texte, URL, e-mail et téléphone et le nom des options choisies ; chaque mot doit être trouvé,
+  sans tenir compte des majuscules ni des accents. La recherche n'est pas enregistrée dans la vue.
+- Réordonner les options d'une colonne sélection, multi-sélection ou statut (#123) : des flèches monter et descendre et
+  une poignée dans les réglages de la colonne, et sur ordinateur une poignée sur chaque option du menu d'une cellule.
+  Le nouvel ordre se retrouve partout (menus des cellules, groupes du Kanban, filtres) et les cellules gardent leur
+  option. Une option de statut glissée dans une autre catégorie y passe.
+
+- Appli Android : un bouton **Changer de serveur**, dans la barre latérale, sur la page de connexion et dans la palette
+  de commandes, ramène à la liste des serveurs. Avant, seul le bouton retour du système le faisait. Le choix du serveur
+  de l'appli Android ne parle plus que de serveurs.
+
+### Changed
+
+- Déplacer une colonne d'un tableau est fluide : toute la colonne se soulève et suit la souris, les autres s'écartent
+  pour montrer où elle va se poser, et elle glisse à sa place au relâchement. Le tableau défile près de ses bords et
+  Échap remet la colonne à sa place. Rien ne bouge quand le système demande de réduire les animations. Une colonne peut
+  maintenant être posée à la dernière place.
+- Menus des cellules sélection, multi-sélection et statut (#122) : les options déjà choisies sont en tête, les flèches
+  parcourent les options jusqu'à « Créer », et Entrée coche celle en surbrillance ou crée ce qu'on a tapé. Le champ de
+  recherche n'a plus de correcteur ni de correction automatique.
+- Le champ de recherche du menu d'une cellule reste contre la cellule quand le menu s'ouvre au-dessus, sur les
+  dernières lignes (#124).
+- L'administration a une page par section (#121), chacune avec son adresse (`/admin/sso`, `/admin/backups`…) à mettre
+  en favori ou à envoyer. `/admin` s'ouvre sur les utilisateurs, et les anciens liens (`/admin#sso`) mènent à la
+  nouvelle page.
+
+### Fixed
+
+- Appli Android : la page ne passe plus sous la barre d'état ni sous la barre de navigation (#127). Depuis Android 15,
+  l'en-tête se retrouvait sous l'heure et le bas des pages sous les boutons de navigation.
+- Visionneuse d'images sur écran tactile : pincer une image loin de son centre garde l'endroit pincé entre les doigts, au
+  lieu de faire glisser l'image (#120).
+
+### Security
+
+- Plusieurs contrôles d'accès du serveur ont été renforcés, autour des invités et des jetons d'API, de la
+  synchronisation de l'application de bureau, de l'édition en direct, de la première installation et de la connexion
+  unique. La mise à jour est recommandée.
+- La connexion unique (SSO) retrouve et crée les comptes à partir de la revendication `email` seulement, plus à partir
+  des identifiants de connexion comme `preferred_username` ou `upn`. Un fournisseur qui n'envoie pas d'`email` connecte
+  toujours les comptes déjà liés, mais n'en crée plus de nouveaux.
+- Une application connectée (un assistant IA, par exemple) qui ne fait rien pendant 90 jours doit être autorisée de
+  nouveau.
+
 ## [6.1.0] - 2026-12-18
 
 ### Added
