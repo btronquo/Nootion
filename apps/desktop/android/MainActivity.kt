@@ -1,6 +1,8 @@
 // Replaces the MainActivity that `tauri android init` generates (see the Android job in .github/workflows/desktop.yml).
 package app.nootion.android
 
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import androidx.activity.enableEdgeToEdge
@@ -25,5 +27,20 @@ class MainActivity : TauriActivity() {
       // Consumed: the page doesn't get them again as safe-area insets, which would leave a second gap.
       WindowInsetsCompat.CONSUMED
     }
+    askForLocalNetwork()
+  }
+
+  // Since Android 17, an app targeting API 37 can't reach the local network (a server at 192.168.1.20:3000, a NAS)
+  // without ACCESS_LOCAL_NETWORK: the connection is dropped and ends in a timeout, though the browser gets through.
+  // It is a runtime permission (Nearby devices), declared in the manifest by the Android job of desktop.yml.
+  private fun askForLocalNetwork() {
+    if (Build.VERSION.SDK_INT < 37) return
+    if (checkSelfPermission(LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED) return
+    requestPermissions(arrayOf(LOCAL_NETWORK), LOCAL_NETWORK_REQUEST)
+  }
+
+  private companion object {
+    const val LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
+    const val LOCAL_NETWORK_REQUEST = 4217
   }
 }
