@@ -256,14 +256,15 @@ export function createSso(opts: { db: Db; appSecret: string; appUrl: string }) {
 
 export type Sso = ReturnType<typeof createSso>;
 
-/** Microsoft puts the address in "email" only when the mailbox has one; "preferred_username" is the sign-in name. */
+/**
+ * The address is read from the "email" claim only. "preferred_username" and "upn" are sign-in names: some providers
+ * let people choose them, so one that looks like the address of a Nootion account proves nothing about it.
+ */
 function identity(p: JWTPayload): SsoIdentity {
   const str = (v: unknown) =>
     typeof v === "string" && v.trim() ? v.trim() : null;
-  const email =
-    [p.email, p.preferred_username, p.upn]
-      .map(str)
-      .find((v) => v && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) ?? null;
+  const given = str(p.email);
+  const email = given && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(given) ? given : null;
   // Only an explicit "not verified" counts: Entra ID and others don't send the claim at all.
   const verified = p.email_verified ?? p.xms_edov;
   return {
