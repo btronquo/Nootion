@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { Client as McpClient } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { eq } from "drizzle-orm";
+import { apiTokens } from "../src/db/schema.js";
 import { Client, makeApp, setupAdmin } from "./helpers.js";
 
 let app: FastifyInstance;
@@ -207,6 +209,27 @@ describe("OAuth", () => {
     // Revoking from "My account" disconnects the app.
     await boris.delete(`/api/tokens/${listed[0].id}`);
     expect((await form({ grant_type: "refresh_token", refresh_token: renewed.refresh_token, client_id: again.clientId })).statusCode).toBe(400);
+  });
+
+  it("forgets an app that hasn't used its access for 90 days", async () => {
+    const { clientId, code } = await authorize(true);
+    const tokens = (await form({ grant_type: "authorization_code", code, redirect_uri: redirect, client_id: clientId, code_verifier: verifier })).json();
+    const [listed] = (await boris.get("/api/tokens")).json().tokens;
+    const idle = (days: number) => {
+      const at = new Date(Date.now() - days * 86_400_000);
+      app.db
+        .update(apiTokens)
+        .set({ createdAt: at, lastUsedAt: at, expiresAt: new Date(at.getTime() + 3600_000) })
+        .where(eq(apiTokens.id, listed.id))
+        .run();
+    };
+    idle(89);
+    const renewed = await form({ grant_type: "refresh_token", refresh_token: tokens.refresh_token, client_id: clientId });
+    expect(renewed.statusCode, renewed.body).toBe(200);
+    idle(91);
+    const late = await form({ grant_type: "refresh_token", refresh_token: renewed.json().refresh_token, client_id: clientId });
+    expect(late.json().error).toBe("invalid_grant");
+    expect((await boris.get("/api/tokens")).json().tokens).toEqual([]);
   });
 
   it("is not reachable with a token", async () => {
