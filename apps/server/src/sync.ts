@@ -547,6 +547,10 @@ export async function applyChanges(
     }
     const pageIn = (tx: Pick<Db, "select">, pageId: string) =>
       tx.select({ ws: pages.workspaceId }).from(pages).where(eq(pages.id, pageId)).get()?.ws === workspaceId;
+    // A page's parent is in the same space: one of its pages, or one this batch adds. A parent anywhere else (a space
+    // the pusher may not even be in) is refused, with the page or the move.
+    const batchPages = new Set(upserts.filter((c) => c.entity === "page" && c.data.workspaceId === workspaceId).map((c) => c.id));
+    const parentIn = (tx: Pick<Db, "select">, parentId: string | null) => parentId === null || batchPages.has(parentId) || pageIn(tx, parentId);
     const threadIn = (tx: Pick<Db, "select">, threadId: string) => {
       const t = tx.select({ pageId: commentThreads.pageId }).from(commentThreads).where(eq(commentThreads.id, threadId)).get();
       return !!t && pageIn(tx, t.pageId);
@@ -636,6 +640,7 @@ export async function applyChanges(
               row = { ...row, workspaceId };
             }
             if (!row) {
+              if (!parentIn(tx, p.parentId)) continue;
               tx.insert(pages)
                 .values({
                   id: p.id,
@@ -649,10 +654,11 @@ export async function applyChanges(
                   coverPosition: p.coverPosition,
                   coverCredit: p.coverCredit ?? null,
                   position: p.position,
-                  createdBy: knownUser(db, p.createdBy),
+                  // On a server, what is added or deleted is the pusher's doing, whoever the computer names.
+                  createdBy: opts.pusher ?? knownUser(db, p.createdBy),
                   createdAt: new Date(p.createdAt),
                   deletedAt: date(p.deletedAt),
-                  deletedBy: knownUser(db, p.deletedBy),
+                  deletedBy: p.deletedAt === null ? null : (opts.pusher ?? knownUser(db, p.deletedBy)),
                   props: p.props,
                   template: p.template,
                   defaultTemplateId: p.defaultTemplateId,
@@ -672,7 +678,7 @@ export async function applyChanges(
             if (merged) {
               const f = merged.fields;
               const set: Partial<typeof pages.$inferInsert> = { fieldClock: merged.fieldClock, props: merged.props };
-              if ("parentId" in f) set.parentId = f.parentId as string | null;
+              if ("parentId" in f && parentIn(tx, f.parentId as string | null)) set.parentId = f.parentId as string | null;
               if ("kind" in f) set.kind = f.kind as SyncPage["kind"];
               if ("title" in f) set.title = f.title as string;
               if ("icon" in f) set.icon = f.icon as string | null;
@@ -682,7 +688,7 @@ export async function applyChanges(
               if ("coverPosition" in f) set.coverPosition = f.coverPosition as number;
               if ("position" in f) set.position = f.position as number;
               if ("deletedAt" in f) set.deletedAt = date(f.deletedAt as number | null);
-              if ("deletedBy" in f) set.deletedBy = knownUser(db, f.deletedBy as string | null);
+              if ("deletedBy" in f) set.deletedBy = f.deletedBy === null ? null : (opts.pusher ?? knownUser(db, f.deletedBy as string | null));
               if ("template" in f) set.template = f.template as boolean;
               if ("defaultTemplateId" in f) set.defaultTemplateId = f.defaultTemplateId as string | null;
               if ("locked" in f) set.locked = Boolean(f.locked);
