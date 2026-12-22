@@ -472,6 +472,8 @@ function Canvas({
   );
 
   // Wheel: scrolls the canvas, or zooms with Ctrl (and with a trackpad pinch, which browsers send as Ctrl + wheel).
+  // Attached again once the view exists (the canvas is shown from then on), not at each of its moves.
+  const hasView = view !== null;
   useEffect(() => {
     const el = svg.current;
     if (!full || !el) return;
@@ -483,7 +485,7 @@ function Canvas({
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, [full, zoomAt, view === null]);
+  }, [full, zoomAt, hasView]);
 
   const deleteSelected = useCallback(() => {
     const s = b.strokes.find((x) => x.id === b.selected);
