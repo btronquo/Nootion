@@ -217,6 +217,12 @@ jobs:
           gradle=src-tauri/gen/android/app/build.gradle.kts
           grep -q 'manifestPlaceholders\["usesCleartextTraffic"\] = "false"' "$gradle"
           sed -i 's/manifestPlaceholders\["usesCleartextTraffic"\] = "false"/manifestPlaceholders["usesCleartextTraffic"] = "true"/' "$gradle"
+          # Android 17 blocks connections to the local network (192.168.x.x, a NAS...) for apps targeting API 37, which
+          # Tauri's template does, unless they hold ACCESS_LOCAL_NETWORK: they time out. MainActivity asks for it.
+          manifest=src-tauri/gen/android/app/src/main/AndroidManifest.xml
+          grep -q 'android.permission.INTERNET' "$manifest"
+          sed -i 's|\(.*\)<uses-permission android:name="android.permission.INTERNET" />|&\n\1<uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />|' "$manifest"
+          grep -q 'android.permission.ACCESS_LOCAL_NETWORK' "$manifest"
           # Tauri's MainActivity draws the app under the status and navigation bars without making room for them:
           # Nootion's (android/MainActivity.kt) pads the page by them. Same package, so it replaces it in place.
           activity=$(find src-tauri/gen/android/app/src/main -name MainActivity.kt)
