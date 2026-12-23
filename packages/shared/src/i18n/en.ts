@@ -1976,6 +1976,7 @@ export const en = {
   "publicForm.thanks": "Thank you, your answer was sent.",
   "recurrence.badColumn": "Pick a date column of this database.",
   "recurrence.badParent": "Pick a page you can edit to put the new pages in.",
+  "recurrence.templateEditors": "This template can be edited by people who can't edit the page it makes its pages in: {names}. Take away their edit access to the template, or pick a page they can edit.",
   "recurrence.badTimeZone": "Unknown time zone.",
   "recurrence.button": "Repeat",
   "recurrence.daily": "Daily",

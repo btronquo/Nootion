@@ -1991,6 +1991,7 @@ export const es: Catalogue = {
   "publicForm.thanks": "Gracias, tu respuesta se ha enviado.",
   "recurrence.badColumn": "Elige una columna de fecha de esta base de datos.",
   "recurrence.badParent": "Elige una página que puedas editar para poner las nuevas páginas.",
+  "recurrence.templateEditors": "Esta plantilla la pueden editar personas que no pueden editar la página donde crea sus páginas: {names}. Quítales la edición de la plantilla o elige una página que puedan editar.",
   "recurrence.badTimeZone": "Zona horaria desconocida.",
   "recurrence.button": "Repetir",
   "recurrence.daily": "Diaria",

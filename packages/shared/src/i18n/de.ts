@@ -1998,6 +1998,7 @@ export const de: Catalogue = {
   "publicForm.thanks": "Danke, deine Antwort wurde gesendet.",
   "recurrence.badColumn": "Wähle eine Datumsspalte dieser Datenbank.",
   "recurrence.badParent": "Wähle eine Seite, die du bearbeiten kannst, für die neuen Seiten.",
+  "recurrence.templateEditors": "Diese Vorlage kann von Personen bearbeitet werden, die die Seite, in der sie ihre Seiten anlegt, nicht bearbeiten können: {names}. Entziehe ihnen die Bearbeitung der Vorlage oder wähle eine Seite, die sie bearbeiten können.",
   "recurrence.badTimeZone": "Unbekannte Zeitzone.",
   "recurrence.button": "Wiederholen",
   "recurrence.daily": "Täglich",

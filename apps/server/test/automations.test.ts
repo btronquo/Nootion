@@ -218,4 +218,21 @@ describe("automations", () => {
     expect((await boris.delete(`/api/automations/${failing.id}`)).statusCode).toBe(200);
     expect((await boris.get(`/api/databases/${db}/automations`)).json().automations).toEqual([]);
   });
+  it("don't copy a template someone may edit into a page they can't", async () => {
+    const journal = await boris.createPage(ws, "Journal privé");
+    const tpl = await boris.createPage(ws, "Modèle partagé");
+    await boris.patch(`/api/pages/${tpl}`, { template: true });
+    const made = (await automation({ trigger: { type: "row_added" }, steps: [{ type: "create_page", title: "{{row.title}}", parentId: journal, templateId: tpl }] })).json()
+      .automation;
+    await addRow("Avec Boris seul");
+    await settle();
+    const runs = () => boris.get(`/api/databases/${db}/automations`).then((r) => r.json().automations.find((a: { id: string }) => a.id === made.id).runs);
+    expect((await runs())[0].error).toBeNull();
+    // Alice may edit the template, not the journal: it stops, saying why.
+    const alice = await inviteUser(app, boris, { name: "Alice", email: "alice@example.com", password: "alice-password" });
+    await boris.put(`/api/pages/${tpl}/shares`, { userId: await alice.id(), role: "editor" });
+    await addRow("Avec Alice");
+    await settle();
+    expect((await runs())[0].error).toMatch(/Alice/);
+  });
 });

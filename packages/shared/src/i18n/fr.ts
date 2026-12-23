@@ -1994,6 +1994,7 @@ export const fr: Messages = {
   "publicForm.thanks": "Merci, votre réponse a été envoyée.",
   "recurrence.badColumn": "Choisissez une colonne de date de cette base.",
   "recurrence.badParent": "Choisissez une page que vous pouvez modifier pour y ranger les nouvelles pages.",
+  "recurrence.templateEditors": "Ce modèle peut être modifié par des personnes qui ne peuvent pas modifier la page où il crée ses pages : {names}. Retirez-leur la modification du modèle, ou choisissez une page qu'elles peuvent modifier.",
   "recurrence.badTimeZone": "Fuseau horaire inconnu.",
   "recurrence.button": "Répéter",
   "recurrence.daily": "Quotidienne",

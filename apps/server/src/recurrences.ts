@@ -1,13 +1,29 @@
 import type { FastifyInstance } from "fastify";
-import { and, eq, isNotNull, lte } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, lte } from "drizzle-orm";
 import { atLeast, dayIn, intlLocale, nextOccurrence, recurrenceInput, tIn, type Locale, type Recurrence, type RecurrenceRule } from "@nootion/shared";
 import type { Db } from "./db/index.js";
 import { recurrences, users } from "./db/schema.js";
-import { getPageMeta } from "./pages.js";
-import { getPageRole } from "./permissions.js";
+import { getPageMeta, listDescendants } from "./pages.js";
+import { getPageRole, pageEditorIds } from "./permissions.js";
 import { ACT_AS_HEADER, INTERNAL_HEADER, INTERNAL_SECRET } from "./internal.js";
 
 type RecurrenceRow = typeof recurrences.$inferSelect;
+
+/**
+ * People who may edit a template (or its subpages) but not the page its copies go in: the copies are made with the
+ * rights of whoever scheduled them, so they could write there through the template. Their names, for the message.
+ */
+export function templateOutsiders(db: Db, templateId: string, parentId: string): string[] {
+  const editors = new Set([templateId, ...listDescendants(db, templateId).map((p) => p.id)].flatMap((id) => pageEditorIds(db, id)));
+  const ids = [...editors].filter((id) => !atLeast(getPageRole(db, id, parentId), "editor"));
+  if (!ids.length) return [];
+  return db
+    .select({ name: users.name })
+    .from(users)
+    .where(inArray(users.id, ids))
+    .all()
+    .map((u) => u.name);
+}
 
 export function toRecurrence(row: RecurrenceRow): Recurrence {
   return {
@@ -69,6 +85,8 @@ export function createRecurrences(app: FastifyInstance) {
     }
     const parent = rule.parentId ? getPageMeta(db, rule.parentId) : null;
     if (!parent) throw new Error("The page to put them in is gone.");
+    const outsiders = templateOutsiders(db, template.id, parent.id);
+    if (outsiders.length) throw new Error(tIn(locale, "recurrence.templateEditors", { names: outsiders.join(", ") }));
     const made = await call<{ page: { id: string } }>(author.id, locale, "POST", "/pages", { workspaceId: parent.workspaceId, parentId: parent.id, title });
     await call(author.id, locale, "POST", `/pages/${made.page.id}/apply-template`, { templateId: template.id });
   }
