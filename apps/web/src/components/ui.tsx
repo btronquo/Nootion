@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import type { InputHTMLAttributes, ReactNode } from "react";
 import { currentLocale, localeLabel, LOCALES, t, type Locale } from "@nootion/shared";
 import { BrandLogo, useBranding } from "../lib/branding";
+import { useCloseOnBack } from "../lib/backClose";
 
 export function Button({ variant = "primary", className = "", ...props }: React.ComponentProps<"button"> & { variant?: "primary" | "ghost" | "danger" }) {
   const styles = {
@@ -101,6 +102,7 @@ export function Modal({
   children,
   wide,
   closeRef,
+  keepOnBack,
 }: {
   title: string;
   onClose: () => void;
@@ -108,9 +110,12 @@ export function Modal({
   wide?: boolean;
   /** Filled with the animated close, to close from outside (after a submit). */
   closeRef?: React.MutableRefObject<(() => void) | null>;
+  /** Stays when the person goes back or forward: it holds something typed that would be lost. */
+  keepOnBack?: boolean;
 }) {
   const { closing, close } = useClosing(onClose);
   if (closeRef) closeRef.current = close;
+  useCloseOnBack(close, !keepOnBack);
   const dialog = useRef<HTMLDivElement>(null);
   // Ready to type in: the first field gets the focus, and Escape closes from anywhere.
   useEffect(() => {

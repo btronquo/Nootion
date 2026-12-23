@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { CellValue, DatabaseData, DatabaseProperty, DatabaseRow, DatabaseSummary, PropertyConfig, PropertyType, RelatedRow, ViewConfig, ViewType, DatabaseViewInfo, ViewOwner } from "@nootion/shared";
 import { api, apiIfChanged } from "../lib/api";
@@ -232,4 +233,23 @@ export function useActiveView(databaseId: string, views: DatabaseViewInfo[], lin
     }
   };
   return [view, select] as const;
+}
+
+/** The words searched in the views, for each entry of the history, for as long as the app stays open. */
+const searches = new Map<string, string>();
+
+/**
+ * The words a database's search box held when this entry of the history was left (none on a new visit), and what
+ * remembers them. Not saved in the view, nor kept from one visit to the next: rows would seem to be missing.
+ */
+export function useRememberedSearch(databaseId: string) {
+  const slot = `${useLocation().key} ${databaseId}`;
+  const remember = useCallback(
+    (query: string) => {
+      if (query.trim()) searches.set(slot, query);
+      else searches.delete(slot);
+    },
+    [slot],
+  );
+  return [searches.get(slot) ?? "", remember] as const;
 }

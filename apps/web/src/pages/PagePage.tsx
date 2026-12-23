@@ -76,6 +76,7 @@ import { PageSkeleton } from "../components/Skeleton";
 import { FontTiles } from "../components/FontPicker";
 import { usePageFontFamily, usePageFonts } from "../lib/fonts";
 import { focusTitle, markNewPage, takeNewPage, useNameNewPages } from "../lib/newPage";
+import { useTitleDraft } from "../lib/titleDraft";
 
 /** A page, by the id in the address (or the one given, for the home page). */
 export function PagePage({ id: given }: { id?: string }) {
@@ -108,7 +109,8 @@ function PageView({ page }: { page: PageDetail }) {
   const canWrite = atLeast(page.role, "editor");
   const canEdit = canWrite && !page.locked;
   const canManage = page.role === "full";
-  const [title, setTitle] = useState(page.title);
+  // Follows the title when it changes elsewhere too (a template applied to the page).
+  const [title, onTitleChange] = useTitleDraft(page.title, (value) => save({ title: value }));
   const [sharing, setSharing] = useState(false);
   const [history, setHistory] = useState(false);
   const [printing, setPrinting] = useState(false);
@@ -118,7 +120,6 @@ function PageView({ page }: { page: PageDetail }) {
   const qc = useQueryClient();
   const refresh = useRefreshPages();
   const navigate = useNavigate();
-  const saveTimer = useRef<number | undefined>(undefined);
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const [empty, setEmpty] = useState(false);
   // Comments: the panel, the open thread, and the passage picked for a new one. "?comment=<thread>" opens a thread.
@@ -142,9 +143,6 @@ function PageView({ page }: { page: PageDetail }) {
   }, [search, setSearch]);
   // An empty page can start from a template.
   const offerTemplates = canEdit && page.kind === "page" && !page.template && !page.home;
-
-  // The title can change elsewhere too (a template applied to the page).
-  useEffect(() => setTitle(page.title), [page.title]);
 
   useEffect(() => {
     if (canEdit && !page.title) titleRef.current?.focus();
@@ -181,17 +179,11 @@ function PageView({ page }: { page: PageDetail }) {
   }) {
     // Kept for later when the server can't be reached.
     await sendOrQueue(`/pages/${page.id}`, patch);
-    qc.setQueryData(keys.page(page.id), { ...page, ...patch });
+    qc.setQueryData(keys.page(page.id), (old: PageDetail | undefined) => ({ ...(old ?? page), ...patch }));
     await qc.invalidateQueries({ queryKey: ["pages"] });
     await qc.invalidateQueries({ queryKey: keys.shared });
     if (page.kind === "database") await qc.invalidateQueries({ queryKey: dbKey(page.id) });
     if (page.kind === "row" && page.parentId) await qc.invalidateQueries({ queryKey: dbKey(page.parentId) });
-  }
-
-  function onTitleChange(value: string) {
-    setTitle(value);
-    window.clearTimeout(saveTimer.current);
-    saveTimer.current = window.setTimeout(() => save({ title: value }), 400);
   }
 
   async function trash() {

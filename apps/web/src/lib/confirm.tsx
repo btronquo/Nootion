@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { t } from "@nootion/shared";
 import { Button, useClosing } from "../components/ui";
+import { useCloseOnBack } from "./backClose";
 
 /**
  * Asks the user to confirm, in a dialog of the app's own. Resolves true on "Confirm", false on Cancel,
@@ -50,6 +51,7 @@ function ConfirmDialog({
   };
   const replyRef = useRef(reply);
   replyRef.current = reply;
+  useCloseOnBack(() => reply(false));
 
   useEffect(() => {
     // The confirm button has the focus: Enter confirms, as with the browser's own dialog.

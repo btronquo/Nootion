@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight, ExternalLink, X } from "lucide-react";
 import { t } from "@nootion/shared";
 import { useClosing } from "../components/ui";
 import { leaveEditor } from "../lib/focus";
+import { useCloseOnBack } from "../lib/backClose";
 import { NO_ZOOM, zoomAt, type Point, type Zoom } from "./imageZoom";
 
 export type ViewerImage = { src: string; alt: string };
@@ -106,6 +107,7 @@ export function openImageViewer(images: ViewerImage[], index = 0) {
 
 function Viewer({ images, start, onClose }: { images: ViewerImage[]; start: number; onClose: () => void }) {
   const { closing, close } = useClosing(onClose);
+  useCloseOnBack(close);
   const [index, setIndex] = useState(start);
   // Full size: the image at its own size, to scroll around in (when it is bigger than the screen).
   const [full, setFull] = useState(false);

@@ -22,9 +22,12 @@ export function arrivalScroll(arrival: {
   /** Only the query or the hash changed. */
   samePage: boolean;
   hash: string;
+  /** Only the query changed (a row opened or closed beside the page). */
+  sameHash?: boolean;
   saved: number | undefined;
 }): number | null {
-  const { type, samePage, hash, saved } = arrival;
+  const { type, samePage, sameHash, hash, saved } = arrival;
+  if (samePage && sameHash) return null;
   // The editor scrolls to the block or the to-do of the link by itself.
   const toBlock = /^#(block|task)-/.test(hash);
   if (type === "POP" && saved !== undefined && !toBlock) return saved;
@@ -36,14 +39,15 @@ export function useScrollMemory(ref: RefObject<HTMLElement | null>) {
   const location = useLocation();
   const type = useNavigationType();
   const { key, pathname, hash } = location;
-  const shown = useRef<string | null>(null);
+  const shown = useRef<{ pathname: string; hash: string } | null>(null);
 
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const samePage = shown.current === pathname;
-    shown.current = pathname;
-    const target = arrivalScroll({ type, samePage, hash, saved: positions.get(key) });
+    const samePage = shown.current?.pathname === pathname;
+    const sameHash = shown.current?.hash === hash;
+    shown.current = { pathname, hash };
+    const target = arrivalScroll({ type, samePage, sameHash, hash, saved: positions.get(key) });
 
     // While the page is being put back, its scrolling is not the person's and isn't remembered.
     let frame = 0;

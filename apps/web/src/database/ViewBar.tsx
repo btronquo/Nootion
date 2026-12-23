@@ -389,7 +389,8 @@ function ViewSearch({ query, onChange, tool }: { query: string; onChange: (query
       </button>
       <input
         ref={input}
-        autoFocus
+        // Opened by its button, not found again on coming back to the page.
+        autoFocus={open}
         type="search"
         value={query}
         onChange={(e) => onChange(e.target.value)}

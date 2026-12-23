@@ -21,6 +21,11 @@ describe("where a page is scrolled to on arriving", () => {
     expect(arrivalScroll({ type: "REPLACE", samePage: true, hash: "", saved: undefined })).toBeNull();
   });
 
+  it("doesn't move when a row opened beside the page is closed by going back", () => {
+    expect(arrivalScroll({ type: "POP", samePage: true, sameHash: true, hash: "", saved: 300 })).toBeNull();
+    expect(arrivalScroll({ type: "POP", samePage: true, sameHash: false, hash: "", saved: 300 })).toBe(300);
+  });
+
   it("is left to the editor for a link to a block or a to-do", () => {
     expect(arrivalScroll({ type: "POP", samePage: false, hash: "#block-ab12", saved: 900 })).toBe(0);
     expect(arrivalScroll({ type: "POP", samePage: true, hash: "#task-3", saved: 900 })).toBeNull();
