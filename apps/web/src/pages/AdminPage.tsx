@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { Navigate, useLocation, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -94,13 +94,6 @@ export function AdminPage() {
   const { section } = useParams();
   const { hash } = useLocation();
   const current = SECTIONS.find((x) => x.id === (section ?? SECTIONS[0].id));
-  const content = useRef<HTMLDivElement>(null);
-  // Another section starts at the top of the page, not where the last one was scrolled to.
-  useEffect(() => {
-    const scroller = content.current?.closest("main");
-    if (scroller) scroller.scrollTo({ top: 0 });
-    else window.scrollTo({ top: 0 });
-  }, [current?.id]);
 
   // Links from before each section had its own page (/admin#sso) still lead to it.
   const old = !section && SECTIONS.find((x) => `#${x.id}` === hash);
@@ -108,7 +101,7 @@ export function AdminPage() {
   if (!current) return <Navigate to="/admin" replace />;
 
   return (
-    <div ref={content} className="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-12">
+    <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-12">
       <h1 className="mb-6 text-2xl font-bold">{t("admin.title")}</h1>
       <UpdateBanner />
       <SetupAssistantCard />
