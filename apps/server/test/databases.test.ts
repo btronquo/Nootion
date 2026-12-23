@@ -454,6 +454,33 @@ describe("relations and rollups", () => {
   });
 });
 
+describe("two-way relations and copies", () => {
+  it("a copy keeps its two-way links only to databases the user may edit", async () => {
+    const projets = await createDb(boris, "Projets");
+    const compta = await createDb(boris, "Compta");
+    const rel = (await boris.post(`/api/databases/${projets.id}/properties`, { name: "Factures", type: "relation", config: { databaseId: compta.id }, twoWay: true })).json()
+      .property as DatabaseProperty;
+    const facture = (await boris.post(`/api/databases/${compta.id}/rows`, { title: "Facture 42", values: {} })).json().row.id as string;
+    const projet = (await boris.post(`/api/databases/${projets.id}/rows`, { title: "Projet A", values: { [rel.id]: [facture] } })).json().row.id as string;
+    const tpl = (await boris.post(`/api/databases/${projets.id}/templates`)).json().template.id as string;
+    expect((await boris.patch(`/api/databases/${projets.id}/rows/${tpl}`, { values: { [rel.id]: [facture] } })).statusCode).toBe(200);
+    await boris.put(`/api/pages/${projets.id}/shares`, { userId: await alice.id(), role: "editor" });
+    const twin = rel.config.twinPropertyId!;
+    const links = async () => (await boris.post(`/api/databases/${compta.id}/query`, {})).json().rows.find((r: { id: string }) => r.id === facture).values[twin];
+    const before = (await links()).length;
+
+    // Alice can't edit Compta: her copies don't touch it.
+    const dup = await alice.post(`/api/databases/${projets.id}/rows/${projet}/duplicate`, {});
+    expect(dup.statusCode, dup.body).toBe(200);
+    const fromTpl = await alice.post(`/api/databases/${projets.id}/rows`, { templateId: tpl, values: {} });
+    expect(fromTpl.statusCode, fromTpl.body).toBe(200);
+    expect(await links()).toHaveLength(before);
+    // Boris's copy keeps it.
+    expect((await boris.post(`/api/databases/${projets.id}/rows/${projet}/duplicate`, {})).statusCode).toBe(200);
+    expect(await links()).toHaveLength(before + 1);
+  });
+});
+
 describe("formula columns", () => {
   const formula = (dbId: string, name: string, expression: string) => boris.post(`/api/databases/${dbId}/properties`, { name, type: "formula", config: { expression } });
 
