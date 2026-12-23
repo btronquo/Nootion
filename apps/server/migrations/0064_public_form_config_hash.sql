@@ -1,0 +1,1 @@
+ALTER TABLE `public_forms` ADD `config_hash` text;

@@ -1,4 +1,5 @@
-import { eq, inArray, or } from "drizzle-orm";
+import { createHash } from "node:crypto";
+import { eq, inArray, isNull, or } from "drizzle-orm";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import {
   buttonConfigSchema,
@@ -19,7 +20,7 @@ import {
   type RunButtonResult,
 } from "@nootion/shared";
 import type { Db } from "./db/index.js";
-import { pages, users } from "./db/schema.js";
+import { pages, publicForms, users } from "./db/schema.js";
 import { readContent, type Collab, type ProseMirrorNode } from "./collab.js";
 import { canReadAs, evaluateExpression, listProperties, getRowPage, toRow } from "./databases.js";
 import { getPageMeta } from "./pages.js";
@@ -45,6 +46,46 @@ export function findButtonBlock(collab: Collab, db: Db, pageId: string, blockId:
   if (!found) return null;
   const parsed = buttonConfigSchema.safeParse(found);
   return parsed.success ? parsed.data : null;
+}
+
+/** JSON with its keys sorted, so that the same settings always give the same text. */
+function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  if (value && typeof value === "object") {
+    const entries = Object.entries(value as Record<string, unknown>)
+      .filter(([, v]) => v !== undefined)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
+/**
+ * Fingerprint of what a public form does: its steps and its questions, as the link's author approved them. The steps
+ * run with the author's rights, so they only run while the button still does exactly that; anyone else who edits the
+ * page and changes them pauses the form until someone approves it again (and it then runs with their rights).
+ * Settings go through the schema first, so that defaults filled in or not give the same fingerprint.
+ */
+export function buttonConfigHash(config: ButtonConfig): string {
+  const { steps, form } = buttonConfigSchema.parse(config);
+  return createHash("sha256").update(canonicalJson({ steps, form })).digest("hex");
+}
+
+/**
+ * Links made before fingerprints existed: they approve the steps their button has when the server starts after the
+ * update, the closest to what their author made. Runs once; links whose button is gone keep no fingerprint (closed).
+ */
+export function fingerprintOlderPublicForms(collab: Collab, db: Db) {
+  const links = db.select().from(publicForms).where(isNull(publicForms.configHash)).all();
+  for (const link of links) {
+    const config = findButtonBlock(collab, db, link.pageId, link.blockId);
+    if (!config?.form) continue;
+    db.update(publicForms)
+      .set({ configHash: buttonConfigHash(config) })
+      .where(eq(publicForms.token, link.token))
+      .run();
+  }
+  return links.length;
 }
 
 /** Where a button was clicked: its page (or row), and the row when there is one. */

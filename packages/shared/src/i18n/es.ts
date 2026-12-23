@@ -449,12 +449,18 @@ export const es: Catalogue = {
   "button.orLink": "O un enlace",
   "button.pageTitle": "Título",
   "button.parent": "Dentro de",
+  "button.publicApprove": "Aprobar los pasos con mis permisos",
+  "button.publicAuthorOnly":
+    "Solo la persona cuyos permisos usa el formulario puede cambiar su protección. Guarda primero el botón para aprobar sus pasos con tus permisos.",
   "button.publicCreate": "Crear un enlace público",
   "button.publicLink": "Enlace público",
   "button.publicLinkHint":
     "Cualquiera con el enlace puede rellenar el formulario, sin cuenta. Sus respuestas añaden filas y llaman a webhooks con tus permisos; los demás pasos no se ejecutan.",
   "button.publicNeedsForm": "Primero añade un formulario al botón.",
+  "button.publicPaused":
+    "El formulario está en pausa: sus pasos cambiaron desde que {name} los aprobó. Apruébalos para volver a abrirlo; sus respuestas se ejecutarán entonces con tus permisos.",
   "button.publicRemove": "Quitar el enlace",
+  "button.publicRunsAs": "Las respuestas se ejecutan con los permisos de {name}.",
   "button.publicSaveFirst": "Guarda el botón para crear su enlace público.",
   "button.removeField": "Quitar el campo",
   "button.removeStep": "Quitar el paso",
