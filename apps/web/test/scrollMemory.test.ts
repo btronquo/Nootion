@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arrivalScroll } from "../src/lib/scrollMemory";
+import { arrivalScroll, formatPlaces, parsePlaces } from "../src/lib/scrollMemory";
 
 describe("where a page is scrolled to on arriving", () => {
   it("is where it was left, going back or forward", () => {
@@ -29,5 +29,27 @@ describe("where a page is scrolled to on arriving", () => {
   it("is left to the editor for a link to a block or a to-do", () => {
     expect(arrivalScroll({ type: "POP", samePage: false, hash: "#block-ab12", saved: 900 })).toBe(0);
     expect(arrivalScroll({ type: "POP", samePage: true, hash: "#task-3", saved: 900 })).toBeNull();
+  });
+
+  it("is where the tab was, when a tab is chosen", () => {
+    expect(arrivalScroll({ type: "PUSH", samePage: false, hash: "", saved: undefined, tab: 640 })).toBe(640);
+    // Two tabs on the same page.
+    expect(arrivalScroll({ type: "REPLACE", samePage: true, sameHash: true, hash: "", saved: undefined, tab: 640 })).toBe(640);
+    // Back to a step reached through a tab: where that step was left.
+    expect(arrivalScroll({ type: "POP", samePage: false, hash: "", saved: 100, tab: 640 })).toBe(100);
+  });
+});
+
+describe("the positions kept for after a reload", () => {
+  it("come back as they were", () => {
+    const places = new Map([["abc", { path: "/page/1?peek=2", top: 1200.4 }]]);
+    expect(parsePlaces(formatPlaces(places))).toEqual(new Map([["abc", { path: "/page/1?peek=2", top: 1200 }]]));
+  });
+
+  it("are none when the storage holds something else", () => {
+    expect(parsePlaces(null).size).toBe(0);
+    expect(parsePlaces("{oops").size).toBe(0);
+    expect(parsePlaces('{"a":1}').size).toBe(0);
+    expect(parsePlaces('[["a","/x"],["b","/y","3"],null]').size).toBe(0);
   });
 });

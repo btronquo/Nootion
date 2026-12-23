@@ -10,8 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Android app: a server on the local network (a NAS at 192.168.1.20:3000, for instance) timed out on Android 17,
   though the phone's browser reached it. Android 17 now asks apps for the Nearby devices (local network) permission:
   the app asks for it on first launch.
-- Going back or forward (#131) shows a page where you left it. It came back at the top, or scrolled as far as the page
-  you were leaving. Links still open pages at the top.
+- Going back or forward (#131), reloading the app or changing tabs in the tab bar shows a page where you left it. It came
+  back at the top, or scrolled as far as the page you were leaving. Links still open pages at the top.
 - Typing a page's title on a slow connection no longer loses letters: the answer to an earlier save put the older title
   back over what had been typed since. A row's title changed just before closing its side panel is saved too.
 - Closing a row opened beside the page no longer leaves a step in the history: one press of the back button leaves the
