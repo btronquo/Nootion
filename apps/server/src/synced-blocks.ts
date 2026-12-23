@@ -109,9 +109,15 @@ export function listSyncedBlocks(db: Db, userId: string, query: string, limit = 
 
 /**
  * Content with the synced blocks replaced by their own content (exports, public pages, Markdown through the API).
- * `canRead` says whether the content of a synced block may be shown; the others become a line saying so.
+ * `canRead` says whether the content of a synced block may be shown; the others become a line saying so. It is told
+ * which synced block holds it, or null when it is in the page itself.
  */
-export function inlineSyncedBlocks(db: Db, node: ProseMirrorNode, canRead: (id: string) => boolean, seen: string[] = []): ProseMirrorNode {
+export function inlineSyncedBlocks(
+  db: Db,
+  node: ProseMirrorNode,
+  canRead: (id: string, holder: string | null) => boolean,
+  seen: string[] = [],
+): ProseMirrorNode {
   if (!node.content) return node;
   const content: ProseMirrorNode[] = [];
   for (const child of node.content) {
@@ -122,7 +128,7 @@ export function inlineSyncedBlocks(db: Db, node: ProseMirrorNode, canRead: (id: 
     const id = typeof child.attrs?.sourceId === "string" ? child.attrs.sourceId : null;
     const row = id ? db.select({ kind: pages.kind, json: pages.contentJson }).from(pages).where(eq(pages.id, id)).get() : undefined;
     // A synced block that shows itself, deep down, stops there.
-    if (!id || !row || row.kind !== "block" || seen.includes(id) || !canRead(id)) {
+    if (!id || !row || row.kind !== "block" || seen.includes(id) || !canRead(id, seen[seen.length - 1] ?? null)) {
       content.push({ type: "paragraph", content: [{ type: "text", text: t("synced.noAccess"), marks: [{ type: "italic" }] }] });
       continue;
     }
