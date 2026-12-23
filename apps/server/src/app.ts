@@ -179,7 +179,7 @@ export async function buildApp(opts: {
   configureFileStore(opts.config.dataDir, opts.config.files ?? null);
   const collab = createCollab(opts.db);
   app.decorate("collab", collab);
-  collab.storeHooks.onStored = (pageId, json) => void syncMentions(app, pageId, json).catch((err) => app.log.warn({ err }, "Couldn't send mentions"));
+  collab.storeHooks.onStored = (pageId, json, editedBy) => void syncMentions(app, pageId, json, editedBy).catch((err) => app.log.warn({ err }, "Couldn't send mentions"));
   app.addHook("onClose", async () => {
     collab.flushPendingStores();
     collab.closeConnections();

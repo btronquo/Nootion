@@ -148,7 +148,9 @@ export function createCollab(db: Db) {
   // Who changed each document last since it was stored, for "Last edited by".
   const lastEditors = new Map<string, string>();
   // Set by the app: what else to do once a page's content is saved.
-  const storeHooks: { onStored?: (pageId: string, json: ProseMirrorNode) => void } = {};
+  // Who changed each document since it was stored: a new mention or reminder can only be one of theirs.
+  const storeEditors = new Map<string, Set<string>>();
+  const storeHooks: { onStored?: (pageId: string, json: ProseMirrorNode, editedBy?: ReadonlySet<string>) => void } = {};
   const hocuspocus = new Hocuspocus<CollabContext>({
     debounce: 1500,
     maxDebounce: 10000,
@@ -176,6 +178,9 @@ export function createCollab(db: Db) {
       if (!set) editors.set(documentName, (set = new Set()));
       set.add(userId);
       lastEditors.set(documentName, userId);
+      let since = storeEditors.get(documentName);
+      if (!since) storeEditors.set(documentName, (since = new Set()));
+      since.add(userId);
     },
 
     async onStoreDocument({ document, documentName }) {
@@ -191,8 +196,10 @@ export function createCollab(db: Db) {
         .where(eq(pages.id, documentName))
         .run();
       lastEditors.delete(documentName);
-      syncReminders(db, documentName, json);
-      storeHooks.onStored?.(documentName, json);
+      const editedBy = storeEditors.get(documentName) ?? new Set<string>();
+      storeEditors.delete(documentName);
+      syncReminders(db, documentName, json, editedBy);
+      storeHooks.onStored?.(documentName, json, editedBy);
       // A version every few minutes while people edit.
       if (recordSnapshot(db, documentName, { content: json, authors: editors.get(documentName) })) editors.delete(documentName);
     },

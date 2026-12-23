@@ -266,4 +266,25 @@ describe("attached files", () => {
     await boris.delete(`/api/pages/${page}/permanent`);
     expect(fs.existsSync(file)).toBe(false);
   });
+  it("never signs a mention or sets a reminder in someone else's name", async () => {
+    const ws = await boris.personalWorkspace();
+    const page = await boris.createPage(ws, "Budget");
+    await boris.put(`/api/pages/${page}/shares`, { userId: await alice.id(), role: "editor" });
+    await boris.put(`/api/pages/${page}/shares`, { userId: await eve.id(), role: "viewer" });
+    const a = connect(alice, page);
+    expect(await a.synced).toBe(true);
+    const p = new Y.XmlElement("paragraph");
+    const mention = new Y.XmlElement("userMention");
+    for (const [k, v] of Object.entries({ id: "m1", userId: await eve.id(), name: "Eve", by: await boris.id() })) mention.setAttribute(k, v);
+    const date = new Y.XmlElement("dateMention");
+    for (const [k, v] of Object.entries({ id: "d1", date: "2026-01-05", remindAt: "2026-01-05T08:00:00.000Z", remindUser: await eve.id() })) date.setAttribute(k, v);
+    p.insert(0, [new Y.XmlText("Virer 2 000 € "), mention, date]);
+    a.doc.getXmlFragment("default").insert(0, [p]);
+    await wait(2500);
+    // Eve is told that Alice mentioned her, not Boris; and gets no reminder Alice set for her.
+    const list = (await eve.get("/api/comments/notifications")).json().notifications;
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ kind: "page_mention", actorName: "Alice" });
+    expect((await eve.get("/api/reminders")).json().reminders).toEqual([]);
+  });
 });
