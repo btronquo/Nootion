@@ -40,7 +40,7 @@ import { PropertyIcon } from "./icons";
 import { Popover } from "./Popover";
 import { newOption } from "./OptionPicker";
 import { formatCalc, numberFormatOf } from "./format";
-import { useActiveView, useDatabase, useDatabaseActions } from "./hooks";
+import { useActiveView, useDatabase, useDatabaseActions, useRememberedSearch } from "./hooks";
 import { ViewBar } from "./ViewBar";
 import { BoardView } from "./BoardView";
 import { RowCards } from "./RowCards";
@@ -107,7 +107,10 @@ export function DatabaseViews(props: ViewProps) {
   const ctx: ViewContext = useMemo(() => ({ ...data, me }), [data, me]);
   const viewRows = useMemo(() => applyView(ctx, view?.config ?? {}), [ctx, view?.config]);
   // The words of the view bar's search box. Rows added while searching stay shown, though they don't match yet.
-  const [search, setSearch] = useState<{ query: string; known: Set<string> }>({ query: "", known: new Set() });
+  // Going back to the page finds them again.
+  const [searched, rememberSearch] = useRememberedSearch(data.id + (data.linked ? `-${data.linked.blockId}` : ""));
+  const [search, setSearch] = useState<{ query: string; known: Set<string> }>(() => ({ query: searched, known: new Set(searched ? data.rows.map((r) => r.id) : []) }));
+  useEffect(() => rememberSearch(search.query), [rememberSearch, search.query]);
   const onSearch = (query: string) =>
     setSearch((s) => ({ query, known: s.query.trim() || !query.trim() ? s.known : new Set(data.rows.map((r) => r.id)) }));
   const rows = useMemo(() => {

@@ -14,6 +14,7 @@ import {
 } from "@nootion/shared";
 import { api } from "../lib/api";
 import { useClosing } from "./ui";
+import { useCloseOnBack } from "../lib/backClose";
 import { PageGlyph } from "../lib/icons";
 import { useUserDirectory, useWorkspaces } from "../lib/queries";
 import { useSession } from "../lib/session";
@@ -179,6 +180,7 @@ export function SearchDialog({ onClose, initial }: { onClose: () => void; initia
   });
 
   const { closing, close } = useClosing(onClose);
+  useCloseOnBack(close);
 
   // Without words or filters, the saved searches are listed instead of results.
   const showSaved = !searching && !actionsOnly;

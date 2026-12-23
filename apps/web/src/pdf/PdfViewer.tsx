@@ -22,6 +22,7 @@ import { api } from "../lib/api";
 import { leaveEditor } from "../lib/focus";
 import { useClosing, Button, CancelButton, ErrorText, Modal } from "../components/ui";
 import { Popover } from "../database/Popover";
+import { useCloseOnBack } from "../lib/backClose";
 import { PagePicker } from "../buttons/ButtonEditor";
 import { Composer } from "../comments/CommentsPanel";
 import { commentsKey, useComments } from "../comments/queries";
@@ -58,6 +59,7 @@ export function PdfViewer({
   onClose: () => void;
 }) {
   const { closing, close } = useClosing(onClose);
+  useCloseOnBack(close);
   const info = usePdf(attachmentId);
   const pdf = info.data;
   const edit = usePdfHighlights(attachmentId);
