@@ -118,6 +118,7 @@ export const pageRoutes: FastifyPluginAsync = async (app) => {
       recordAgentVersion(db, page.id, readContent(app.collab, db, page.id), user.id);
     }
     if (page.parentId && input.linkInParent) await linkChildPage(app.collab, db, page.parentId, page);
+    if (!fromAutomation(req)) await app.automations.pageAdded(page.parentId, page.id);
     return { page: toSummary(page) };
   });
 
@@ -471,6 +472,7 @@ export const pageRoutes: FastifyPluginAsync = async (app) => {
     }
     // Open editors are checked again: members of the old space who lost access are cut off.
     if (crossing) app.collab.revalidateAll();
+    if (input.parentId !== page.parentId && !fromAutomation(req)) await app.automations.pageAdded(input.parentId, page.id);
     return { page: toSummary(getPageMeta(db, page.id)!), moved: crossing ? ids.length : 0 };
   });
 

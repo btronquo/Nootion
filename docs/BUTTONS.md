@@ -35,6 +35,25 @@ a team you trust; leave it off if people you don't fully trust have an account.
 Redirections are followed (three at most) and checked the same way. The call must be answered within 10 seconds
 with a 2xx status, or the step fails.
 
+### Signed webhooks
+
+Many services only accept a webhook they can check. Tick **Sign the request** in the step, and it carries the three
+headers of [Standard Webhooks](https://www.standardwebhooks.com):
+
+| Header | Value |
+| --- | --- |
+| `webhook-id` | A unique id for the request (`msg_…`). |
+| `webhook-timestamp` | When it was sent, in seconds since 1970. |
+| `webhook-signature` | `v1,` then the HMAC-SHA256, in base64, of `<webhook-id>.<webhook-timestamp>.<body>`. |
+
+The key is the server's **signing secret** (`whsec_…`), which an administrator creates in **Administration ›
+Security › Webhook signing secret**, and gives to the receiving services: the libraries of Standard Webhooks (and
+Svix) check such requests with it. The secret is kept encrypted on the server and never sits in the button, whose
+settings any reader of the page can see. A new secret replaces the old one, so the receivers have to be given it
+again. A step that asks for a signature while the server has no secret fails instead of sending an unsigned request.
+
+The timestamp lets receivers turn down a request replayed later (Standard Webhooks' libraries allow five minutes).
+
 ### Values
 
 Each column takes a text, converted to its type: a number (`12,5`), `true`/`false` for a checkbox, a date
@@ -50,6 +69,7 @@ Texts may hold variables between double braces, inserted by clicking them under 
 | `{{today}}`, `{{now}}` | The date (and time) of the person clicking. |
 | `{{user}}`, `{{user.email}}`, `{{me}}` | Their name, email, and id (for person columns). |
 | `{{page.title}}`, `{{page.url}}` | The page the button is in (for a button column: the row). |
+| `{{page.content}}` | That page's content, in Markdown (for a page added: the new page's). |
 | `{{row.title}}`, `{{row.<column>}}`, `{{row.id}}` | The current row's values, by column name. |
 | `{{form.<field>}}` | An answer to the form, by field name. |
 | `{{created.title}}`, `{{created.url}}`, `{{created.id}}` | The last page or row a step created. |
@@ -72,6 +92,18 @@ date arrives, or **on a schedule** (every N days, weeks on some days, or months 
 from a day and until an optional last one). Steps on a schedule act on no row: they add rows, create pages or call
 webhooks, and may use formulas such as `{{= dateAdd(today(), 1, "weeks")}}`. A time missed while the server was off
 still runs once, within a day.
+
+### When a page is added
+
+A page that isn't a database has automations too, in its **⋯ › Automations** menu, with one trigger: **a page is
+added under this one**, whether it is created there, captured into the inbox (quick capture, sharing to the app, the
+API or an assistant) or moved there. The steps act on the new page: `{{page.title}}`, `{{page.url}}` and
+`{{page.content}}` give it, and a webhook without a body sends its content as `page.content`. They add rows, create
+pages or call webhooks; there is no row to change.
+
+Set on the inbox, it sends each new note elsewhere as soon as it is captured: to be summarised, tagged or filed by
+another service. A page created in the interface sets it off at once, while it is still empty; a captured note
+arrives with its text. The pages the automation's own steps create don't set it off again.
 
 ## Forms
 

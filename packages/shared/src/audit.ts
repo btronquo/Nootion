@@ -51,7 +51,7 @@ export const AUDIT_CATEGORIES = {
   ],
   content: ["page.trashed", "page.restored", "page.deleted", "file.deleted", "workspace.created", "workspace.emptied", "workspace.deleted"],
   export: ["export.page", "export.workspace", "export.backup", "backup.run"],
-  settings: ["settings.changed", "sso.scim_token_created", "sso.scim_token_removed"],
+  settings: ["settings.changed", "sso.scim_token_created", "sso.scim_token_removed", "settings.webhook_secret_created", "settings.webhook_secret_removed"],
 } as const;
 
 export type AuditCategory = keyof typeof AUDIT_CATEGORIES;
