@@ -7,6 +7,7 @@ import { isExpired } from "../public-access.js";
 import { parseBody, requireAdmin, requireUser } from "../http.js";
 import { getInstanceSettings, saveInstanceSettings } from "../settings.js";
 import { audit, changedKeys, settingsTarget } from "../audit.js";
+import { getSigningSecret, newSigningSecret, removeSigningSecret } from "../webhook-signing.js";
 
 /** Server-wide choices, set by administrators. */
 export const settingsRoutes: FastifyPluginAsync = async (app) => {
@@ -56,9 +57,30 @@ export const settingsRoutes: FastifyPluginAsync = async (app) => {
     return { sites };
   });
 
-  // What the button editor tells people about webhooks.
+  // The secret webhooks are signed with: administrators see it, to give it to the services that receive them.
+  app.get("/admin/webhook-secret", async (req) => {
+    requireAdmin(req);
+    return { secret: getSigningSecret(db, app.config.appSecret) };
+  });
+
+  // A new secret replaces the old one: the receivers have to be given it again.
+  app.post("/admin/webhook-secret", async (req) => {
+    requireAdmin(req);
+    const secret = newSigningSecret(db, app.config.appSecret);
+    audit(db, req, { action: "settings.webhook_secret_created", target: settingsTarget("server") });
+    return { secret };
+  });
+
+  app.delete("/admin/webhook-secret", async (req) => {
+    requireAdmin(req);
+    removeSigningSecret(db);
+    audit(db, req, { action: "settings.webhook_secret_removed", target: settingsTarget("server") });
+    return { ok: true };
+  });
+
+  // What the button editor tells people about webhooks: whether they may reach the local network, and be signed.
   app.get("/buttons/webhook-policy", async (req) => {
     requireUser(req);
-    return { privateNetworks: getInstanceSettings(db).webhookPrivateNetworks };
+    return { privateNetworks: getInstanceSettings(db).webhookPrivateNetworks, signing: !!getSigningSecret(db, app.config.appSecret) };
   });
 };

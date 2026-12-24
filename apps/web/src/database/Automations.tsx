@@ -16,27 +16,38 @@ const watchable = (p: DatabaseProperty) => !COMPUTED_TYPES.includes(p.type);
 /** "When a row is added", "When Status becomes Paid"… */
 function triggerText(trigger: AutomationTrigger, properties: DatabaseProperty[]): string {
   if (trigger.type === "row_added") return t("automation.when.row_added");
+  if (trigger.type === "page_added") return t("automation.when.page_added");
   if (trigger.type === "schedule") return recurrenceText({ ...trigger, parentId: null, dateProperty: null, enabled: true });
   const name = properties.find((p) => p.id === trigger.propertyId)?.name ?? "?";
   if (trigger.type === "date_reached") return t("automation.when.date_reached", { column: name });
   return trigger.to ? t("automation.when.becomes", { column: name, value: trigger.to }) : t("automation.when.changes", { column: name });
 }
 
-/** The database's automations: what they watch, whether they are on, how their last run went. */
-export function AutomationsDialog({ data, onClose }: { data: DatabaseData; onClose: () => void }) {
+/** Where automations are set: a database (its rows), or a page (the pages added under it, as in the inbox). */
+type Target = { kind: "database"; data: DatabaseData } | { kind: "page"; id: string };
+
+const targetId = (target: Target) => (target.kind === "database" ? target.data.id : target.id);
+const targetProperties = (target: Target) => (target.kind === "database" ? target.data.properties : []);
+const listUrl = (target: Target) => (target.kind === "database" ? `/databases/${target.data.id}/automations` : `/pages/${target.id}/automations`);
+
+/** The automations of a database, or of a page: what they watch, whether they are on, how their last run went. */
+export function AutomationsDialog({ onClose, ...props }: ({ data: DatabaseData } | { pageId: string }) & { onClose: () => void }) {
+  const target: Target = "data" in props ? { kind: "database", data: props.data } : { kind: "page", id: props.pageId };
+  const id = targetId(target);
+  const properties = targetProperties(target);
   const qc = useQueryClient();
   const list = useQuery({
-    queryKey: automationsKey(data.id),
-    queryFn: async () => (await api<{ automations: Automation[] }>(`/databases/${data.id}/automations`)).automations,
+    queryKey: automationsKey(id),
+    queryFn: async () => (await api<{ automations: Automation[] }>(listUrl(target))).automations,
   });
   const [editing, setEditing] = useState<Automation | "new" | null>(null);
-  const refresh = () => qc.invalidateQueries({ queryKey: automationsKey(data.id) });
+  const refresh = () => qc.invalidateQueries({ queryKey: automationsKey(id) });
 
-  if (editing) return <AutomationEditor data={data} automation={editing === "new" ? null : editing} onDone={() => (setEditing(null), void refresh())} />;
+  if (editing) return <AutomationEditor target={target} automation={editing === "new" ? null : editing} onDone={() => (setEditing(null), void refresh())} />;
 
   return (
     <Modal title={t("automation.title")} onClose={onClose} wide>
-      <p className="mb-3 text-sm text-neutral-500">{t("automation.help")}</p>
+      <p className="mb-3 text-sm text-neutral-500">{t(target.kind === "page" ? "automation.pageHelp" : "automation.help")}</p>
       <ul className="space-y-2" data-automations>
         {(list.data ?? []).map((a) => {
           const last = a.runs[0];
@@ -45,8 +56,8 @@ export function AutomationsDialog({ data, onClose }: { data: DatabaseData; onClo
               <div className="flex items-center gap-2">
                 <Zap size={15} className={a.enabled ? "text-amber-500" : "text-neutral-300 dark:text-neutral-600"} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{a.name || triggerText(a.trigger, data.properties)}</span>
-                  {a.name && <span className="block truncate text-xs text-neutral-500">{triggerText(a.trigger, data.properties)}</span>}
+                  <span className="block truncate font-medium">{a.name || triggerText(a.trigger, properties)}</span>
+                  {a.name && <span className="block truncate text-xs text-neutral-500">{triggerText(a.trigger, properties)}</span>}
                 </span>
                 <input
                   type="checkbox"
@@ -110,16 +121,18 @@ export function AutomationsDialog({ data, onClose }: { data: DatabaseData; onClo
   );
 }
 
-function AutomationEditor({ data, automation, onDone }: { data: DatabaseData; automation: Automation | null; onDone: () => void }) {
+function AutomationEditor({ target, automation, onDone }: { target: Target; automation: Automation | null; onDone: () => void }) {
+  const onPage = target.kind === "page";
+  const data = { id: targetId(target), properties: targetProperties(target) };
   const [name, setName] = useState(automation?.name ?? "");
-  const [trigger, setTrigger] = useState<AutomationTrigger>(automation?.trigger ?? { type: "row_added" });
+  const [trigger, setTrigger] = useState<AutomationTrigger>(automation?.trigger ?? { type: onPage ? "page_added" : "row_added" });
   const properties = data.properties.filter((p) => (trigger.type === "date_reached" ? p.type === "date" : watchable(p)));
   const prop = "propertyId" in trigger ? data.properties.find((p) => p.id === trigger.propertyId) : undefined;
   const input =
     "w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-neutral-700 dark:bg-neutral-900";
 
   const setType = (type: AutomationTrigger["type"]) => {
-    if (type === "row_added") return setTrigger({ type });
+    if (type === "row_added" || type === "page_added") return setTrigger({ type });
     if (type === "schedule") {
       const now = new Date();
       const pad = (n: number) => String(n).padStart(2, "0");
@@ -139,15 +152,20 @@ function AutomationEditor({ data, automation, onDone }: { data: DatabaseData; au
     setTrigger(type === "date_reached" ? { type, propertyId: first?.id ?? "" } : { type, propertyId: first?.id ?? "", to: null });
   };
 
-  const scheduled = trigger.type === "schedule";
+  // On a schedule, or for a page added, there is no row to change.
+  const scheduled = trigger.type === "schedule" || onPage;
   const savedSteps = automation?.steps ?? [];
-  const initialSteps = scheduled
-    ? savedSteps.some((s) => s.type !== "update_row")
-      ? savedSteps.filter((s) => s.type !== "update_row")
-      : [{ type: "add_row" as const, databaseId: data.id, values: {}, open: false }]
-    : automation && automation.trigger.type !== "schedule"
+  const initialSteps = onPage
+    ? savedSteps.length
       ? savedSteps
-      : [{ type: "update_row" as const, values: {} }];
+      : [{ type: "webhook" as const, url: "", sign: false }]
+    : scheduled
+      ? savedSteps.some((s) => s.type !== "update_row")
+        ? savedSteps.filter((s) => s.type !== "update_row")
+        : [{ type: "add_row" as const, databaseId: data.id, values: {}, open: false }]
+      : automation && automation.trigger.type !== "schedule"
+        ? savedSteps
+        : [{ type: "update_row" as const, values: {} }];
 
   const head = (
     <div className="space-y-3" data-automation-head>
@@ -164,10 +182,16 @@ function AutomationEditor({ data, automation, onDone }: { data: DatabaseData; au
             onChange={(e) => setType(e.target.value as AutomationTrigger["type"])}
             aria-label={t("automation.trigger")}
           >
-            <option value="row_added">{t("automation.trigger.row_added")}</option>
-            <option value="property_changed">{t("automation.trigger.property_changed")}</option>
-            <option value="date_reached">{t("automation.trigger.date_reached")}</option>
-            <option value="schedule">{t("automation.trigger.schedule")}</option>
+            {onPage ? (
+              <option value="page_added">{t("automation.trigger.page_added")}</option>
+            ) : (
+              <>
+                <option value="row_added">{t("automation.trigger.row_added")}</option>
+                <option value="property_changed">{t("automation.trigger.property_changed")}</option>
+                <option value="date_reached">{t("automation.trigger.date_reached")}</option>
+                <option value="schedule">{t("automation.trigger.schedule")}</option>
+              </>
+            )}
           </Select>
           {(trigger.type === "property_changed" || trigger.type === "date_reached") && (
             <Select
@@ -208,7 +232,9 @@ function AutomationEditor({ data, automation, onDone }: { data: DatabaseData; au
           </label>
         </div>
       )}
-      <p className="text-xs text-neutral-500">{t(trigger.type === "schedule" ? "automation.scheduleHelp" : "automation.stepsHelp")}</p>
+      <p className="text-xs text-neutral-500">
+        {t(trigger.type === "page_added" ? "automation.pageAddedHelp" : trigger.type === "schedule" ? "automation.scheduleHelp" : "automation.stepsHelp")}
+      </p>
     </div>
   );
 
@@ -225,7 +251,7 @@ function AutomationEditor({ data, automation, onDone }: { data: DatabaseData; au
       onSave={async (config) => {
         const body = { name, enabled: automation?.enabled ?? true, trigger, steps: config.steps };
         try {
-          await api(automation ? `/automations/${automation.id}` : `/databases/${data.id}/automations`, { method: automation ? "PUT" : "POST", body });
+          await api(automation ? `/automations/${automation.id}` : listUrl(target), { method: automation ? "PUT" : "POST", body });
           onDone();
         } catch (e) {
           alert(e instanceof Error ? e.message : String(e));

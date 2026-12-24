@@ -21,6 +21,8 @@ import {
 import type { Db } from "./db/index.js";
 import { pages, users } from "./db/schema.js";
 import { readContent, type Collab, type ProseMirrorNode } from "./collab.js";
+import { toMarkdown } from "./markdown.js";
+import { canReadSynced, inlineSyncedBlocks } from "./synced-blocks.js";
 import { canReadAs, evaluateExpression, listProperties, getRowPage, toRow } from "./databases.js";
 import { getPageMeta } from "./pages.js";
 import { requirePageRole } from "./permissions.js";
@@ -29,6 +31,7 @@ import type { UserRow } from "./users.js";
 import { ACT_AS_HEADER, INTERNAL_HEADER, INTERNAL_SECRET } from "./internal.js";
 import { outboundRequest, PrivateAddressError, type OutboundResponse } from "./net.js";
 import { getInstanceSettings } from "./settings.js";
+import { getSigningSecret, signatureHeaders } from "./webhook-signing.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const WEBHOOK_TIMEOUT_MS = 10_000;
@@ -52,6 +55,8 @@ interface ButtonContext {
   config: ButtonConfig;
   pageId: string;
   row: { databaseId: string; id: string } | null;
+  /** A page added (page_added automation): webhooks send its content by default. */
+  pageAdded?: boolean;
 }
 
 /** Finds the button clicked and checks the user may see it. */
@@ -188,6 +193,9 @@ export async function runButton(app: FastifyInstance, runner: Runner, ctx: Butto
   };
   const page = getPageMeta(db, ctx.pageId);
   if (page) Object.assign(vars, { "page.id": page.id, "page.title": page.title, "page.url": `${base}/page/${page.id}` });
+  // {{page.content}}: the page's Markdown, read only when a step asks for it (or a page added sends it).
+  const wantsContent = !anonymous && page && page.kind !== "database" && (ctx.pageAdded || JSON.stringify(config.steps).includes("{{page.content}}"));
+  if (wantsContent) vars["page.content"] = pageMarkdown(app, user.id, page.id);
   const form: Record<string, string> = {};
   for (const field of config.form?.fields ?? []) {
     form[field.label] = answerText(field, input.form[field.id]);
@@ -308,17 +316,24 @@ export async function runButton(app: FastifyInstance, runner: Runner, ctx: Butto
           : JSON.stringify({
               button: config.label,
               user: anonymous ? null : { id: user.id, name: user.name, email: user.email },
-              page: page ? { id: page.id, title: page.title, url: vars["page.url"] } : null,
+              page: page ? { id: page.id, title: page.title, url: vars["page.url"], ...(ctx.pageAdded ? { content: vars["page.content"] ?? "" } : {}) } : null,
               row: ctx.row ? { id: ctx.row.id, values: rowValues } : null,
               form,
               created: result.created,
             });
+        // Signed with the server's secret, never sent unsigned when the author asked for a signature.
+        let signature: Record<string, string> = {};
+        if (step.sign) {
+          const secret = getSigningSecret(db, app.config.appSecret);
+          if (!secret) throw new HttpError(400, "webhook_no_secret", t("button.webhookNoSecret"));
+          signature = signatureHeaders(secret, body);
+        }
         // The address may hold what a stranger typed in a public form: it only leads to the internet, unless administrators allow the local network.
         let res: OutboundResponse;
         try {
           res = await outboundRequest(url, {
             method: "POST",
-            headers: { "content-type": "application/json", "user-agent": "Nootion" },
+            headers: { "content-type": "application/json", "user-agent": "Nootion", ...signature },
             body,
             timeoutMs: WEBHOOK_TIMEOUT_MS,
             maxRedirects: 3,
@@ -366,6 +381,15 @@ export function formulaText(result: FormulaResult | null): string {
     default:
       return String(result.value);
   }
+}
+
+/** A page's content as Markdown, as GET /pages/:id/content gives it (synced blocks written out, as the user reads them). */
+function pageMarkdown(app: FastifyInstance, userId: string, pageId: string): string {
+  const base = app.config.appUrl;
+  return toMarkdown(inlineSyncedBlocks(app.db, readContent(app.collab, app.db, pageId), canReadSynced(app.db, userId)), {
+    file: (id) => `${base}/api/attachments/${id}`,
+    page: (id) => `${base}/page/${id}`,
+  });
 }
 
 /** The host of an address, or null when it has none. */

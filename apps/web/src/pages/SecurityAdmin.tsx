@@ -3,7 +3,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { t, type InstanceSettings } from "@nootion/shared";
 import { api } from "../lib/api";
-import { ErrorText } from "../components/ui";
+import { Button, ErrorText } from "../components/ui";
+import { askConfirm } from "../lib/confirm";
+import { CopyRow } from "./SsoAdmin";
 
 const key = ["admin", "settings"];
 
@@ -45,6 +47,53 @@ export function SecurityAdmin() {
         </p>
       )}
       <ErrorText error={error} />
+      <WebhookSecret />
     </section>
+  );
+}
+
+const secretKey = ["admin", "webhook-secret"];
+
+/** The secret webhook steps sign their requests with: made, shown, replaced or removed here. */
+function WebhookSecret() {
+  const qc = useQueryClient();
+  const secret = useQuery({ queryKey: secretKey, queryFn: async () => (await api<{ secret: string | null }>("/admin/webhook-secret")).secret });
+  const [error, setError] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
+  if (!secret.isSuccess) return null;
+  const value = secret.data;
+
+  async function act(method: "POST" | "DELETE") {
+    if (value && !(await askConfirm(t(method === "POST" ? "admin.webhookSecretConfirmNew" : "admin.webhookSecretConfirmRemove"), { danger: true }))) return;
+    setError(null);
+    setBusy(true);
+    try {
+      const res = await api<{ secret?: string }>("/admin/webhook-secret", method === "POST" ? { method, body: {} } : { method });
+      qc.setQueryData(secretKey, res.secret ?? null);
+      await qc.invalidateQueries({ queryKey: ["webhook-policy"] });
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-6 space-y-3 border-t border-neutral-200 pt-4 dark:border-neutral-800" data-webhook-secret>
+      <h3 className="font-semibold">{t("admin.webhookSecret")}</h3>
+      <p className="text-sm text-neutral-500">{t("admin.webhookSecretHelp")}</p>
+      {value ? <CopyRow label={t("admin.webhookSecret")} value={value} /> : <p className="text-sm text-neutral-500">{t("admin.webhookSecretNone")}</p>}
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" variant={value ? "ghost" : "primary"} disabled={busy} onClick={() => void act("POST")}>
+          {t(value ? "admin.webhookSecretNew" : "admin.webhookSecretCreate")}
+        </Button>
+        {value && (
+          <Button type="button" variant="danger" className="ml-auto" disabled={busy} onClick={() => void act("DELETE")}>
+            {t("admin.webhookSecretRemove")}
+          </Button>
+        )}
+      </div>
+      <ErrorText error={error} />
+    </div>
   );
 }

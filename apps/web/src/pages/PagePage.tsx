@@ -24,7 +24,9 @@ import {
   Trash2,
   Waypoints,
   ListCollapse,
+  Zap,
 } from "lucide-react";
+import { AutomationsDialog } from "../database/Automations";
 import { localGraphPath, useLocalGraph } from "../lib/localGraph";
 import { useStickyHeader } from "../lib/stickyHeader";
 import {
@@ -115,6 +117,7 @@ function PageView({ page }: { page: PageDetail }) {
   const [sharing, setSharing] = useState(false);
   const [history, setHistory] = useState(false);
   const [printing, setPrinting] = useState(false);
+  const [automations, setAutomations] = useState(false);
   const [menu, setMenu] = useState<HTMLElement | null>(null);
   const localGraph = useLocalGraph().enabled;
   const [moving, setMoving] = useState(false);
@@ -439,6 +442,20 @@ function PageView({ page }: { page: PageDetail }) {
               />
             </label>
           )}
+          {canWrite && page.kind === "page" && !page.home && (
+            <button
+              type="button"
+              onClick={() => {
+                setMenu(null);
+                setAutomations(true);
+              }}
+              className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              title={t("automation.pageHint")}
+              data-page-automations
+            >
+              <Zap size={15} className="text-neutral-500" /> {t("automation.button")}
+            </button>
+          )}
           <a
             href={`/api/pages/${page.id}/export`}
             download
@@ -502,6 +519,7 @@ function PageView({ page }: { page: PageDetail }) {
       {history && <HistoryDialog page={page} onClose={() => setHistory(false)} />}
       {moving && <PageMove page={page} onClose={() => setMoving(false)} />}
       {printing && <PrintDialog onClose={() => setPrinting(false)} />}
+      {automations && <AutomationsDialog pageId={page.id} onClose={() => setAutomations(false)} />}
     </div>
   );
 }

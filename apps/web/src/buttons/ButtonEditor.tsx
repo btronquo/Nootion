@@ -92,7 +92,7 @@ function newStep(type: ButtonStepType): ButtonStep {
     case "open":
       return { type, url: "" };
     case "webhook":
-      return { type, url: "" };
+      return { type, url: "", sign: false };
   }
 }
 
@@ -522,7 +522,7 @@ function StepEditor({
             t("button.webhookUrl"),
             <TemplateInput label={t("button.webhookUrl")} placeholder="https://" value={step.url} onChange={(url) => onChange({ ...step, url })} />,
           )}
-          <WebhookPolicy />
+          <WebhookPolicy sign={step.sign} onSign={(sign) => onChange({ ...step, sign })} />
           {field(
             t("button.webhookBody"),
             <TemplateInput
@@ -723,13 +723,29 @@ function PublicLink({ source, saved }: { source: { pageId: string; blockId: stri
   );
 }
 
-/** Tells whoever writes a webhook step whether the server's local network may be called (an administrator's choice). */
-function WebhookPolicy() {
+/**
+ * Tells whoever writes a webhook step whether the server's local network may be called (an administrator's choice),
+ * and offers to sign the request, with the secret administrators made.
+ */
+function WebhookPolicy({ sign, onSign }: { sign: boolean; onSign: (sign: boolean) => void }) {
   const policy = useQuery({
     queryKey: ["webhook-policy"],
-    queryFn: () => api<{ privateNetworks: boolean }>("/buttons/webhook-policy"),
+    queryFn: () => api<{ privateNetworks: boolean; signing: boolean }>("/buttons/webhook-policy"),
     staleTime: 60_000,
   });
   if (!policy.data) return null;
-  return <p className="text-xs text-neutral-500">{t(policy.data.privateNetworks ? "button.webhookPolicyAllowed" : "button.webhookPolicyBlocked")}</p>;
+  return (
+    <>
+      <p className="text-xs text-neutral-500">{t(policy.data.privateNetworks ? "button.webhookPolicyAllowed" : "button.webhookPolicyBlocked")}</p>
+      <label className="flex items-start gap-2 text-sm" data-webhook-sign>
+        <input type="checkbox" className="mt-0.5 accent-blue-600" checked={sign} onChange={(e) => onSign(e.target.checked)} />
+        <span>
+          <span className="block">{t("button.webhookSign")}</span>
+          <span className={`block text-xs ${sign && !policy.data.signing ? "text-amber-600 dark:text-amber-400" : "text-neutral-500"}`}>
+            {t(policy.data.signing ? "button.webhookSignHelp" : "button.webhookSignNoSecret")}
+          </span>
+        </span>
+      </label>
+    </>
+  );
 }

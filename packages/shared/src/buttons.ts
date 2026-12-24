@@ -34,8 +34,11 @@ export const buttonStepSchema = z.discriminatedUnion("type", [
   }),
   /** Opens a page (/page/…) or a link (https://…). */
   z.object({ type: z.literal("open"), url: template }),
-  /** Sends a POST request with JSON: the given body, or the button's context (user, page, row, form). */
-  z.object({ type: z.literal("webhook"), url: template, body: template.optional() }),
+  /**
+   * Sends a POST request with JSON: the given body, or the button's context (user, page, row, form). With `sign`, it
+   * carries a Standard Webhooks signature made with the server's signing secret ("Administration › Security").
+   */
+  z.object({ type: z.literal("webhook"), url: template, body: template.optional(), sign: z.boolean().default(false) }),
 ]);
 export type ButtonStep = z.infer<typeof buttonStepSchema>;
 
@@ -96,7 +99,19 @@ export interface RunButtonResult {
 }
 
 /** The variables offered in steps, for the editor's suggestions. `row.` and `form.` are followed by a name. */
-export const BUTTON_VARIABLES = ["today", "now", "user", "user.email", "me", "page.title", "page.url", "row.title", "created.url", "created.title"] as const;
+export const BUTTON_VARIABLES = [
+  "today",
+  "now",
+  "user",
+  "user.email",
+  "me",
+  "page.title",
+  "page.url",
+  "page.content",
+  "row.title",
+  "created.url",
+  "created.title",
+] as const;
 
 /** {{= formula}} in a step's text: computed on the row the step runs for (its columns read with prop("…")). */
 export const FORMULA_TEMPLATE = /\{\{\s*=([^{}]*?)\}\}/g;

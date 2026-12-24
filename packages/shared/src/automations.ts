@@ -6,12 +6,19 @@ import { dayIn, nextOccurrence, recurrenceInput } from "./recurrence.js";
  * Database automations: when something happens to a row, run steps, the same steps as buttons, on that row
  * ({{row.<column>}} and "change the current row" refer to it). They run as the person who set them up, and what they
  * change doesn't set off other automations.
+ * A page that isn't a database (the inbox, for one) may have automations too, set off when a page is added under it.
  */
 export const automationTriggerSchema = z.discriminatedUnion("type", [
   /** A row is added to the database. */
   z.object({ type: z.literal("row_added") }),
   /** A column's value changes; with `to`, only when it becomes that (an option's name, "true"/"false", a text). */
   z.object({ type: z.literal("property_changed"), propertyId: z.string().min(1).max(64), to: z.string().max(500).nullable().default(null) }),
+  /**
+   * A page is added under the page (not a database) the automation is set on: created there, captured into the inbox,
+   * or moved there. Its steps act on that new page ({{page.title}}, {{page.content}}): they add rows, create pages or
+   * call webhooks.
+   */
+  z.object({ type: z.literal("page_added") }),
   /** The date in a date column arrives: at its time, or at 9:00 for a day. */
   z.object({ type: z.literal("date_reached"), propertyId: z.string().min(1).max(64) }),
   /**
@@ -29,7 +36,9 @@ export const automationTriggerSchema = z.discriminatedUnion("type", [
   }),
 ]);
 export type AutomationTrigger = z.infer<typeof automationTriggerSchema>;
-export const AUTOMATION_TRIGGERS = ["row_added", "property_changed", "date_reached", "schedule"] as const;
+export const AUTOMATION_TRIGGERS = ["row_added", "property_changed", "date_reached", "schedule", "page_added"] as const;
+/** The only trigger of a page that isn't a database. */
+export const PAGE_TRIGGERS: readonly AutomationTrigger["type"][] = ["page_added"];
 export type ScheduleTrigger = Extract<AutomationTrigger, { type: "schedule" }>;
 
 /** The next time a scheduled automation runs, strictly after `after`; null once past its last day. */
@@ -49,6 +58,7 @@ export type AutomationInput = z.input<typeof automationInput>;
 
 export interface AutomationRun {
   at: string;
+  /** The row it ran on, or the page added (page_added). */
   rowId: string | null;
   rowTitle: string;
   /** Null when it went well. */
@@ -57,6 +67,7 @@ export interface AutomationRun {
 
 export interface Automation {
   id: string;
+  /** The database it watches, or the page under which pages are added. */
   databaseId: string;
   name: string;
   enabled: boolean;
