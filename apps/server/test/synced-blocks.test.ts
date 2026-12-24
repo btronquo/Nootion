@@ -142,6 +142,20 @@ describe("synced blocks", () => {
     expect(content2).not.toContain("Lilas");
     expect(content2).toMatch(/Pas d'accès à ce contenu|No access to this content/);
 
+    // Someone who may edit a published page can't publish a block they can't read, with the rights of the link's author.
+    const secret = await boris.createPage(ws, "Compta privée");
+    const hidden = await makeSynced(boris, secret, para("IBAN secret"));
+    const page3 = await boris.createPage(ws, "Site");
+    const link3 = (await boris.put(`/api/pages/${page3}/public-link`, {})).json().link;
+    await boris.put(`/api/pages/${page3}/shares`, { userId: await alice.id(), role: "editor" });
+    expect((await alice.put(`/api/pages/${page3}/content`, { content: doc(synced(hidden)) })).statusCode).toBe(200);
+    const leaked = JSON.stringify((await pub.get(`/api/public/${link3.token}/pages/${page3}`)).json().page.content);
+    expect(leaked).not.toContain("IBAN");
+    expect(leaked).toMatch(/Pas d'accès à ce contenu|No access to this content/);
+    // Once she may read it, it is published again.
+    await boris.put(`/api/pages/${secret}/shares`, { userId: await alice.id(), role: "viewer" });
+    expect(JSON.stringify((await pub.get(`/api/public/${link3.token}/pages/${page3}`)).json().page.content)).toContain("IBAN");
+
     // The export of the space has no file for the hidden page.
     const zip = await boris.get(`/api/workspaces/${ws}/export`);
     expect(zip.statusCode).toBe(200);

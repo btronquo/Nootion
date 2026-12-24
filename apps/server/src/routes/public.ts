@@ -6,7 +6,7 @@ import type { ProseMirrorNode } from "../collab.js";
 import { HttpError, notFound, parseBody } from "../http.js";
 import { verifyPassword } from "../auth/password.js";
 import { isExpired, requireOpen, setUnlockCookie, tooManyAttempts, unlockLimiter } from "../public-access.js";
-import { getChain, getPageRole, isTrashed } from "../permissions.js";
+import { getChain, getPageRole, isTrashed, pageEditorIds } from "../permissions.js";
 import { inlineSyncedBlocks } from "../synced-blocks.js";
 import { getPageMeta, listDescendants, inTree, toSummary } from "../pages.js";
 import { enrichRows, listProperties, listViews, loadDatabase, toRow } from "../databases.js";
@@ -119,11 +119,20 @@ export const publicRoutes: FastifyPluginAsync = async (app) => {
   };
 
   /**
-   * Synced blocks are published with the page that shows them when their content is part of what the link publishes,
-   * or when whoever made the link can read it: someone who can edit the page can't publish content they can't see.
+   * Synced blocks are published with the page that shows them when their content is part of what the link publishes.
+   * One from elsewhere is published when whoever made the link can read it, and so can everyone who may edit where it
+   * is shown: someone who can edit the page can't publish content they can't see, with the rights of the link's author.
    */
-  const syncedPublished = (link: typeof publicLinks.$inferSelect, id: string) =>
-    inScope(link, id) || (!!link.createdBy && atLeast(getPageRole(db, link.createdBy, id), "viewer"));
+  const syncedPublished = (link: typeof publicLinks.$inferSelect, pageId: string) => {
+    const editors = new Map<string, string[]>();
+    return (id: string, holder: string | null) => {
+      if (inScope(link, id)) return true;
+      if (!link.createdBy || !atLeast(getPageRole(db, link.createdBy, id), "viewer")) return false;
+      const where = holder ?? pageId;
+      if (!editors.has(where)) editors.set(where, pageEditorIds(db, where));
+      return editors.get(where)!.every((userId) => atLeast(getPageRole(db, userId, id), "viewer"));
+    };
+  };
 
   // Button columns are published without what they do.
   const publicProperties = <T extends { config: { button?: unknown } }>(properties: T[]): T[] =>
@@ -147,12 +156,7 @@ export const publicRoutes: FastifyPluginAsync = async (app) => {
       cover: p.cover?.replace(/^\/api\/attachments\//, `/api/public/${link.token}/attachments/`) ?? null,
       coverPosition: p.coverPosition,
       coverCredit: p.coverCredit ?? null,
-      content: p.contentJson
-        ? sanitize(
-            link,
-            inlineSyncedBlocks(db, p.contentJson as ProseMirrorNode, (id) => syncedPublished(link, id)),
-          )
-        : null,
+      content: p.contentJson ? sanitize(link, inlineSyncedBlocks(db, p.contentJson as ProseMirrorNode, syncedPublished(link, p.id))) : null,
       row,
     };
   };
