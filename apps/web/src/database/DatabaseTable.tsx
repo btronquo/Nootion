@@ -59,9 +59,10 @@ import { askConfirm } from "../lib/confirm";
 import { createGridNavStore, gridMove, GridNavContext } from "./gridNav";
 import { clampOffset, dropIndex, shiftOf, slotOffset } from "./columnDrag";
 import { canFill, copyValue, fillRange, sameValue } from "./fillDrag";
+import { clampWidth, defaultWidth, isCompact } from "./columnWidth";
 
-const DEFAULT_WIDTH = 180;
-const TITLE_WIDTH = 260;
+/** A column too narrow for its name centres its checkbox, under the header's lone icon. */
+const COMPACT_CELL = "[&_[data-checkbox-cell]]:justify-center [&_[data-checkbox-cell]]:px-0";
 /** How long a dropped column takes to glide into its place (--nt-dur-base). */
 const COLUMN_SETTLE_MS = 180;
 
@@ -311,7 +312,7 @@ export function TableView({
     }
   }
 
-  const widthOf = (c: { prop: DatabaseProperty; col: ViewColumn }) => widths[c.prop.id] ?? c.col.width ?? (c.prop.type === "title" ? TITLE_WIDTH : DEFAULT_WIDTH);
+  const widthOf = (c: { prop: DatabaseProperty; col: ViewColumn }) => widths[c.prop.id] ?? c.col.width ?? defaultWidth(c.prop.type);
 
   function saveColumns(next: ViewColumn[]) {
     if (view && actions && structure) actions.updateView.mutate({ viewId: view.id, config: { ...view.config, columns: next } });
@@ -507,13 +508,14 @@ export function TableView({
     window.addEventListener("keydown", onKey, true);
   }
 
-  function startResize(e: React.PointerEvent, propId: string, start: number) {
+  function startResize(e: React.PointerEvent, prop: DatabaseProperty, start: number) {
+    const propId = prop.id;
     e.preventDefault();
     e.stopPropagation();
     const x0 = e.clientX;
     let w = start;
     const onMove = (ev: PointerEvent) => {
-      w = Math.max(80, Math.min(1200, Math.round(start + ev.clientX - x0)));
+      w = clampWidth(prop.type, start + ev.clientX - x0);
       setWidths((s) => ({ ...s, [propId]: w }));
     };
     const onUp = () => {
@@ -656,7 +658,7 @@ export function TableView({
                 const motion = columnMotion(i, c.prop.id);
                 const filling = fill?.propId === c.prop.id && (fill.from === row.id || fill.rows.has(row.id));
                 return (
-                <div key={c.prop.id} style={{ width: widthOf(c), ...motion.style }} className={`group/cell relative shrink-0 border-r border-neutral-200 dark:border-neutral-800 ${motion.className}`} data-nav-col>
+                <div key={c.prop.id} style={{ width: widthOf(c), ...motion.style }} className={`group/cell relative shrink-0 border-r border-neutral-200 dark:border-neutral-800 ${isCompact(widthOf(c)) ? COMPACT_CELL : ""} ${motion.className}`} data-nav-col>
                   {c.prop.type === "title" && (row.icon || node) ? (
                     // The row's page icon, before its title, as in Notion (after the indent of a sub-item).
                     <div className="flex items-start">
@@ -839,6 +841,7 @@ export function TableView({
             </div>
             {visible.map((c, i) => {
               const motion = columnMotion(i, c.prop.id);
+              const compact = isCompact(widthOf(c));
               return (
               <div
                 key={c.prop.id}
@@ -850,16 +853,20 @@ export function TableView({
                 <button
                   disabled={!structure}
                   onClick={(e) => setMenu({ propId: c.prop.id, anchor: e.currentTarget })}
-                  className="flex w-full items-center gap-1.5 px-2 py-1.5 text-left enabled:hover:bg-neutral-100 dark:enabled:hover:bg-neutral-800"
+                  aria-label={compact ? c.prop.name : undefined}
+                  title={compact ? c.prop.name : undefined}
+                  className={`flex w-full items-center gap-1.5 py-1.5 text-left enabled:hover:bg-neutral-100 dark:enabled:hover:bg-neutral-800 ${compact ? "justify-center px-0" : "px-2"}`}
                 >
                   <PropertyIcon type={c.prop.type} size={14} />
-                  <span className="truncate" title={c.prop.name}>
-                    {c.prop.name}
-                  </span>
+                  {!compact && (
+                    <span className="truncate" title={c.prop.name}>
+                      {c.prop.name}
+                    </span>
+                  )}
                 </button>
                 {structure && (
                   <div
-                    onPointerDown={(e) => startResize(e, c.prop.id, widthOf(c))}
+                    onPointerDown={(e) => startResize(e, c.prop, widthOf(c))}
                     className="absolute -right-1 top-0 z-10 h-full w-2 cursor-col-resize hover:bg-blue-400/40"
                   />
                 )}
