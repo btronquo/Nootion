@@ -106,29 +106,23 @@ export function setProsemirrorJSON(doc: Y.Doc, json: ProseMirrorNode, field = CO
   });
 }
 
-const BLOCK_TYPES = new Set([
-  "paragraph",
-  "heading",
-  "listItem",
-  "taskItem",
-  "blockquote",
-  "codeBlock",
-  "tableCell",
-  "tableHeader",
-  "callout",
-  "detailsSummary",
-]);
+/** Blocks whose content is a line of text: their pieces (text, mentions) are joined as they are. */
+const TEXT_BLOCKS = new Set(["paragraph", "heading", "codeBlock", "detailsSummary"]);
 
-/** Plain text of a document, one line per block. Used for search. */
+/**
+ * Plain text of a document, one line per block. Used for search. Blocks that hold other blocks (list items, quotes,
+ * table cells, callouts) keep a line break between them, so that nested text stays separate words.
+ */
 export function prosemirrorToText(node: ProseMirrorNode): string {
   if (node.type === "text") return node.text ?? "";
+  if (node.type === "hardBreak") return "\n";
   if (node.type === "pageLink" || node.type === "pageMention") return String(node.attrs?.title ?? "");
   if (node.type === "dateMention") return String(node.attrs?.date ?? "").replace("T", " ");
   if (node.type === "userMention") return `@${String(node.attrs?.name ?? "")}`;
   if (node.type === "drawing") return drawingText(node.attrs?.strokes);
   if (node.type === "mathInline" || node.type === "mathBlock") return String(node.attrs?.latex ?? "");
   if (node.type === "buttonBlock") return String((node.attrs?.config as { label?: string } | undefined)?.label ?? "");
-  const inner = (node.content ?? []).map(prosemirrorToText).join(BLOCK_TYPES.has(node.type) ? "" : "\n");
+  const inner = (node.content ?? []).map(prosemirrorToText).join(TEXT_BLOCKS.has(node.type) ? "" : "\n");
   return inner.replace(/\n{2,}/g, "\n");
 }
 

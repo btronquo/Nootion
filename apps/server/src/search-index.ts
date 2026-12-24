@@ -4,6 +4,7 @@ import type { Db } from "./db/index.js";
 import { users } from "./db/schema.js";
 import { listProperties } from "./databases.js";
 import { cellText } from "./buttons.js";
+import { prosemirrorToText, type ProseMirrorNode } from "./collab.js";
 
 /**
  * Cells that go into the search index. Computed values (formulas, rollups, times, authors) are left out: they change
@@ -108,7 +109,39 @@ export function refreshCellsText(db: Db, max = 500): number {
   return stale.length;
 }
 
-/** Keeps the index of database values up to date in the background, a batch at a time. */
+/**
+ * Writes content_text again from the content, for the pages listed in content_text_stale (filled once by a migration
+ * when the way the text is written changed), at most `max` of them. Returns how many were done.
+ */
+export function refreshContentText(db: Db, max = 200): number {
+  const client = db.$client;
+  const stale = client
+    .prepare(
+      `SELECT s.page_id AS id, p.content_json AS json
+         FROM content_text_stale s LEFT JOIN pages p ON p.id = s.page_id
+        LIMIT ?`,
+    )
+    .all(max) as { id: string; json: string | null }[];
+  if (!stale.length) return 0;
+  const write = client.prepare(`UPDATE pages SET content_text = ? WHERE id = ? AND content_text IS NOT ?`);
+  const done = client.prepare(`DELETE FROM content_text_stale WHERE page_id = ?`);
+  client.transaction(() => {
+    for (const r of stale) {
+      if (r.json) {
+        try {
+          const text = prosemirrorToText(JSON.parse(r.json) as ProseMirrorNode).trim();
+          write.run(text, r.id, text);
+        } catch {
+          // Content that can't be read: its text stays as it was.
+        }
+      }
+      done.run(r.id);
+    }
+  })();
+  return stale.length;
+}
+
+/** Keeps the index of database values (and, after an upgrade, of page texts) up to date in the background, a batch at a time. */
 export function createSearchIndexer(db: Db, log?: { error: (obj: unknown, msg?: string) => void }) {
   let timer: NodeJS.Timeout | null = null;
   let stopped = false;
@@ -118,6 +151,7 @@ export function createSearchIndexer(db: Db, log?: { error: (obj: unknown, msg?: 
     let more = false;
     try {
       more = refreshCellsText(db, 500) === 500;
+      more = refreshContentText(db, 200) === 200 || more;
     } catch (err) {
       log?.error({ err }, "search index");
     }

@@ -14,7 +14,7 @@ import { fileStore, isFileBusy } from "./files.js";
  * sync journal and the audit log. A false "still used" only keeps a file; a missed use would lose one.
  */
 const NOT_USES =
-  /^(attachments|attachment_unused|pdf_highlights|sync_changes|sync_state|audit_events|search_stale|page_tasks_stale|__drizzle_migrations)$|^sqlite_|_fts/;
+  /^(attachments|attachment_unused|pdf_highlights|sync_changes|sync_state|audit_events|search_stale|page_tasks_stale|content_text_stale|__drizzle_migrations)$|^sqlite_|_fts/;
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 const DAY = 24 * 3_600_000;
