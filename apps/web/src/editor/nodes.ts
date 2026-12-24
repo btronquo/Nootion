@@ -154,7 +154,10 @@ export const PageLink = Node.create<{ live: boolean; hrefFor: (pageId: string) =
         class: `page-link${pageId ? "" : " page-link-private"}`,
         href: pageId ? this.options.hrefFor(pageId) : undefined,
       },
-      `📄 ${title || t("common.untitled")}`,
+      // Icon and title apart, so that only the title is underlined (index.css); the text still reads "📄 Title".
+      ["span", { class: "page-link-icon" }, "📄"],
+      " ",
+      ["span", { class: "page-link-title" }, title || t("common.untitled")],
     ];
   },
   renderText({ node }) {

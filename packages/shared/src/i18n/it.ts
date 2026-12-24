@@ -1085,6 +1085,8 @@ export const it: Catalogue = {
   "editor.italic": "Corsivo (Ctrl+I)",
   "editor.link": "Link",
   "editor.linkPrompt": "Indirizzo del link",
+  "editor.linkEdit": "Modifica",
+  "editor.linkPrivatePage": "Pagina non accessibile",
   "editor.noCommand": "Nessun comando",
   "editor.noHighlight": "Nessuna evidenziazione",
   "editor.noPage": "Nessuna pagina trovata",

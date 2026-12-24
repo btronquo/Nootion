@@ -1088,6 +1088,8 @@ export const de: Catalogue = {
   "editor.italic": "Kursiv (Strg+I)",
   "editor.link": "Link",
   "editor.linkPrompt": "Linkadresse",
+  "editor.linkEdit": "Bearbeiten",
+  "editor.linkPrivatePage": "Seite nicht zugänglich",
   "editor.noCommand": "Kein Befehl",
   "editor.noHighlight": "Keine Hervorhebung",
   "editor.noPage": "Keine Seite gefunden",

@@ -1079,6 +1079,8 @@ export const en = {
   "editor.italic": "Italic (Ctrl+I)",
   "editor.link": "Link",
   "editor.linkPrompt": "Link address",
+  "editor.linkEdit": "Edit",
+  "editor.linkPrivatePage": "Page you can't open",
   "editor.noCommand": "No command",
   "editor.noHighlight": "No highlight",
   "editor.noPage": "No page found",

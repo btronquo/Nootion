@@ -286,7 +286,16 @@ body {
   @apply mt-4 text-xl font-semibold;
 }
 .nootion-content a:not(.page-link):not(.file-attachment):not([data-pdf-block] a):not(.home-widget a):not(.metric-block a):not(.calendar-block a):not(.database-block a) {
-  @apply cursor-pointer text-blue-600 underline decoration-blue-300 underline-offset-2 dark:text-blue-400;
+  /* As in Notion: the colour of the text around it, with a soft line well under the letters, which darkens on hover.
+     No bright blue, which clashed with most themes; a theme still tints links through the text colour. */
+  @apply cursor-pointer underline decoration-1;
+  color: inherit;
+  text-underline-offset: 0.25em;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  transition: text-decoration-color var(--nt-dur-fast) ease-out;
+}
+.nootion-content a:not(.page-link):not(.file-attachment):not([data-pdf-block] a):not(.home-widget a):not(.metric-block a):not(.calendar-block a):not(.database-block a):hover {
+  text-decoration-color: currentColor;
 }
 .nootion-content ul {
   @apply list-disc pl-6;
@@ -996,8 +1005,33 @@ body.nt-dragging-column * {
 .nootion-content .file-attachment {
   @apply flex w-fit items-center gap-2 rounded-md border border-neutral-200 px-3 py-2 text-sm no-underline hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800;
 }
+/* A link to a page: its icon, then its title. Only the title is underlined, as in Notion, with room under the letters;
+   the icon is centred on the line of text, whatever it is (the generic page, an emoji, an uploaded image). */
 .nootion-content .page-link {
-  @apply rounded px-0.5 font-medium underline decoration-neutral-300 underline-offset-2 hover:bg-neutral-100 dark:decoration-neutral-600 dark:hover:bg-neutral-800;
+  @apply rounded px-0.5 font-medium no-underline hover:bg-neutral-100 dark:hover:bg-neutral-800;
+}
+.nootion-content .page-link-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.2em;
+  height: 1.2em;
+  line-height: 1;
+  vertical-align: -0.25em;
+}
+.nootion-content .page-link-icon > svg {
+  width: 1.05em;
+  height: 1.05em;
+  @apply text-neutral-400 dark:text-neutral-500;
+}
+.nootion-content .page-link-title {
+  @apply underline decoration-1;
+  text-underline-offset: 0.3em;
+  text-decoration-color: color-mix(in srgb, currentColor 30%, transparent);
+  transition: text-decoration-color var(--nt-dur-fast) ease-out;
+}
+.nootion-content .page-link:hover .page-link-title {
+  text-decoration-color: color-mix(in srgb, currentColor 60%, transparent);
 }
 .nootion-content .page-link-private {
   @apply cursor-default text-neutral-400 no-underline;
@@ -1005,7 +1039,7 @@ body.nt-dragging-column * {
 /* Blocks dragged over a link to a page (moveToPage.ts): the link lights up, and the line where they'd land on this
    page goes away; once dropped they fade until that page has them, and the link shows it took them. */
 .nootion-content .page-link.nt-drop-target {
-  @apply bg-blue-500/15 text-blue-700 decoration-blue-400 ring-2 ring-blue-500/60 dark:bg-blue-400/20 dark:text-blue-300;
+  @apply bg-blue-500/15 text-blue-700 ring-2 ring-blue-500/60 dark:bg-blue-400/20 dark:text-blue-300;
 }
 body.nt-dragging-over-link .nt-dropcursor {
   display: none;

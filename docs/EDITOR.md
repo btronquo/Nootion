@@ -56,6 +56,16 @@ without leaving it. They stay faded until that page has them; if it can't take t
 database), they stay where they were and a message says why. Items of a list arrive in a list like theirs. Undo
 (Ctrl+Z) brings them back here, and leaves the copy in the other page.
 
+## Links
+
+Links are written in the colour of the text around them, with a soft line under the letters that darkens on hover, so
+that they suit every colour theme. A link to a page shows the page's icon centred on the line, and only its title is
+underlined.
+
+Rest the mouse on a link to see where it leads: the address of a web link, or the page (its icon, its title and the
+pages above it) of a link to a page. The card has a button to copy the address and, on a page you can edit, *Edit* to
+change the address of a text link (an empty address removes the link and keeps the text).
+
 ## Text colour and highlight
 
 Select some text: the selection toolbar has an **A** button. It opens the nine colours that blocks already have,

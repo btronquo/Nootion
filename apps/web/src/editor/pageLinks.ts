@@ -12,7 +12,11 @@ const PAGE_HREF = /\/(?:page|p\/[^/?#]+)\/([A-Za-z0-9_-]+)\/?(?:[?#]|$)/;
 export function pageIdFromElement(el: HTMLElement): string | null {
   const id = el.getAttribute("data-page-link");
   if (id) return id;
-  const href = el.getAttribute("href") ?? "";
+  return pageIdFromHref(el.getAttribute("href") ?? "");
+}
+
+/** The page an address leads to: "/page/<id>" in the app, "/p/<token>/<id>" in a public view; null for anything else. */
+export function pageIdFromHref(href: string): string | null {
   return PAGE_HREF.exec(href)?.[1] ?? null;
 }
 

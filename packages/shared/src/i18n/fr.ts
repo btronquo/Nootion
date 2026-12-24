@@ -1086,6 +1086,8 @@ export const fr: Messages = {
   "editor.italic": "Italique (Ctrl+I)",
   "editor.link": "Lien",
   "editor.linkPrompt": "Adresse du lien",
+  "editor.linkEdit": "Modifier",
+  "editor.linkPrivatePage": "Page inaccessible",
   "editor.noCommand": "Aucune commande",
   "editor.noHighlight": "Sans surlignage",
   "editor.noPage": "Aucune page trouvée",
