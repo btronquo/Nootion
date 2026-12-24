@@ -34,6 +34,7 @@ import {
   RefreshCw,
   Scissors,
   Unlink,
+  SmilePlus,
 } from "lucide-react";
 import { OPTION_COLORS, TASK_REPEAT_CHOICES, blockAttachmentId, parseTaskRepeat, t, type MessageKey, type OptionColor } from "@nootion/shared";
 import { Popover } from "../database/Popover";
@@ -41,6 +42,7 @@ import { isMac } from "../components/QuickCapture";
 import { editedLabel } from "../components/EditedAt";
 import { copyText } from "../lib/browser";
 import { deleteFile } from "../lib/deleteFile";
+import { openCalloutIcon } from "./CalloutIconMenu";
 import { canTurnInto, currentKind, deleteBlock, duplicateBlock, moveBlock, stillThere, turnInto, type Block, type TurnInto } from "./blockActions";
 import { canColor, ensureBlockId, lastEdit, setBlockColor, type BlockColor } from "./blockAttrs";
 import { setTaskRepeat, taskRepeatLabel } from "./taskRepeat";
@@ -219,6 +221,13 @@ function clearMarkers(editor: Editor, current: { current: Block | null }): Middl
   };
 }
 
+/** The position of the callout that is `block` or directly holds it, or null. */
+function calloutAround(editor: Editor, block: Block): number | null {
+  if (block.node.type.name === "callout") return block.pos;
+  const $pos = editor.state.doc.resolve(block.pos);
+  return $pos.depth > 0 && $pos.parent.type.name === "callout" ? $pos.before() : null;
+}
+
 /** The list of an item that has a bullet or a number drawn left of it (not a to-do, whose box is inside the item). */
 function markerList(dom: HTMLElement): HTMLElement | null {
   if (dom.tagName !== "LI") return null;
@@ -349,6 +358,9 @@ function BlockMenu({
       ]
     : [];
 
+  // The callout of the block: itself, or the one holding it (the handle shown beside a callout's text is its paragraph's).
+  const calloutPos = group ? null : calloutAround(editor, block);
+
   // A to-do, or a list of a single to-do (the handle can point at either).
   const task = group
     ? null
@@ -420,6 +432,9 @@ function BlockMenu({
     : [
         ...(kinds.length ? [{ id: "turn", label: t("block.turnInto"), icon: <Repeat2 size={16} />, sub: "turn" as const, run: open("turn") }] : []),
         ...(colors.length ? [{ id: "color", label: t("block.color"), icon: <Palette size={16} />, sub: "color" as const, run: open("color") }] : []),
+        ...(calloutPos !== null
+          ? [{ id: "callout-icon", label: t("icon.change"), icon: <SmilePlus size={16} />, run: act(() => openCalloutIcon(editor, calloutPos)) }]
+          : []),
         ...(repeats.length
           ? [
               {

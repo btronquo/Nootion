@@ -17,6 +17,8 @@ import { markSaved } from "../lib/saved";
 import { useSession } from "../lib/session";
 import { keys, searchRowsToMention, useGroups, useRefreshPages, useUserDirectory } from "../lib/queries";
 import { baseExtensions } from "./extensions";
+import { LinkPreview } from "./LinkPreview";
+import { typedLinkAddress } from "./linkTargets";
 import { createSuggestionExtension } from "./suggestion";
 import { mentionItems, slashItems, type CommandContext } from "./commands";
 import { insertFiles } from "./upload";
@@ -28,6 +30,7 @@ import { SelectionPanels } from "./selectionPanel";
 import { PluginSelectionButtons } from "../plugins/SelectionMenus";
 import { PagePanels } from "../plugins/PagePanels";
 import { TextColorButton } from "./TextColorMenu";
+import { CalloutIconMenu } from "./CalloutIconMenu";
 import { BlockHandle } from "./BlockHandle";
 import { BlockShortcuts } from "./blockActions";
 import { BlockSelection, BlockSelectionKeys, blockRange } from "./blockSelection";
@@ -350,6 +353,8 @@ function CollabEditor({
       {/* Round buttons of plugins at the bottom right (the AI assistant's chat…). */}
       {editor && <PagePanels editor={editor} pageId={page.id} title={page.title} canEdit={canEdit} touch={touch} />}
       {editor && canEdit && <TableMenu editor={editor} />}
+      {/* Where a link leads, on hover. */}
+      {editor && !touch && <LinkPreview editor={editor} />}
       {editor && editable && !touch && (
         <BlockHandle
           editor={editor}
@@ -358,6 +363,7 @@ function CollabEditor({
           personName={(id) => qc.getQueryData<UserDirectoryEntry[]>(keys.users)?.find((u) => u.id === id)?.name}
         />
       )}
+      {editor && editable && <CalloutIconMenu editor={editor} />}
       {waiting && <SkeletonLines count={5} className="pt-1" />}
       {/* Shown once its content is there, fading in (the animation plays again when it stops being hidden). */}
       <EditorContent editor={editor} className={waiting ? "hidden" : "nt-fade"} />
@@ -445,13 +451,8 @@ function FormatMenu({ editor, pageId, onComment }: { editor: Editor; pageId: str
         title={t("editor.link")}
         onClick={() => {
           if (state.link) return editor.chain().focus().unsetLink().run();
-          const url = prompt(t("editor.linkPrompt"));
-          if (url)
-            editor
-              .chain()
-              .focus()
-              .setLink({ href: /^[a-z]+:/i.test(url) ? url : `https://${url}` })
-              .run();
+          const href = typedLinkAddress(prompt(t("editor.linkPrompt")) ?? "");
+          if (href) editor.chain().focus().setLink({ href }).run();
         }}
       >
         <LinkIcon size={15} />

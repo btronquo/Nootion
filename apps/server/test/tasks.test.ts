@@ -104,6 +104,42 @@ describe("tasks", () => {
     expect(res.done).toEqual([]);
   });
 
+  it("lists only the planned to-dos when asked, and says how many checkboxes it left out", async () => {
+    const recipe = await boris.createPage(ws, "Golden milk");
+    const work = await boris.createPage(ws, "Travail");
+    await writeContent(
+      app.collab,
+      app.db,
+      recipe,
+      doc(list(todo(false, [text("1 clou de girofle")]), todo(false, [text("Cannelle")]), todo(true, [text("Lait")]))),
+    );
+    await writeContent(
+      app.collab,
+      app.db,
+      work,
+      doc(
+        list(
+          todo(false, [text("Rendre le devis "), date("2026-11-20")]),
+          todo(false, [text("Relire "), person(borisId, "Boris")]),
+          todo(false, [text("Arroser")], { repeat: "1d" }),
+          todo(false, [text("Demander à "), person("someone-else", "Alice")]),
+        ),
+      ),
+    );
+
+    const all = await tasksOf(boris);
+    expect(all.tasks).toHaveLength(6);
+    expect(all.hidden).toBe(0);
+
+    const planned = await tasksOf(boris, "?planned=1");
+    expect(planned.tasks.map((t) => t.text).sort()).toEqual(["Arroser", "Relire @Boris", "Rendre le devis"]);
+    // The two ingredients and the to-do for someone else, still to do; the checked one doesn't count.
+    expect(planned.hidden).toBe(3);
+    // With the other filters too.
+    const dated = await tasksOf(boris, "?planned=1&dated=1");
+    expect(dated.tasks.map((t) => t.text)).toEqual(["Rendre le devis"]);
+  });
+
   it("notes when a to-do is checked in its page", async () => {
     const page = await boris.createPage(ws, "Courses");
     await writeContent(app.collab, app.db, page, doc(list(todo(false, [text("Pain")]), todo(false, [text("Lait")]))));

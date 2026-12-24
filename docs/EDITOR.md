@@ -56,6 +56,16 @@ without leaving it. They stay faded until that page has them; if it can't take t
 database), they stay where they were and a message says why. Items of a list arrive in a list like theirs. Undo
 (Ctrl+Z) brings them back here, and leaves the copy in the other page.
 
+## Links
+
+Links are written in the colour of the text around them, with a soft line under the letters that darkens on hover, so
+that they suit every colour theme. A link to a page shows the page's icon centred on the line, and only its title is
+underlined.
+
+Rest the mouse on a link to see where it leads: the address of a web link, or the page (its icon, its title and the
+pages above it) of a link to a page. The card has a button to copy the address and, on a page you can edit, *Edit* to
+change the address of a text link (an empty address removes the link and keeps the text).
+
 ## Text colour and highlight
 
 Select some text: the selection toolbar has an **A** button. It opens the nine colours that blocks already have,
@@ -107,6 +117,11 @@ API import) are kept as equations.
 **Tasks**, in the sidebar under *Notifications*, lists every to-do still unchecked in the pages you can read, in all
 your spaces and in the pages shared with you. To-dos are the checkboxes of the editor (type `[]` or choose *To-do
 list* in the "/" menu); database rows keep their own filtered views.
+
+Only the **planned** to-dos are listed at first: the ones with a date, a repeat or your `@name` (or one of your
+groups'). The other checkboxes of your pages (a recipe's ingredients, a packing list, a checklist imported from
+other tools) stay out of the way; a line says how many are left out. Tick **Every checkbox**, at the right of the
+filters, to list them all: the choice is remembered on this device, for the list and for the home widget.
 
 - **By page** (the default) shows the to-dos page by page, the pages changed last first, in the order of each page.
 - **By date** sorts them by the first date written in their line (`@friday`, `@2026-12-01`): *Overdue* (in red),

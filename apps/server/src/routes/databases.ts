@@ -4,6 +4,8 @@ import { z } from "zod";
 import {
   createDatabaseInput,
   createPropertyInput,
+  duplicatePropertyInput,
+  COMPUTED_TYPES,
   rowInput,
   moveRowInput,
   updatePropertyInput,
@@ -426,6 +428,52 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
     return {
       property: listProperties(db, req.params.id).find((p) => p.id === prop.id),
     };
+  });
+
+  /**
+   * A copy of a column, with its settings and its values, put right after it. A relation's copy is one-way (its twin
+   * stays with the original), and the copy of a sub-items or dependencies column is a plain relation.
+   */
+  app.post<{ Params: { id: string; propId: string } }>("/:id/properties/:propId/duplicate", async (req) => {
+    const user = requireUser(req);
+    const input = parseBody(duplicatePropertyInput, req.body);
+    requireDatabase(db, user.id, req.params.id, "editor", { structure: true });
+    const properties = listProperties(db, req.params.id);
+    const prop = properties.find((p) => p.id === req.params.propId);
+    if (!prop) throw notFound();
+    if (prop.type === "title") throw new HttpError(400, "title_duplicate", t("error.titleDuplicate"));
+    const config: PropertyConfig = structuredClone(prop.config);
+    delete config.twinPropertyId;
+    delete config.role;
+    delete config.shiftDependents;
+    if (prop.type === "relation") config.twinPropertyId = null;
+    // Values that the server works out (unique ids are given again below) are not copied.
+    const copies = !COMPUTED_TYPES.includes(prop.type) && prop.type !== "unique_id";
+    const id = randomUUID();
+    db.transaction((tx) => {
+      // Right after the original: the columns after it move one place on.
+      for (const p of properties) {
+        if (p.position > prop.position)
+          tx.update(databaseProperties)
+            .set({ position: p.position + 1 })
+            .where(eq(databaseProperties.id, p.id))
+            .run();
+      }
+      tx.insert(databaseProperties)
+        .values({ id, databaseId: req.params.id, name: input.name, type: prop.type, config, position: prop.position + 1 })
+        .run();
+      if (!copies) return;
+      for (const r of listRowPages(tx, req.params.id)) {
+        const value = r.props?.[prop.id];
+        if (value === undefined || value === null) continue;
+        tx.update(pages)
+          .set({ props: { ...r.props, [id]: structuredClone(value) } })
+          .where(eq(pages.id, r.id))
+          .run();
+      }
+    });
+    if (prop.type === "unique_id") assignUniqueIds(db, req.params.id);
+    return { property: listProperties(db, req.params.id).find((p) => p.id === id) };
   });
 
   app.delete<{ Params: { id: string; propId: string } }>("/:id/properties/:propId", async (req) => {

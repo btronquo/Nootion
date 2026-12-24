@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronDown, ChevronRight, GripVertical, Maximize2, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, EyeOff, GripVertical, Info, Maximize2, Plus, Trash2 } from "lucide-react";
 import { SkeletonLines } from "../components/Skeleton";
 import { plainClick, useOpenRow } from "../components/RowPeek";
 import {
@@ -215,6 +215,8 @@ export function TableView({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [menu, setMenu] = useState<{ propId: string; anchor: HTMLElement } | null>(null);
   const [adding, setAdding] = useState<HTMLElement | null>(null);
+  // "Insert left / right" of a column's menu: the type of the new column is picked next to that column.
+  const [inserting, setInserting] = useState<{ anchor: HTMLElement; propId: string; side: "left" | "right" } | null>(null);
   const [calcMenu, setCalcMenu] = useState<{ propId: string; anchor: HTMLElement } | null>(null);
   const [showHidden, setShowHidden] = useState<HTMLElement | null>(null);
   const [widths, setWidths] = useState<Record<string, number>>({});
@@ -314,11 +316,44 @@ export function TableView({
 
   const widthOf = (c: { prop: DatabaseProperty; col: ViewColumn }) => widths[c.prop.id] ?? c.col.width ?? defaultWidth(c.prop.type);
 
+  // Frozen columns: the first ones, up to the chosen one, stay in view (with the selection boxes before them) when the
+  // table scrolls sideways. Not on a phone, where a table shows as cards.
+  const frozenCount = visible.findIndex((c) => c.prop.id === view?.config.frozenUntil) + 1;
+  // Sticky insets count from inside the scroll area's padding (the margin of the rows' buttons, pl-12).
+  const gutterWidth = editable ? 32 : 0;
+  const frozenLefts: number[] = [];
+  for (let i = 0, left = gutterWidth; i < frozenCount; i++) {
+    frozenLefts.push(left);
+    left += widthOf(visible[i]);
+  }
+  const FROZEN = "z-[3] bg-white dark:bg-neutral-900";
+  const frozenAt = (i: number): { className: string; style: React.CSSProperties } | null =>
+    i < frozenCount
+      ? { className: `${FROZEN} ${i === frozenCount - 1 ? "shadow-[3px_0_4px_-3px_rgb(0_0_0/0.25)]" : ""}`, style: { position: "sticky", left: frozenLefts[i] } }
+      : null;
+  // The selection boxes stick too, and hide what scrolls under the rows' buttons' margin before them.
+  const frozenGutter =
+    frozenCount > 0
+      ? {
+          className: `${FROZEN} ${actions ? "before:absolute before:inset-y-0 before:right-full before:w-12 before:bg-white dark:before:bg-neutral-900" : ""}`,
+          style: { position: "sticky", left: 0 } as React.CSSProperties,
+        }
+      : { className: "", style: undefined };
+
   function saveColumns(next: ViewColumn[]) {
     if (view && actions && structure) actions.updateView.mutate({ viewId: view.id, config: { ...view.config, columns: next } });
   }
-  const currentColumns = () => columns.map((c) => ({ ...c.col, width: widths[c.prop.id] ?? c.col.width }));
+  const currentColumns = (): ViewColumn[] => columns.map((c) => ({ ...c.col, width: widths[c.prop.id] ?? c.col.width }));
   const setColumn = (propId: string, patch: Partial<ViewColumn>) => saveColumns(currentColumns().map((c) => (c.propertyId === propId ? { ...c, ...patch } : c)));
+
+  /** Puts a new column (not in the view's list yet) just before or after another one. */
+  function placeColumn(id: string, beside: string, side: "left" | "right") {
+    const cols = currentColumns().filter((c) => c.propertyId !== id);
+    const at = cols.findIndex((c) => c.propertyId === beside);
+    if (at < 0) return;
+    cols.splice(side === "left" ? at : at + 1, 0, { propertyId: id });
+    saveColumns(cols);
+  }
 
   /** Puts a column at another place among the visible ones (hidden columns keep theirs). */
   function moveColumn(id: string, to: number) {
@@ -433,10 +468,11 @@ export function TableView({
 
   /** Where a column is drawn while one is being moved. */
   function columnMotion(i: number, id: string): { className: string; style?: React.CSSProperties } {
-    if (!colDrag) return { className: "" };
-    if (id === colDrag.id) return { className: `nt-col-lifted ${colDrag.settling ? "nt-col-settling" : ""}` };
+    const frozen = frozenAt(i);
+    if (!colDrag) return frozen ?? { className: "" };
+    if (id === colDrag.id) return { className: `nt-col-lifted ${colDrag.settling ? "nt-col-settling" : ""} ${frozen?.className ?? ""}`, style: frozen?.style };
     const dx = shiftOf(i, colDrag.from, colDrag.to, colDrag.width);
-    return { className: "nt-col-shift", style: dx ? { transform: `translateX(${dx}px)` } : undefined };
+    return { className: `nt-col-shift ${frozen?.className ?? ""}`, style: { ...frozen?.style, ...(dx ? { transform: `translateX(${dx}px)` } : {}) } };
   }
 
   /** Copying a cell down (or up) its column, as in a spreadsheet: its handle is pulled over the cells to fill, and on
@@ -597,7 +633,7 @@ export function TableView({
             >
               {dropAt?.rowId === row.id && <div className={`pointer-events-none absolute inset-x-0 z-10 h-0.5 bg-blue-500 ${dropAt.before ? "-top-px" : "-bottom-px"}`} />}
               {actions && (
-                <div className="absolute right-full top-0 flex h-full items-start pr-0.5 pt-1.5 opacity-0 group-hover:opacity-100 has-[:focus-visible]:opacity-100" data-row-handle>
+                <div className="absolute right-full top-0 z-[4] flex h-full items-start pr-0.5 pt-1.5 opacity-0 group-hover:opacity-100 has-[:focus-visible]:opacity-100" data-row-handle>
                   {editable && (
                     <button
                       type="button"
@@ -635,7 +671,7 @@ export function TableView({
                   </button>
                 </div>
               )}
-              <div className={`${gutter} flex items-center justify-center`}>
+              <div className={`${gutter} ${frozenGutter.className} flex items-center justify-center`} style={frozenGutter.style}>
                 {editable && (
                   <input
                     type="checkbox"
@@ -683,6 +719,7 @@ export function TableView({
                         onChange={(value: CellValue) => actions?.updateCell.mutate({ rowId: row.id, propId: c.prop.id, value })}
                         onCreateOption={structure ? createOption(c.prop) : undefined}
                         onReorderOptions={structure ? reorderOptions(c.prop) : undefined}
+                        wrap={c.col.wrap}
                       />
                       </div>
                     </div>
@@ -701,6 +738,7 @@ export function TableView({
                       onChange={(value: CellValue) => actions?.updateCell.mutate({ rowId: row.id, propId: c.prop.id, value })}
                       onCreateOption={structure ? createOption(c.prop) : undefined}
                       onReorderOptions={structure ? reorderOptions(c.prop) : undefined}
+                      wrap={c.col.wrap}
                     />
                   )}
                   {c.prop.type === "title" && (
@@ -747,7 +785,7 @@ export function TableView({
   const renderCalcs = (calcRows: DatabaseRow[]) =>
     (structure || Object.keys(view?.config.calculations ?? {}).length > 0) && (
             <div role="row" aria-label={t("table.calculations")} className="group/calc flex">
-              <div className={gutter} />
+              <div className={`${gutter} ${frozenGutter.className}`} style={frozenGutter.style} />
               {visible.map((c, i) => {
                 const fn = view?.config.calculations?.[c.prop.id];
                 const result = fn ? calcColumn(data, c.prop, fn, calcRows) : null;
@@ -827,7 +865,7 @@ export function TableView({
         >
           {/* Header */}
           <div role="row" className="flex border-b border-neutral-200 text-neutral-500 dark:border-neutral-800">
-            <div className={`${gutter} flex items-center justify-center`}>
+            <div className={`${gutter} ${frozenGutter.className} flex items-center justify-center`} style={frozenGutter.style}>
               {editable && (
                 <input
                   type="checkbox"
@@ -842,6 +880,9 @@ export function TableView({
             {visible.map((c, i) => {
               const motion = columnMotion(i, c.prop.id);
               const compact = isCompact(widthOf(c));
+              const description = c.prop.config.description;
+              // Hovering the header shows the column's name and what it is for.
+              const tip = description ? `${c.prop.name}\n${description}` : compact ? c.prop.name : undefined;
               return (
               <div
                 key={c.prop.id}
@@ -854,15 +895,17 @@ export function TableView({
                   disabled={!structure}
                   onClick={(e) => setMenu({ propId: c.prop.id, anchor: e.currentTarget })}
                   aria-label={compact ? c.prop.name : undefined}
-                  title={compact ? c.prop.name : undefined}
+                  aria-description={description || undefined}
+                  title={tip}
                   className={`flex w-full items-center gap-1.5 py-1.5 text-left enabled:hover:bg-neutral-100 dark:enabled:hover:bg-neutral-800 ${compact ? "justify-center px-0" : "px-2"}`}
                 >
                   <PropertyIcon type={c.prop.type} size={14} />
                   {!compact && (
-                    <span className="truncate" title={c.prop.name}>
+                    <span className="truncate" title={description ? undefined : c.prop.name}>
                       {c.prop.name}
                     </span>
                   )}
+                  {!compact && description && <Info size={12} className="shrink-0 text-neutral-400" aria-hidden data-property-description-mark />}
                 </button>
                 {structure && (
                   <div
@@ -878,8 +921,8 @@ export function TableView({
                 <Plus size={16} />
               </button>
             )}
-            {hidden.length > 0 && (
-              <button onClick={(e) => setShowHidden(e.currentTarget)} className="shrink-0 px-2 text-xs hover:text-neutral-800 dark:hover:text-neutral-200">
+            {hidden.length > 0 && view?.config.showHiddenCount !== false && (
+              <button data-hidden-columns onClick={(e) => setShowHidden(e.currentTarget)} className="shrink-0 px-2 text-xs hover:text-neutral-800 dark:hover:text-neutral-200">
                 {t("table.hidden", { count: hidden.length })}
               </button>
             )}
@@ -973,6 +1016,21 @@ export function TableView({
                     setMenu(null);
                   }
             }
+            wrapped={!!columns.find((c) => c.prop.id === menuProp.id)?.col.wrap}
+            onWrap={(wrap) => setColumn(menuProp.id, { wrap: wrap || undefined })}
+            frozen={visible.some((c, i) => c.prop.id === menuProp.id && i < frozenCount)}
+            onFreeze={(freeze) => {
+              if (view && structure) actions.updateView.mutate({ viewId: view.id, config: { ...view.config, frozenUntil: freeze ? menuProp.id : null } });
+              setMenu(null);
+            }}
+            onInsert={(side) => {
+              setInserting({ anchor: menu.anchor, propId: menuProp.id, side });
+              setMenu(null);
+            }}
+            onDuplicated={(copy) => {
+              placeColumn(copy.id, menuProp.id, "right");
+              setMenu(null);
+            }}
             onDeleted={() => setMenu(null)}
           />
         </Popover>
@@ -1011,6 +1069,21 @@ export function TableView({
         </Popover>
       )}
 
+      {inserting && actions && (
+        <Popover anchor={inserting.anchor} onClose={() => setInserting(null)} width={260}>
+          <NewPropertyPicker
+            data={data}
+            actions={actions}
+            onPicked={() => setInserting(null)}
+            onAdded={(property, needsSettings) => {
+              if (!property) return;
+              placeColumn(property.id, inserting.propId, inserting.side);
+              if (needsSettings) setMenu({ propId: property.id, anchor: inserting.anchor });
+            }}
+          />
+        </Popover>
+      )}
+
       {showHidden && (
         <Popover anchor={showHidden} onClose={() => setShowHidden(null)} width={220}>
           {hidden.map((c) => (
@@ -1030,6 +1103,22 @@ export function TableView({
               {structure && <span className="ml-auto text-xs text-blue-600">{t("common.show")}</span>}
             </button>
           ))}
+          {structure && view && (
+            // The button itself can go: the hidden columns stay in the Properties menu of the view bar.
+            <div className="mt-1 border-t border-neutral-200 pt-1 dark:border-neutral-700">
+              <button
+                onClick={() => {
+                  actions!.updateView.mutate({ viewId: view.id, config: { ...view.config, showHiddenCount: false } });
+                  setShowHidden(null);
+                }}
+                title={t("table.hideHiddenCountHelp")}
+                className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                data-hide-hidden-count
+              >
+                <EyeOff size={14} /> {t("table.hideHiddenCount")}
+              </button>
+            </div>
+          )}
         </Popover>
       )}
     </div>

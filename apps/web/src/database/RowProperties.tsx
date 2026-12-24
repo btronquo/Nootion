@@ -40,6 +40,8 @@ interface RowData {
  * shows on hover.
  */
 export function PropertyLabel({ prop, onOpen }: { prop: DatabaseProperty; onOpen?: (anchor: HTMLElement) => void }) {
+  // With its description, if it has one.
+  const tip = prop.config.description ? `${prop.name}\n${prop.config.description}` : prop.name;
   const inner = (
     <>
       <span className="mt-[3px] flex">
@@ -53,7 +55,7 @@ export function PropertyLabel({ prop, onOpen }: { prop: DatabaseProperty; onOpen
     return (
       <button
         type="button"
-        title={prop.name}
+        title={tip}
         onClick={(e) => onOpen(e.currentTarget)}
         className="-ml-1 flex w-32 shrink-0 items-start gap-1.5 rounded px-1 py-1.5 text-left text-neutral-500 hover:bg-neutral-100 sm:w-40 dark:hover:bg-neutral-800"
         data-property-label
@@ -62,7 +64,7 @@ export function PropertyLabel({ prop, onOpen }: { prop: DatabaseProperty; onOpen
       </button>
     );
   return (
-    <div title={prop.name} className="flex w-32 shrink-0 items-start gap-1.5 py-1.5 text-neutral-500 sm:w-40">
+    <div title={tip} className="flex w-32 shrink-0 items-start gap-1.5 py-1.5 text-neutral-500 sm:w-40">
       {inner}
     </div>
   );
