@@ -979,6 +979,34 @@ body.nt-resizing-columns * {
     box-shadow var(--nt-dur-base) var(--nt-ease-out);
   box-shadow: none;
 }
+/* Options of a select being moved (useOptionDrag.ts): the option, lifted, follows the pointer and the others slide
+   aside to open its place; dropped, it glides into it. */
+[data-option-shift] {
+  transition: transform var(--nt-dur-base) var(--nt-ease-out);
+}
+[data-option-lifted] {
+  position: relative;
+  z-index: 20;
+  pointer-events: none;
+  box-shadow:
+    0 6px 16px -6px rgb(0 0 0 / 0.3),
+    0 1px 3px rgb(0 0 0 / 0.12);
+  @apply bg-white dark:bg-neutral-800;
+}
+[data-option-lifted][data-option-settling] {
+  transition:
+    transform var(--nt-dur-base) var(--nt-ease-out),
+    box-shadow var(--nt-dur-base) var(--nt-ease-out);
+  box-shadow: none;
+}
+body.nt-dragging-option,
+body.nt-dragging-option * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+body.nt-dragging-option [data-drag-item] {
+  pointer-events: none;
+}
 body.nt-filling-cells,
 body.nt-filling-cells * {
   cursor: ns-resize !important;
@@ -991,7 +1019,9 @@ body.nt-dragging-column * {
 }
 @media (prefers-reduced-motion: reduce) {
   .nt-col-shift,
-  .nt-col-lifted.nt-col-settling {
+  .nt-col-lifted.nt-col-settling,
+  [data-option-shift],
+  [data-option-lifted][data-option-settling] {
     transition: none;
   }
 }

@@ -29,7 +29,8 @@ import {
 } from "@nootion/shared";
 import { colorLabel, CURRENCIES, OPTION_CLASSES, typeLabel } from "./format";
 import { useDatabase } from "./hooks";
-import { canMove, moveOption, moveOptionTo } from "./optionOrder";
+import { canMove, moveOption, placeOption } from "./optionOrder";
+import { useOptionDrag } from "./useOptionDrag";
 import { pageTitle } from "../lib/tree";
 import { ButtonEditor } from "../buttons/ButtonEditor";
 import { newOption, statusGroupLabel } from "./OptionPicker";
@@ -339,18 +340,23 @@ function DescriptionEditor({ prop, onChange, field }: { prop: DatabaseProperty; 
 function OptionsEditor({ prop, onChange }: { prop: DatabaseProperty; onChange: (config: PropertyConfig) => void }) {
   const options = prop.config.options ?? [];
   const status = prop.type === "status";
-  const [dragged, setDragged] = useState<string | null>(null);
-  const [over, setOver] = useState<string | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const set = (next: SelectOption[]) => onChange({ ...prop.config, options: next });
   const patch = (id: string, change: Partial<SelectOption>) => set(options.map((x) => (x.id === id ? { ...x, ...change } : x)));
   const move = (id: string, delta: -1 | 1) => {
     const next = moveOption(options, status, id, delta);
     if (next !== options) set(next);
   };
-  const endDrag = () => {
-    setDragged(null);
-    setOver(null);
-  };
+  const { dragging, startDrag } = useOptionDrag(
+    listRef,
+    options.map((o) => `${o.id}:${statusGroupOf(o)}`).join(),
+    (id, place) => {
+      const next = placeOption(options, status, id, place);
+      if (next === options) return false;
+      set(next);
+      return true;
+    },
+  );
   const arrow = (o: SelectOption, delta: -1 | 1) => {
     const label = t(delta < 0 ? "option.moveUp" : "option.moveDown", { name: o.name });
     return (
@@ -366,35 +372,14 @@ function OptionsEditor({ prop, onChange }: { prop: DatabaseProperty; onChange: (
     );
   };
   const row = (o: SelectOption) => (
-    <div
-      key={o.id}
-      className={`flex items-center gap-1 rounded ${dragged === o.id ? "opacity-40" : ""} ${over === o.id && dragged !== o.id ? "ring-1 ring-blue-400" : ""}`}
-      onDragOver={(e) => {
-        if (!dragged) return;
-        e.preventDefault();
-        e.dataTransfer.dropEffect = "move";
-        if (over !== o.id) setOver(o.id);
-      }}
-      onDrop={(e) => {
-        if (!dragged) return;
-        e.preventDefault();
-        const next = moveOptionTo(options, status, dragged, o.id);
-        endDrag();
-        if (next !== options) set(next);
-      }}
-    >
+    <div key={o.id} data-drag-item data-drag-id={o.id} className="flex items-center gap-1 rounded">
       {options.length > 1 && (
         // Dragging works with a mouse; on a touch screen the arrows do the same.
         <span
-          draggable
-          title={t("option.drag")}
-          onDragStart={(e) => {
-            e.dataTransfer.effectAllowed = "move";
-            e.dataTransfer.setData("text/plain", o.name);
-            setDragged(o.id);
-          }}
-          onDragEnd={endDrag}
-          className="flex shrink-0 cursor-grab text-neutral-300 hover:text-neutral-500 active:cursor-grabbing pointer-coarse:hidden dark:text-neutral-600 dark:hover:text-neutral-400"
+          title={dragging ? undefined : t("option.drag")}
+          onPointerDown={(e) => startDrag(e, o.id)}
+          onMouseDown={(e) => e.preventDefault()}
+          className="flex shrink-0 cursor-grab touch-none text-neutral-300 hover:text-neutral-500 active:cursor-grabbing pointer-coarse:hidden dark:text-neutral-600 dark:hover:text-neutral-400"
         >
           <GripVertical size={13} />
         </span>
@@ -456,11 +441,11 @@ function OptionsEditor({ prop, onChange }: { prop: DatabaseProperty; onChange: (
   return (
     <div>
       <span className="mb-0.5 block text-xs text-neutral-500">{t("property.options")}</span>
-      <div className="max-h-72 space-y-1 overflow-y-auto">
+      <div ref={listRef} className="max-h-72 space-y-1 overflow-y-auto">
         {status
           ? STATUS_GROUPS.map((g) => (
               <div key={g} className="space-y-1 pb-1">
-                <div className="flex items-center justify-between px-1 pt-1 text-xs font-medium text-neutral-500">
+                <div data-drag-item data-drag-group={g} className="flex items-center justify-between px-1 pt-1 text-xs font-medium text-neutral-500">
                   {statusGroupLabel(g)}
                   <button
                     title={t("status.addOption")}

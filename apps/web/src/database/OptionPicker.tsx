@@ -5,7 +5,8 @@ import { OPTION_CLASSES } from "./format";
 import { t } from "@nootion/shared";
 import { randomId } from "../lib/browser";
 import { usePopoverSide } from "./Popover";
-import { moveOptionTo, pinnedFirst, startIndex } from "./optionOrder";
+import { pinnedFirst, placeOption, startIndex } from "./optionOrder";
+import { useOptionDrag } from "./useOptionDrag";
 
 /** An option's pill; a status shows a dot before its name, like Notion, filled as the work advances. */
 export function OptionChip({ option, status }: { option: SelectOption; status?: boolean }) {
@@ -72,16 +73,15 @@ export function OptionPicker({
   // Opened above the cell: the input goes at the bottom, against the cell, and the options above it.
   const above = usePopoverSide() === "top";
   const listRef = useRef<HTMLDivElement>(null);
-  const [dragged, setDragged] = useState<string | null>(null);
-  const [over, setOver] = useState<string | null>(null);
   const stored = prop.config.options ?? [];
   const draggable = !!onReorder && !query && stored.length > 1;
-  const endDrag = () => {
-    setDragged(null);
-    setOver(null);
-  };
-  // Where a dragged option would land: under the target when it comes from above, over it otherwise.
-  const dropBelow = (targetId: string) => !!dragged && stored.findIndex((o) => o.id === dragged) < stored.findIndex((o) => o.id === targetId);
+  const pinnedSet = new Set(pinned);
+  const { dragging, startDrag } = useOptionDrag(listRef, stored.map((o) => `${o.id}:${statusGroupOf(o)}`).join(), (id, place) => {
+    const next = placeOption(stored, status, id, place);
+    if (next === stored || !onReorder) return false;
+    onReorder(next);
+    return true;
+  });
   const uid = useId();
 
   useEffect(() => {
@@ -168,46 +168,30 @@ export function OptionPicker({
           ({ g, list }) =>
             (!g || list.length > 0) && (
               <div key={g ?? "all"} role="presentation">
-                {g && <p className="px-2 pb-0.5 pt-1.5 text-xs text-neutral-500">{statusGroupLabel(g)}</p>}
+                {g && (
+                  <p data-drag-item data-drag-group={g} className="px-2 pb-0.5 pt-1.5 text-xs text-neutral-500">
+                    {statusGroupLabel(g)}
+                  </p>
+                )}
                 {list.map((o) => {
                   const i = visible.indexOf(o);
-                  const marker =
-                    over === o.id && dragged && dragged !== o.id
-                      ? dropBelow(o.id)
-                        ? "shadow-[inset_0_-2px_0_0_#60a5fa]"
-                        : "shadow-[inset_0_2px_0_0_#60a5fa]"
-                      : "";
                   return (
                     <div
                       key={o.id}
                       role="presentation"
-                      className={`group/option relative flex items-center rounded ${dragged === o.id ? "opacity-40" : ""} ${marker}`}
-                      onDragOver={(e) => {
-                        if (!dragged) return;
-                        e.preventDefault();
-                        e.dataTransfer.dropEffect = "move";
-                        if (over !== o.id) setOver(o.id);
-                      }}
-                      onDrop={(e) => {
-                        if (!dragged || !onReorder) return;
-                        e.preventDefault();
-                        const next = moveOptionTo(stored, status, dragged, o.id);
-                        endDrag();
-                        if (next !== stored) onReorder(next);
-                      }}
+                      data-drag-item
+                      data-drag-id={o.id}
+                      // The options ticked as a multi-select opened stay first: each part is reordered on its own.
+                      data-drag-segment={pinnedSet.has(o.id) ? "pinned" : undefined}
+                      className="relative flex items-center rounded"
                     >
                       {draggable && (
-                        // Shown on hover, with a mouse only: on a touch screen the column's settings have arrows instead.
+                        // Always shown, as in Notion, with a mouse only: on a touch screen the column's settings have arrows instead.
                         <span
-                          draggable
-                          title={t("option.drag")}
-                          onDragStart={(e) => {
-                            e.dataTransfer.effectAllowed = "move";
-                            e.dataTransfer.setData("text/plain", o.name);
-                            setDragged(o.id);
-                          }}
-                          onDragEnd={endDrag}
-                          className="absolute left-0 z-10 flex h-full cursor-grab items-center text-neutral-400 opacity-0 hover:text-neutral-600 active:cursor-grabbing group-hover/option:opacity-100 pointer-coarse:hidden dark:hover:text-neutral-200"
+                          title={dragging ? undefined : t("option.drag")}
+                          onPointerDown={(e) => startDrag(e, o.id)}
+                          onMouseDown={(e) => e.preventDefault()}
+                          className="absolute left-0 z-10 flex h-full cursor-grab touch-none items-center text-neutral-300 hover:text-neutral-600 active:cursor-grabbing pointer-coarse:hidden dark:text-neutral-600 dark:hover:text-neutral-300"
                         >
                           <GripVertical size={14} />
                         </span>
@@ -218,7 +202,7 @@ export function OptionPicker({
                         role="option"
                         aria-selected={selected.includes(o.id)}
                         tabIndex={-1}
-                        onMouseMove={() => i !== current && setActive(i)}
+                        onMouseMove={() => !dragging && i !== current && setActive(i)}
                         onClick={() => toggle(o.id)}
                         className={`${rowClass(i)} justify-between gap-2 ${draggable ? "pl-4" : ""}`}
                       >
