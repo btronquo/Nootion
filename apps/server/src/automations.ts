@@ -10,6 +10,8 @@ import {
   type Automation,
   type AutomationTrigger,
   type ButtonStep,
+  type Locale,
+  tIn,
 } from "@nootion/shared";
 import { z } from "zod";
 import type { Db } from "./db/index.js";
@@ -18,6 +20,7 @@ import { listProperties, getRowPage, listRowPages, toRow } from "./databases.js"
 import { getPageRole } from "./permissions.js";
 import { actingAs, cellText, runButton } from "./buttons.js";
 import { INTERNAL_HEADER, INTERNAL_SECRET } from "./internal.js";
+import { templateOutsiders } from "./recurrences.js";
 
 /** Marks the API calls automations make: what they change doesn't set off automations again. */
 export const AUTOMATION_HEADER = "x-nootion-automation";
@@ -118,6 +121,12 @@ export function createAutomations(app: FastifyInstance) {
         .array(buttonStepSchema)
         .parse(a.steps)
         .filter((s: ButtonStep) => s.type !== "open");
+      // A template someone else may edit only goes where they may write too (see templateOutsiders).
+      for (const step of steps) {
+        if (step.type !== "create_page" || !step.templateId) continue;
+        const outsiders = templateOutsiders(db, step.templateId, step.parentId ?? rowId ?? a.databaseId);
+        if (outsiders.length) throw new Error(tIn(author.locale as Locale, "recurrence.templateEditors", { names: outsiders.join(", ") }));
+      }
       await runButton(
         app,
         runner,

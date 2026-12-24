@@ -103,4 +103,24 @@ describe("recurring templates", () => {
     expect((await boris.delete(`/api/pages/${tpl}/recurrence`)).statusCode).toBe(200);
     expect((await boris.get(`/api/pages/${tpl}/recurrence`)).json().recurrence).toBeNull();
   });
+  it("don't copy a template someone may edit into a page they can't", async () => {
+    const journal = await boris.createPage(ws, "Journal privé");
+    const tpl = await boris.createPage(ws, "Modèle partagé");
+    await boris.patch(`/api/pages/${tpl}`, { template: true });
+    const { recurrence } = (await schedule(tpl, { parentId: journal })).json();
+    const alice = await inviteUser(app, boris, { name: "Alice", email: "alice@example.com", password: "alice-password" });
+    await boris.put(`/api/pages/${tpl}/shares`, { userId: await alice.id(), role: "editor" });
+    // Already scheduled: the next run fails and says why.
+    await app.recurrences.tick(new Date(new Date(recurrence.nextRunAt).getTime() + 1000));
+    const pagesIn = (await boris.get(`/api/workspaces/${ws}/pages`)).json().pages.filter((p: { parentId: string }) => p.parentId === journal);
+    expect(pagesIn).toEqual([]);
+    expect((await boris.get(`/api/pages/${tpl}/recurrence`)).json().recurrence.lastError).toMatch(/Alice/);
+    // Saved again: refused at once.
+    const res = await schedule(tpl, { parentId: journal });
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error).toBe("template_editors");
+    // With access to the journal, it goes.
+    await boris.put(`/api/pages/${journal}/shares`, { userId: await alice.id(), role: "editor" });
+    expect((await schedule(tpl, { parentId: journal })).statusCode).toBe(200);
+  });
 });

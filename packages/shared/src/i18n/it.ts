@@ -2045,6 +2045,7 @@ export const it: Catalogue = {
   "publicForm.thanks": "Grazie, la tua risposta è stata inviata.",
   "recurrence.badColumn": "Scegli una colonna data di questo database.",
   "recurrence.badParent": "Scegli una pagina che puoi modificare in cui mettere le nuove pagine.",
+  "recurrence.templateEditors": "Questo modello può essere modificato da persone che non possono modificare la pagina in cui crea le sue pagine: {names}. Togli loro la modifica del modello o scegli una pagina che possono modificare.",
   "recurrence.badTimeZone": "Fuso orario sconosciuto.",
   "recurrence.button": "Ripeti",
   "recurrence.daily": "Ogni giorno",
