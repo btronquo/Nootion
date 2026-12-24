@@ -12,18 +12,27 @@ const MAX_LENGTH = 100_000;
 const MIN_RELEVANCE = 5;
 
 type Span = { from: number; to: number; className: string };
-type Highlight = { spans: Span[]; detected: string | null; version: number };
+/** `waiting`: coloured without a grammar that was still loading, so coloured again once it arrives. */
+type Highlight = { spans: Span[]; detected: string | null; version: number; waiting: boolean };
 
-// Bumped each time a grammar arrives: blocks waiting for it are coloured again.
+// Bumped each time grammars arrive: only the blocks that were waiting for one are coloured again.
 let version = 0;
 const views = new Set<EditorView>();
 const refresh = () => {
   version++;
   for (const view of views) if (!view.isDestroyed) view.dispatch(view.state.tr.setMeta(key, true).setMeta("addToHistory", false));
 };
+// Grammars already asked for. Each one is asked for once however many blocks need it, so a page with hundreds of
+// blocks is coloured again once, not once per block. One that failed to load (offline) isn't asked for again, or
+// each refresh would ask for it and refresh again, endlessly; its blocks stay plain until the page is reloaded.
+const requested = new Set<string>();
 const request = (ids: string[]) => {
-  const missing = ids.filter((id) => !isLoaded(id));
-  if (missing.length) void Promise.all(missing.map(loadLanguage)).then(refresh);
+  const missing = ids.filter((id) => !isLoaded(id) && !requested.has(id));
+  if (!missing.length) return;
+  for (const id of missing) requested.add(id);
+  void Promise.all(missing.map(loadLanguage)).then(() => {
+    if (missing.some(isLoaded)) refresh();
+  });
 };
 
 type HastNode = { type: string; value?: string; children?: HastNode[]; properties?: { className?: string[] } };
@@ -44,8 +53,8 @@ const cache = new WeakMap<PMNode, Highlight>();
 /** The colours of a block, from its offset 0; empty while its grammar loads. */
 export function highlightBlock(node: PMNode): Highlight {
   const cached = cache.get(node);
-  if (cached && cached.version === version) return cached;
-  const result: Highlight = { spans: [], detected: null, version };
+  if (cached && (!cached.waiting || cached.version === version)) return cached;
+  const result: Highlight = { spans: [], detected: null, version, waiting: false };
   const text = node.textContent;
   const name = node.attrs.language as string | null;
   if (text && text.length <= MAX_LENGTH) {
@@ -54,7 +63,10 @@ export function highlightBlock(node: PMNode): Highlight {
       const id = resolveLanguage(name);
       if (id && id !== PLAIN_TEXT && id !== MERMAID) {
         if (isLoaded(id)) tree = lowlight.highlight(id, text);
-        else request([id]);
+        else {
+          result.waiting = true;
+          request([id]);
+        }
       }
     } else if (DETECTED.every(isLoaded)) {
       const guess = lowlight.highlightAuto(text, { subset: DETECTED });
@@ -62,7 +74,10 @@ export function highlightBlock(node: PMNode): Highlight {
         tree = guess;
         result.detected = guess.data?.language ?? null;
       }
-    } else request(DETECTED);
+    } else {
+      result.waiting = true;
+      request(DETECTED);
+    }
     if (tree) flatten(tree.children as HastNode[], [], result.spans, { pos: 0 });
   }
   cache.set(node, result);
