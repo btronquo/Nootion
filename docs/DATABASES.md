@@ -158,9 +158,10 @@ every cell passed over takes that cell's value. Only that cell is copied, not th
 
 ## Acting on several rows
 
-Rows can be ticked in the table, board, gallery and list layouts: the box shows when the pointer is over a row or a
-card (on a phone, a long press on a card ticks it). While some are ticked, a click on a card ticks or unticks it
-instead of opening it, and a bar above the view offers:
+Rows can be ticked in every layout (table, board, gallery, list, calendar and timeline): the box shows when the
+pointer is over a row, a card or a calendar entry, and Shift+click ticks one too (on a phone, a long press ticks it).
+In a timeline the box is beside the row's title. While some are ticked, a click on a card, an entry or a bar ticks or
+unticks it instead of opening it, and a bar above the view offers:
 
 - **Edit**: pick a column, then the value every ticked row gets. Checkbox columns are ticked or unticked; select and
   status columns take one option; multi-select columns can **add** options to the ones each row has, **remove** some,

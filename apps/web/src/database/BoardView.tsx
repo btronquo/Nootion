@@ -226,7 +226,7 @@ export function BoardView({
                 {...pick.bind(item.row.id)}
                 onClick={(e) => {
                   // Links inside the card (relations, files) keep their own behaviour.
-                  if (!(e.target as HTMLElement).closest("a") && !pick.click(item.row.id)) openRow(rowHref(item.row));
+                  if (!(e.target as HTMLElement).closest("a") && !pick.click(item.row.id, e)) openRow(rowHref(item.row));
                 }}
                 aria-label={item.row.title || t("common.untitled")}
                 aria-selected={selection ? selection.selected.has(item.row.id) : undefined}

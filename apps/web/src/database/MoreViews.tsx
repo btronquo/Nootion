@@ -109,7 +109,7 @@ export function ListView(props: MoreViewProps) {
           <li
             key={row.id}
             {...pick.bind(row.id)}
-            onClick={(e) => !(e.target as HTMLElement).closest("a") && !pick.click(row.id) && openRow(rowHref(row))}
+            onClick={(e) => !(e.target as HTMLElement).closest("a") && !pick.click(row.id, e) && openRow(rowHref(row))}
             aria-label={row.title || t("common.untitled")}
             aria-selected={selection ? selection.selected.has(row.id) : undefined}
             className={`group flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-0.5 rounded px-2 py-1.5 hover:bg-neutral-50 dark:hover:bg-neutral-800/60 ${selection?.selected.has(row.id) ? "bg-blue-50 dark:bg-blue-950/40" : ""}`}
@@ -166,7 +166,7 @@ export function GalleryView(props: MoreViewProps) {
         <article
           key={row.id}
           {...pick.bind(row.id)}
-          onClick={(e) => !(e.target as HTMLElement).closest("a") && !pick.click(row.id) && openRow(rowHref(row))}
+          onClick={(e) => !(e.target as HTMLElement).closest("a") && !pick.click(row.id, e) && openRow(rowHref(row))}
           aria-label={row.title || t("common.untitled")}
           aria-selected={selection ? selection.selected.has(row.id) : undefined}
           className={`${card} group relative flex cursor-pointer flex-col hover:bg-neutral-50 dark:hover:bg-neutral-700/60 ${selection?.selected.has(row.id) ? "ring-2 ring-blue-500" : ""}`}
