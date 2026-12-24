@@ -160,11 +160,11 @@ export function DatabaseViews(props: ViewProps) {
         </div>
       ) : view?.type === "timeline" ? (
         <div className="pt-2">
-          <TimelineView {...props} view={view} ctx={ctx} rows={rows} editable={editable} />
+          <TimelineView {...props} view={view} ctx={ctx} rows={rows} editable={editable} selection={editable ? selection : undefined} />
         </div>
       ) : view?.type === "calendar" ? (
         <div className="pt-2">
-          <CalendarView {...props} view={view} ctx={ctx} rows={rows} editable={editable} />
+          <CalendarView {...props} view={view} ctx={ctx} rows={rows} editable={editable} selection={editable ? selection : undefined} />
         </div>
       ) : (
         <TableView {...props} view={view} ctx={ctx} rows={rows} selection={selection} />

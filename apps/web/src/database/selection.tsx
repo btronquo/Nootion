@@ -38,10 +38,16 @@ export function toggleRow(selection: RowSelection, rowId: string) {
   });
 }
 
-/** The tick box of a card or a line: shown on hover, and on every card once something is selected. */
-export function SelectBox({ row, selection, className = "" }: { row: DatabaseRow; selection: RowSelection; className?: string }) {
+/**
+ * The tick box of a card or a line: shown on hover, and on every card once something is selected. `compact` (the small
+ * entries of a calendar) takes no room until then.
+ */
+export function SelectBox({ row, selection, className = "", compact }: { row: DatabaseRow; selection: RowSelection; className?: string; compact?: boolean }) {
   const checked = selection.selected.has(row.id);
   const shown = checked || selection.selected.size > 0;
+  const hidden = compact
+    ? "hidden group-hover:inline-block group-focus-within:inline-block [@media(hover:none)]:!hidden"
+    : "opacity-0 group-hover:opacity-60 [@media(hover:none)]:hidden";
   return (
     <input
       type="checkbox"
@@ -52,7 +58,7 @@ export function SelectBox({ row, selection, className = "" }: { row: DatabaseRow
       onClick={(e) => e.stopPropagation()}
       onPointerDown={(e) => e.stopPropagation()}
       onChange={() => toggleRow(selection, row.id)}
-      className={`h-3.5 w-3.5 shrink-0 cursor-pointer accent-blue-600 transition-opacity focus-visible:opacity-100 ${shown ? "opacity-100" : "opacity-0 group-hover:opacity-60 [@media(hover:none)]:hidden"} ${className}`}
+      className={`h-3.5 w-3.5 shrink-0 cursor-pointer accent-blue-600 transition-opacity focus-visible:opacity-100 ${shown ? "opacity-100" : hidden} ${className}`}
     />
   );
 }
@@ -100,14 +106,19 @@ export function useCardSelect(selection: RowSelection | undefined) {
           },
         }
       : {};
-  /** A click on a card: true when it ticked it (or ended a long press), rather than opening it. */
-  const click = (rowId: string) => {
+  /**
+   * A click on a card: true when it ticked it (or ended a long press), rather than opening it. Shift+click ticks too,
+   * to start a selection without aiming at the box.
+   */
+  const click = (rowId: string, e?: { shiftKey: boolean }) => {
     if (!selection) return false;
     if (pressed.current) {
       pressed.current = false;
       return true;
     }
-    if (selection.selected.size === 0) return false;
+    if (selection.selected.size === 0 && !e?.shiftKey) return false;
+    // Shift+click would also select the text between the two clicks.
+    if (e?.shiftKey) window.getSelection()?.removeAllRanges();
     toggleRow(selection, rowId);
     return true;
   };

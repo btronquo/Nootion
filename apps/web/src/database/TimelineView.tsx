@@ -4,6 +4,7 @@ import { calendarDateProp, dependencyProps, daysBetween, intlLocale, localDay, r
 import { RowTitle, type MoreViewProps } from "./MoreViews";
 import { ShowMoreRows, useShownRows } from "./progressive";
 import { useOpenRow } from "../components/RowPeek";
+import { SelectBox, useCardSelect } from "./selection";
 
 type Scale = "day" | "week" | "month";
 
@@ -27,6 +28,8 @@ type Drag = { rowId: string; kind: "move" | "start" | "end"; x: number; delta: n
 export function TimelineView(props: MoreViewProps) {
   const { data, actions, view, rows: allRows, editable, rowHref } = props;
   const openRow = useOpenRow();
+  const pick = useCardSelect(props.selection);
+  const selection = props.selection;
   // A line per row: thousands of rows are shown a batch at a time.
   const { limit, more } = useShownRows(`${data.id}|${view.id}`);
   const rows = allRows.length > limit ? allRows.slice(0, limit) : allRows;
@@ -107,13 +110,13 @@ export function TimelineView(props: MoreViewProps) {
     const moved = d.moved || Math.abs(e.clientX - d.x) > 4;
     if (delta !== d.delta || moved !== d.moved) setDrag((dragRef.current = { ...d, delta, moved }));
   };
-  const onPointerUp = (row: DatabaseRow) => {
+  const onPointerUp = (row: DatabaseRow, e: React.PointerEvent) => {
     const d = dragRef.current;
     dragRef.current = null;
     setDrag(null);
     if (!d) return;
     if (d.moved) save(row, d);
-    else if (d.kind === "move") openRow(rowHref(row));
+    else if (d.kind === "move" && !pick.click(row.id, e)) openRow(rowHref(row));
   };
 
   /** Bar position while dragging. */
@@ -215,13 +218,21 @@ export function TimelineView(props: MoreViewProps) {
             return (
               <div
                 key={row.id}
-                className="flex border-b border-neutral-100 last:border-b-0 dark:border-neutral-800/60"
+                className={`group flex border-b border-neutral-100 last:border-b-0 dark:border-neutral-800/60 ${selection?.selected.has(row.id) ? "bg-blue-50 dark:bg-blue-950/40" : ""}`}
                 style={{ height: ROW_HEIGHT }}
                 data-row={row.id}
+                aria-selected={selection ? selection.selected.has(row.id) : undefined}
               >
-                <button onClick={() => openRow(rowHref(row))} className={`${titleCol} text-left hover:underline`} title={row.title || t("common.untitled")}>
-                  <RowTitle row={row} />
-                </button>
+                <div {...pick.bind(row.id)} className={`${titleCol} flex items-center gap-1.5 ${selection?.selected.has(row.id) ? "!bg-blue-50 dark:!bg-blue-950" : ""}`}>
+                  {selection && <SelectBox row={row} selection={selection} />}
+                  <button
+                    onClick={(e) => !pick.click(row.id, e) && openRow(rowHref(row))}
+                    className="min-w-0 flex-1 truncate text-left hover:underline"
+                    title={row.title || t("common.untitled")}
+                  >
+                    <RowTitle row={row} />
+                  </button>
+                </div>
                 <div
                   className={`relative ${!r && editableDates ? "cursor-copy" : ""}`}
                   style={{ width }}
@@ -252,9 +263,9 @@ export function TimelineView(props: MoreViewProps) {
                       data-bar={row.id}
                       onPointerDown={(e) => startDrag(e, row, "move")}
                       onPointerMove={onPointerMove}
-                      onPointerUp={() => onPointerUp(row)}
+                      onPointerUp={(e) => onPointerUp(row, e)}
                       onClick={(e) => !editableDates && (e.stopPropagation(), openRow(rowHref(row)))}
-                      className={`group absolute top-1 flex items-center overflow-hidden rounded-md border border-blue-300 bg-blue-100 px-1.5 text-xs text-blue-900 shadow-sm select-none dark:border-blue-700 dark:bg-blue-900/60 dark:text-blue-100 ${editableDates ? "cursor-grab touch-none active:cursor-grabbing" : "cursor-pointer"} ${drag?.rowId === row.id ? "ring-2 ring-blue-400" : ""}`}
+                      className={`group absolute top-1 flex items-center overflow-hidden rounded-md border border-blue-300 bg-blue-100 px-1.5 text-xs text-blue-900 shadow-sm select-none dark:border-blue-700 dark:bg-blue-900/60 dark:text-blue-100 ${editableDates ? "cursor-grab touch-none active:cursor-grabbing" : "cursor-pointer"} ${drag?.rowId === row.id ? "ring-2 ring-blue-400" : selection?.selected.has(row.id) ? "ring-2 ring-blue-500" : ""}`}
                       style={{ left: x(start), width: barWidth, height: ROW_HEIGHT - 8 }}
                     >
                       {resizable && (
@@ -262,7 +273,7 @@ export function TimelineView(props: MoreViewProps) {
                           data-edge="start"
                           onPointerDown={(e) => startDrag(e, row, "start")}
                           onPointerMove={onPointerMove}
-                          onPointerUp={() => onPointerUp(row)}
+                          onPointerUp={(e) => onPointerUp(row, e)}
                           className="absolute inset-y-0 left-0 w-2 cursor-ew-resize hover:bg-blue-300/60"
                         />
                       )}
@@ -272,7 +283,7 @@ export function TimelineView(props: MoreViewProps) {
                           data-edge="end"
                           onPointerDown={(e) => startDrag(e, row, "end")}
                           onPointerMove={onPointerMove}
-                          onPointerUp={() => onPointerUp(row)}
+                          onPointerUp={(e) => onPointerUp(row, e)}
                           className="absolute inset-y-0 right-0 w-2 cursor-ew-resize hover:bg-blue-300/60"
                         />
                       )}
