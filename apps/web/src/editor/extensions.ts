@@ -83,7 +83,7 @@ export function baseExtensions(opts: {
     DetailsContent,
     Columns,
     Column,
-    NestedBlock,
+    NestedBlock.configure({ pageId: opts.pageId ?? null }),
     NestedBlockKeys,
     // PDFs show their pages in the app, not in public views (their highlights are for the people of the server).
     FileAttachment.configure({ preview: !opts.publicToken }),

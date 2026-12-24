@@ -1098,6 +1098,8 @@ export const en = {
   "editor.content": "Page content",
   "editor.deleteTable": "Delete table",
   "editor.dragBlock": "Drag to move, click for the block's menu",
+  "editor.nestedCollapse": "Fold: hide the blocks under it",
+  "editor.nestedExpand": "Unfold: show the blocks under it",
   "editor.reload": "Reload",
   "editor.resizeColumns": "Drag to resize the columns, double-click to give them the same width",
   "editor.header": "Header",

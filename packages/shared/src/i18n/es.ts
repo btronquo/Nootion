@@ -1104,6 +1104,8 @@ export const es: Catalogue = {
   "editor.content": "Contenido de la página",
   "editor.deleteTable": "Eliminar la tabla",
   "editor.dragBlock": "Arrastra para mover, haz clic para el menú del bloque",
+  "editor.nestedCollapse": "Plegar: ocultar los bloques de debajo",
+  "editor.nestedExpand": "Desplegar: mostrar los bloques de debajo",
   "editor.reload": "Recargar",
   "editor.resizeColumns": "Arrastra para cambiar el ancho de las columnas, doble clic para igualarlas",
   "editor.header": "Encabezado",

@@ -2,7 +2,9 @@ import { Extension, Node as TiptapNode, mergeAttributes } from "@tiptap/core";
 import { Fragment, NodeRange, type Node, type NodeType, type ResolvedPos } from "@tiptap/pm/model";
 import { NodeSelection, Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { ySyncPluginKey } from "@tiptap/y-tiptap";
+import { t } from "@nootion/shared";
 import { blockRange } from "./blockSelection";
+import { collapsePlugin, isCollapsed, toggleCollapse } from "./nestedCollapse";
 
 /**
  * Blocks indented under a block of text, as in Notion: Tab puts a block under the one above it, Shift+Tab takes it back
@@ -14,6 +16,8 @@ import { blockRange } from "./blockSelection";
  * the live editor, and two people editing at once can leave a nested block with its parent alone (it then becomes that
  * block again, below). It is isolating: commands that lift a block out of what holds it (turning a block into another
  * kind does) stop at it, so a child stays a child.
+ *
+ * A parent can be folded, its children hidden, with the arrow left of it or Ctrl+Enter (nestedCollapse.ts).
  */
 export const NESTED = "nestedBlock";
 
@@ -288,6 +292,18 @@ export function lineAbove(state: EditorState, dispatch?: Dispatch): boolean {
   return true;
 }
 
+/** The parent whose own block holds the caret (the innermost), where it starts. */
+function parentOfCaret(state: EditorState): number | null {
+  const { $head } = state.selection;
+  for (let d = $head.depth; d > 0; d--) {
+    if ($head.node(d - 1).type.name !== NESTED) continue;
+    // In a child: not the own block of a parent.
+    if ($head.index(d - 1) > 0) return null;
+    if ($head.node(d - 1).childCount > 1) return $head.before(d - 1);
+  }
+  return null;
+}
+
 /** Parents left with no children (by someone else's edit, or a deleted child): they become their block again. */
 export function unwrapLonely(state: EditorState): Transaction | null {
   const type = nestedType(state);
@@ -319,11 +335,18 @@ export const NestedBlockKeys = Extension.create({
       Backspace: () => joinBackward(view().state, view().dispatch),
       Delete: () => joinForward(view().state, view().dispatch),
       Enter: () => lineAbove(view().state, view().dispatch),
+      // Folds or unfolds the parent the caret is in the own block of.
+      "Mod-Enter": () => {
+        const pos = parentOfCaret(view().state);
+        if (pos === null) return false;
+        toggleCollapse(view(), pos);
+        return true;
+      },
     };
   },
 });
 
-export const NestedBlock = TiptapNode.create({
+export const NestedBlock = TiptapNode.create<{ pageId: string | null }>({
   name: NESTED,
   group: "block",
   content: "block+",
@@ -332,11 +355,61 @@ export const NestedBlock = TiptapNode.create({
   // After lists (their own Tab) and code blocks (Tab indents code).
   priority: 90,
 
+  addOptions() {
+    // Where this device remembers the folded parents.
+    return { pageId: null };
+  },
+
   parseHTML() {
-    return [{ tag: "div[data-nested]" }];
+    return [
+      { tag: "div[data-nested]", contentElement: (el) => (el as HTMLElement).querySelector<HTMLElement>(":scope > .nested-content") ?? (el as HTMLElement) },
+    ];
   },
   renderHTML({ HTMLAttributes }) {
-    return ["div", mergeAttributes(HTMLAttributes, { "data-nested": "", class: "nested-block" }), 0];
+    return ["div", mergeAttributes(HTMLAttributes, { "data-nested": "", class: "nested-block" }), ["div", { class: "nested-content" }, 0]];
+  },
+
+  // The arrow that folds the parent, left of its own block, then its blocks.
+  addNodeView() {
+    return ({ getPos, editor }) => {
+      const dom = document.createElement("div");
+      dom.className = "nested-block";
+      dom.dataset.nested = "";
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "nested-toggle";
+      button.contentEditable = "false";
+      button.tabIndex = -1;
+      const content = document.createElement("div");
+      content.className = "nested-content";
+      dom.append(button, content);
+      const label = () => {
+        const pos = getPos();
+        const folded = typeof pos === "number" && isCollapsed(editor.state, pos);
+        button.setAttribute("aria-expanded", String(!folded));
+        button.setAttribute("aria-label", folded ? t("editor.nestedExpand") : t("editor.nestedCollapse"));
+        button.title = `${folded ? t("editor.nestedExpand") : t("editor.nestedCollapse")} (${/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+"}Enter)`;
+      };
+      label();
+      // The editor keeps its focus and selection.
+      button.addEventListener("mousedown", (e) => e.preventDefault());
+      button.addEventListener("click", (e) => {
+        e.preventDefault();
+        const pos = getPos();
+        if (typeof pos === "number") toggleCollapse(editor.view, pos);
+      });
+      return {
+        dom,
+        contentDOM: content,
+        update: (node) => {
+          if (node.type.name !== NESTED) return false;
+          label();
+          return true;
+        },
+        ignoreMutation: (m) => m.type !== "selection" && button.contains(m.target),
+        stopEvent: (e) => button.contains(e.target as globalThis.Node),
+      };
+    };
   },
 
   addCommands() {
@@ -364,6 +437,7 @@ export const NestedBlock = TiptapNode.create({
 
   addProseMirrorPlugins() {
     return [
+      collapsePlugin(NESTED, this.options.pageId),
       new Plugin({
         key: new PluginKey("nestedBlockTidy"),
         appendTransaction(trs, _old, state) {

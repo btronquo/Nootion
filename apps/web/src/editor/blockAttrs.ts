@@ -16,7 +16,7 @@ const COLORED = ["paragraph", "heading", "listItem", "taskItem", "blockquote", "
 const TRACKED = ["paragraph", "heading", "codeBlock"];
 
 /** Transactions that change a block's attributes without being an edit of it (a link made to it). */
-const NOT_AN_EDIT = "nootionNotAnEdit";
+export const NOT_AN_EDIT = "nootionNotAnEdit";
 
 /**
  * Attributes kept on blocks: their color, the id a link to the block points at (made on demand, by "Copy link"), and
