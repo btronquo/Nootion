@@ -3,6 +3,125 @@
 Übersetzung der Versionshinweise aus [CHANGELOG.md](../CHANGELOG.md), angezeigt im Fenster „Neu in Nootion“ nach einem
 Update. Eine Version, die hier fehlt, wird auf Englisch angezeigt.
 
+## [6.3.0] - 2026-12-24
+
+### Added
+
+- Blöcke unter einem Textblock (#139): Tab setzt einen beliebigen Block unter den Textblock darüber, Umschalt+Tab holt
+  ihn wieder heraus, um Notizen als Gliederung zu schreiben. Der übergeordnete Block sieht aus wie normaler Text und
+  nimmt seine untergeordneten Blöcke mit, wenn er verschoben, kopiert oder gelöscht wird; wird ein untergeordneter Block
+  in eine andere Art umgewandelt (Code, Überschrift, Liste), bleibt er darunter. Der Pfeil links neben einem
+  übergeordneten Block (oder Strg+Enter darin) klappt die untergeordneten zu; wie bei aufklappbaren Blöcken merkt sich
+  das jedes Gerät, ohne die Seite für andere zu ändern. Aus anderen Tools importierte Seiten behalten ihre eingerückten
+  Blöcke.
+- Mehrere Zeilen auf einmal bearbeiten (#133): In einer Ansicht markierte Zeilen bekommen die Aktion **Bearbeiten**, um
+  allen denselben Wert einer Spalte zu geben. Kontrollkästchen, Auswahl und Status werden gesetzt, Mehrfachauswahlen
+  können Optionen hinzufügen, entfernen oder ersetzen, und alle können geleert werden. Automationen laufen für jede
+  Zeile.
+- Auch Karten in Board-, Galerie-, Listen-, Kalender- und Zeitleistenansichten auswählen (#134): ein Kästchen beim
+  Überfahren, langes Drücken auf Touchscreens oder Umschalt+Klick, mit derselben Auswahlleiste wie in Tabellen
+  (bearbeiten, alle auswählen, löschen, Escape zum Aufheben).
+- Automationen auf einer Seite (#132): Eine Seite, die keine Datenbank ist, etwa der Posteingang, hat eigene
+  Automationen (⋯ › Automationen) mit dem Auslöser „Unter dieser Seite wird eine Seite hinzugefügt“: dort erstellt, in
+  den Posteingang erfasst (Schnellnotiz, Teilen an die App, API, Assistent) oder dorthin verschoben. Auf dem Posteingang
+  schickt sie jede erfasste Notiz sofort an einen anderen Dienst (n8n, Zapier, Home Assistant…). `{{page.content}}`
+  liefert den Inhalt der Seite in Markdown, und ein Webhook ohne Body sendet ihn ebenfalls.
+- Signierte Webhooks: Ein Kästchen **Anfrage signieren** im Webhook-Schritt fügt die [Standard
+  Webhooks](https://www.standardwebhooks.com)-Header hinzu (`webhook-id`, `webhook-timestamp`, `webhook-signature`).
+  Administratoren erstellen, ersetzen oder entfernen das Signaturgeheimnis unter Verwaltung › Sicherheit; es wird
+  verschlüsselt gespeichert und erscheint nie in einem Button. Ein Schritt, der eine Signatur verlangt, schlägt fehl,
+  wenn der Server kein Geheimnis hat, statt eine unsignierte Anfrage zu senden.
+- Tabellenspalten, aus ihrem Menü: **Bis zu dieser Spalte fixieren** hält die ersten Spalten sichtbar, wenn die Tabelle
+  seitlich scrollt, **Links / Rechts einfügen** fügt daneben eine Spalte hinzu, und **Eigenschaft duplizieren** kopiert
+  sie mit Einstellungen und Werten (die Kopie einer beidseitigen Relation ist einseitig). **Inhalt umbrechen** zeigt den
+  ganzen Inhalt einer Spalte auf mehreren Zeilen. Fixieren und Umbrechen gelten je Ansicht.
+- Beschreibungen von Eigenschaften: Das ⓘ neben dem Namen einer Eigenschaft sagt, wofür sie da ist; die Beschreibung
+  erscheint beim Überfahren der Spaltenüberschrift und der Eigenschaft auf der Seite einer Zeile.
+- Hinweisboxen nehmen jedes Symbol: Ein Klick auf das Symbol öffnet die Symbolauswahl der Seiten, mit Emojis, auf den
+  Server geladenen Bildern, einem neuen Tab **Symbole** mit rund 300 schlichten Strichsymbolen in der Textfarbe der Box,
+  oder ganz ohne Symbol.
+- Bildlaufleisten sind schmal, abgerundet und in den Farben des Themas, sichtbar, wenn die Maus über dem steht, was
+  scrollt. Mein Konto › Darstellung › Bildlaufleisten bietet „Beim Überfahren“ (Standard), „Immer sichtbar“ oder
+  „Ausgeblendet“. Telefone und Tablets behalten ihre eigenen.
+- Bleibt die Maus auf einem Link, sieht man, wohin er führt: die Adresse eines Weblinks oder die Seite (Symbol, Titel
+  und übergeordnete Seiten) eines Links auf eine Seite, mit einem Button zum Kopieren der Adresse und, auf einer
+  bearbeitbaren Seite, einem zum Ändern des Links.
+
+### Changed
+
+- Der Seitenkopf bleibt beim Scrollen oben (#135), auch am Computer: Brotkrumen und Buttons der Seite wandern nicht mehr
+  mit dem Inhalt weg.
+- Kontrollkästchen-Spalten sind nur so breit wie ihr Kästchen (#136), mit nur dem Symbol in der Überschrift (der Name
+  erscheint beim Überfahren) und zentrierten Kästchen. Spalten mit bereits eingestellter Breite behalten sie.
+- Links nehmen die Farbe des umgebenden Textes an, mit einer sanften Unterstreichung statt kräftigem Blau; Links auf
+  Seiten unterstreichen nur ihren Titel.
+- Aufgaben und das zugehörige Widget der Startseite listen nur geplante Aufgaben: solche mit Datum, Wiederholung oder
+  einer Erwähnung von Ihnen (oder einer Ihrer Gruppen). Eine Zeile sagt, wie viele Kästchen ausgelassen werden, und die
+  Option **Alle Kästchen**, auf dem Gerät gespeichert, zeigt wieder alle. `GET /api/tasks?planned=1` tut dasselbe für
+  Skripte.
+- Optionen einer Auswahl- oder Statusspalte umsortieren: Die Griffe sind immer sichtbar, und die angehobene Option folgt
+  dem Zeiger, während die anderen ausweichen, wie bei Tabellenspalten. Eine Statusoption kann an den Anfang oder das
+  Ende jeder Kategorie gelegt werden, auch einer leeren.
+- Die Werkzeugleiste der Datenbankansichten kann nur Symbole zeigen („Namen der Werkzeuge anzeigen“ im ⋯-Menü der
+  Ansicht abwählen), und der Button „N ausgeblendet“ im Tabellenkopf kann entfernt und über das Menü Eigenschaften der
+  Ansicht zurückgeholt werden.
+- Eine App, die während des Server-Updates offen blieb (ein Browser-Tab, die Desktop- oder Android-App), kann keine
+  Seiten mehr bearbeiten: Sie bittet um ein Neuladen. Ihr älterer Editor hätte die Blockarten gelöscht, die er noch
+  nicht kennt. Die Desktop-App und der Server, mit dem sie synchronisiert, müssen jetzt beide aktuell sein: Der ältere
+  wird abgelehnt, mit einer Meldung, welcher es ist.
+
+### Fixed
+
+- Eine Seite mit Hunderten von Codeblöcken lässt den Editor beim Öffnen nicht mehr einfrieren (#137): Jede Sprache wird
+  einmal für die ganze Seite geladen, und eine Sprache, die nicht heruntergeladen werden kann (offline), wird nicht mehr
+  endlos neu angefordert.
+- Die Volltextsuche findet Wörter in verschachtelten Listen, Zitaten, Tabellenzellen und Hinweisboxen (#138): Ihr Text
+  klebte am Text der Blöcke, die sie enthalten („Start“ + „0001“ ergab „Start0001“). Bestehende Seiten werden nach dem
+  Update im Hintergrund neu indexiert.
+- Android-App: Ein Server im lokalen Netz (ein NAS unter 192.168.1.20:3000, zum Beispiel) antwortete unter Android 17
+  nicht mehr, obwohl der Browser des Telefons ihn erreichte. Android 17 verlangt von Apps jetzt die Berechtigung Geräte
+  in der Nähe (lokales Netz): Die App fragt beim ersten Start danach.
+- Zurück und Vor (#131), ein Neuladen der App oder ein Wechsel des Tabs in der Tableiste zeigen eine Seite dort, wo man
+  sie verlassen hat. Sie kam oben zurück oder so weit gescrollt wie die Seite, die man verließ. Links öffnen Seiten
+  weiterhin oben.
+- Der Titel einer Seite verliert bei langsamer Verbindung keine Buchstaben mehr: Die Antwort auf ein früheres Speichern
+  setzte den alten Titel über das, was inzwischen getippt wurde. Der Titel einer Zeile, der kurz vor dem Schließen ihres
+  Seitenbereichs geändert wurde, wird ebenfalls gespeichert.
+- Das Schließen einer neben der Seite geöffneten Zeile hinterlässt keinen Schritt mehr im Verlauf: Ein Druck auf Zurück
+  verlässt die Seite, statt zwei.
+- Die Seitenleiste merkt sich nach einem Neuladen, welche Seiten aufgeklappt sind, und klappt bis zu der Seite auf, die
+  über einen Link oder die Suche geöffnet wird.
+- Zurück und Vor schließen das über der Seite geöffnete Fenster (Suche, Bild- oder PDF-Ansicht, Bestätigung…), das auf
+  der nächsten Seite stehen blieb. Eine begonnene Schnellnotiz bleibt offen.
+- Beim Zurückkehren zu einer Seite sind die Suchwörter ihrer Datenbankansichten wieder da. Ein neuer Besuch beginnt ohne
+  sie.
+
+### Security
+
+- Öffentliche Formulare von Buttons führen nur noch die freigegebenen Schritte aus. Ein Formular handelt mit den Rechten
+  der Person, die seinen Link erstellt hat; der Link speichert jetzt einen Fingerabdruck der freigegebenen Schritte und
+  Fragen. Ändert jemand anderes sie, wird das Formular angehalten („Dieses Formular existiert nicht oder ist nicht mehr
+  geöffnet“), bis eine Person die Schritte in den Einstellungen des Buttons erneut freigibt; es handelt dann mit ihren
+  Rechten. Das Speichern des eigenen Buttons gibt seine Schritte frei, für Sie ändert sich also nichts. Die
+  Einstellungen des Links zeigen, mit wessen Rechten die Antworten ausgeführt werden. Nur diese Person kann Passwort
+  oder Enddatum entfernen, ohne die Schritte neu freizugeben, und Gäste können den öffentlichen Link eines Formulars
+  nicht mehr erstellen, freigeben oder löschen. Bestehende Links geben beim ersten Start nach dem Update die aktuellen
+  Schritte ihres Buttons frei.
+- Öffentliche Seiten und die Vorlagengalerie des Servers zeigen einen synchronisierten Block aus einer anderen Seite nur
+  noch, wenn alle, die die veröffentlichte Seite bearbeiten können, ihn lesen dürfen. Sonst steht „Kein Zugriff auf
+  diesen Inhalt“ an seiner Stelle.
+- Eine Einladung funktioniert nicht mehr, wenn ihr Urheber das Recht dazu inzwischen verloren hat (Zugriff auf die Seite
+  entzogen, Konto deaktiviert, Administratorrolle entzogen). Offene Einladungen eines deaktivierten oder herabgestuften
+  Kontos werden gelöscht.
+- Das Duplizieren einer Zeile oder das Erstellen aus einer Zeilenvorlage behält ihre beidseitigen Relationen nur zu
+  Datenbanken, die Sie bearbeiten dürfen.
+- Eine wiederkehrende Vorlage oder eine Automatisierung kopiert keine Vorlage mehr in eine Seite, die einige Bearbeiter
+  der Vorlage nicht bearbeiten können: Sie hält an und nennt sie, und eine solche Wiederholung kann nicht gespeichert
+  werden.
+- Bei der Live-Bearbeitung wird eine Erwähnung immer der Person zugeschrieben, die sie geschrieben hat, und eine
+  Erinnerung kann nicht mehr für jemand anderen gesetzt werden.
+- Das Update wird empfohlen.
+
 ## [6.2.0] - 2026-12-22
 
 ### Added

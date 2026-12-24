@@ -5,7 +5,7 @@
 **Your pages, wikis and real databases, on your own server.**<br>
 An open-source, self-hosted workspace that fits in a single Docker container.
 
-[![Version 6.2.0](https://img.shields.io/badge/version-6.2.0-7c3aed)](CHANGELOG.md)
+[![Version 6.3.0](https://img.shields.io/badge/version-6.3.0-7c3aed)](CHANGELOG.md)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 [![CI](https://github.com/btronquo/Nootion/actions/workflows/ci.yml/badge.svg)](https://github.com/btronquo/Nootion/actions/workflows/ci.yml)
 [![Docker image](https://img.shields.io/badge/docker-ghcr.io%2Fbtronquo%2Fnootion-2496ED?logo=docker&logoColor=white)](https://github.com/btronquo/Nootion/pkgs/container/nootion)
@@ -22,7 +22,7 @@ An open-source, self-hosted workspace that fits in a single Docker container.
 
 </div>
 
-> Version 6.2.0. See [CHANGELOG.md](CHANGELOG.md) for what changed.
+> Version 6.3.0. See [CHANGELOG.md](CHANGELOG.md) for what changed.
 
 ![A Nootion page with its sidebar, a callout, a table of contents and formatted text](docs/screenshots/editor.png)
 
@@ -59,10 +59,10 @@ The interface is available in English, French, German, Spanish and Italian; each
 
 | Area | What you get |
 | --- | --- |
-| ✍️ **Writing** | Block editor with "/" commands, real-time collaboration, comments and mentions, tables, columns, callouts, toggles, code with highlighting, equations, Mermaid diagrams, drawings, synced blocks, audio, PDFs you can annotate and rename, page history down to a single block |
-| 🗃️ **Databases** | Typed columns, relations both ways, rollups, formulas, sub-items and dependencies; table, board, list, gallery, calendar and timeline views; linked views, row templates, public forms, spreadsheet-style keyboard and fill handle, search in a view |
+| ✍️ **Writing** | Block editor with "/" commands, real-time collaboration, comments and mentions, tables, columns, callouts, toggles, code with highlighting, equations, Mermaid diagrams, drawings, synced blocks, audio, PDFs you can annotate and rename, blocks nested under text and folded, page history down to a single block |
+| 🗃️ **Databases** | Typed columns, relations both ways, rollups, formulas, sub-items and dependencies; table, board, list, gallery, calendar and timeline views; linked views, row templates, public forms, spreadsheet-style keyboard and fill handle, search in a view, editing many rows at once, frozen and wrapped columns |
 | 📊 **Dashboards** | Value tiles with trends, charts, progress bars, a personal home page with widgets, a calendar across databases |
-| ⚡ **Automation** | Database automations, buttons, recurring templates and to-dos, reminders in plain words, webhooks |
+| ⚡ **Automation** | Database automations, buttons, recurring templates and to-dos, reminders in plain words, automations on the inbox, signed webhooks |
 | 🔎 **Search** | Full text across pages, attached files (PDF, OCR of images) and database values, saved searches, command palette |
 | 🤝 **Sharing** | Shared spaces with roles, groups, guests, public links with password and end date, mini-sites on a domain of their own |
 | 🔐 **Security** | Two-factor authentication, passkeys, single sign-on (OpenID Connect) and SCIM, activity log, every access checked on the server |
@@ -73,6 +73,18 @@ The interface is available in English, French, German, Spanish and Italian; each
 | 🏠 **Hosting** | One Docker image (amd64 and arm64), SQLite and a data folder, no telemetry, AGPL-3.0 |
 
 ## Screenshots
+
+### New in 6.3
+
+| | |
+| --- | --- |
+| ![Notes in outline: children under a heading and under a paragraph, code among them](docs/screenshots/nested-blocks.png) | ![The same notes, one parent folded](docs/screenshots/nested-blocks-fold.png) |
+| **Blocks under a block of text**: Tab and Shift+Tab to write notes as an outline. | **Fold a parent** to hide the blocks under it. |
+
+Also in 6.3: **edit selected rows at once** and select cards in every database view, **automations on the inbox** and
+signed webhooks, columns you can freeze, insert, duplicate, wrap and describe, callouts with any icon, thin themed
+scrollbars, softer links that show where they lead, a page header that stays in view, a Tasks page with only planned
+to-dos, and stricter access checks between collaborators.
 
 ### New in 6.2
 
