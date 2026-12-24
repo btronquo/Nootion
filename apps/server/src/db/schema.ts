@@ -703,10 +703,12 @@ export const publicForms = sqliteTable(
       .notNull()
       .references(() => pages.id, { onDelete: "cascade" }),
     blockId: text("block_id").notNull(),
-    // Who made the link: the steps run with their rights.
+    // Who made the link, or last approved its steps: the steps run with their rights.
     userId: text("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
+    // Fingerprint of the steps and questions that person approved (buttonConfigHash): changed since, the form is paused.
+    configHash: text("config_hash"),
     // Same protection as public links: a password (argon2 hash) and an end date, both optional.
     passwordHash: text("password_hash"),
     expiresAt: integer("expires_at", { mode: "timestamp_ms" }),

@@ -80,6 +80,7 @@ import { ACT_AS_HEADER, INTERNAL_HEADER, INTERNAL_SECRET } from "./internal.js";
 import { publicLinks, users } from "./db/schema.js";
 import { eq } from "drizzle-orm";
 import { buttonRoutes, publicFormRoutes } from "./routes/buttons.js";
+import { fingerprintOlderPublicForms } from "./buttons.js";
 import { databaseFormRoutes, publicDatabaseFormRoutes } from "./routes/database-forms.js";
 import { settingsRoutes } from "./routes/settings.js";
 import { brandingRoutes } from "./routes/branding.js";
@@ -180,6 +181,8 @@ export async function buildApp(opts: {
   const collab = createCollab(opts.db);
   app.decorate("collab", collab);
   collab.storeHooks.onStored = (pageId, json) => void syncMentions(app, pageId, json).catch((err) => app.log.warn({ err }, "Couldn't send mentions"));
+  // Public forms made before their steps had a fingerprint: they approve the steps their button has now.
+  app.addHook("onReady", async () => void fingerprintOlderPublicForms(collab, opts.db));
   app.addHook("onClose", async () => {
     collab.flushPendingStores();
     collab.closeConnections();

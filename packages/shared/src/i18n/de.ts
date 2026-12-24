@@ -472,12 +472,18 @@ export const de: Catalogue = {
   "button.orLink": "Oder ein Link",
   "button.pageTitle": "Titel",
   "button.parent": "Innerhalb von",
+  "button.publicApprove": "Schritte mit meinen Rechten freigeben",
+  "button.publicAuthorOnly":
+    "Nur die Person, mit deren Rechten das Formular arbeitet, kann seinen Schutz ändern. Speichere zuerst den Button, um seine Schritte mit deinen Rechten freizugeben.",
   "button.publicCreate": "Öffentlichen Link erstellen",
   "button.publicLink": "Öffentlicher Link",
   "button.publicLinkHint":
     "Jeder mit dem Link kann das Formular ohne Konto ausfüllen. Die Antworten fügen Zeilen hinzu und rufen Webhooks mit deinen Rechten auf; die anderen Schritte laufen nicht.",
   "button.publicNeedsForm": "Füge dem Button zuerst ein Formular hinzu.",
+  "button.publicPaused":
+    "Das Formular ist pausiert: Seine Schritte wurden geändert, seit {name} sie freigegeben hat. Gib sie frei, um es wieder zu öffnen; die Antworten laufen dann mit deinen Rechten.",
   "button.publicRemove": "Link entfernen",
+  "button.publicRunsAs": "Antworten laufen mit den Rechten von {name}.",
   "button.publicSaveFirst": "Speichere den Button, um seinen öffentlichen Link zu erstellen.",
   "button.removeField": "Feld entfernen",
   "button.removeStep": "Schritt entfernen",

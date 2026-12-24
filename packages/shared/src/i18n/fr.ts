@@ -470,12 +470,18 @@ export const fr: Messages = {
   "button.orLink": "Ou un lien",
   "button.pageTitle": "Titre",
   "button.parent": "Dans",
+  "button.publicApprove": "Valider les étapes avec mes droits",
+  "button.publicAuthorOnly":
+    "Seule la personne dont le formulaire utilise les droits peut changer sa protection. Enregistrez d'abord le bouton pour valider ses étapes avec vos droits.",
   "button.publicCreate": "Créer un lien public",
   "button.publicLink": "Lien public",
   "button.publicLinkHint":
     "Toute personne ayant le lien peut remplir le formulaire, sans compte. Ses réponses ajoutent des lignes et appellent les webhooks avec vos droits ; les autres étapes ne s'exécutent pas.",
   "button.publicNeedsForm": "Ajoutez d'abord un formulaire au bouton.",
+  "button.publicPaused":
+    "Le formulaire est suspendu : ses étapes ont changé depuis que {name} les a validées. Validez-les pour le rouvrir ; ses réponses s'exécuteront alors avec vos droits.",
   "button.publicRemove": "Supprimer le lien",
+  "button.publicRunsAs": "Les réponses s'exécutent avec les droits de {name}.",
   "button.publicSaveFirst": "Enregistrez le bouton pour créer son lien public.",
   "button.removeField": "Retirer le champ",
   "button.removeStep": "Retirer l'étape",

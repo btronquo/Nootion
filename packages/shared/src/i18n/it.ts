@@ -470,12 +470,18 @@ export const it: Catalogue = {
   "button.orLink": "O un link",
   "button.pageTitle": "Titolo",
   "button.parent": "Dentro",
+  "button.publicApprove": "Approva i passaggi con i miei permessi",
+  "button.publicAuthorOnly":
+    "Solo la persona di cui il modulo usa i permessi può cambiarne la protezione. Salva prima il pulsante per approvarne i passaggi con i tuoi permessi.",
   "button.publicCreate": "Crea un link pubblico",
   "button.publicLink": "Link pubblico",
   "button.publicLinkHint":
     "Chiunque abbia il link può compilare il modulo, senza account. Le risposte aggiungono righe e chiamano i webhook con i tuoi permessi; gli altri passaggi non vengono eseguiti.",
   "button.publicNeedsForm": "Aggiungi prima un modulo al pulsante.",
+  "button.publicPaused":
+    "Il modulo è in pausa: i suoi passaggi sono cambiati da quando {name} li ha approvati. Approvali per riaprirlo; le risposte verranno poi eseguite con i tuoi permessi.",
   "button.publicRemove": "Rimuovi il link",
+  "button.publicRunsAs": "Le risposte vengono eseguite con i permessi di {name}.",
   "button.publicSaveFirst": "Salva il pulsante per creare il suo link pubblico.",
   "button.removeField": "Rimuovi il campo",
   "button.removeStep": "Rimuovi il passaggio",

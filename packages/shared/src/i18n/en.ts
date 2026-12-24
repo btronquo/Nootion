@@ -467,12 +467,18 @@ export const en = {
   "button.orLink": "Or a link",
   "button.pageTitle": "Title",
   "button.parent": "Inside",
+  "button.publicApprove": "Approve the steps with my rights",
+  "button.publicAuthorOnly":
+    "Only the person whose rights the form uses can change its protection. Save the button to approve its steps with your rights first.",
   "button.publicCreate": "Create a public link",
   "button.publicLink": "Public link",
   "button.publicLinkHint":
     "Anyone with the link can fill in the form, without an account. Their answers add rows and call webhooks with your rights; the other steps don't run.",
   "button.publicNeedsForm": "Add a form to the button first.",
+  "button.publicPaused":
+    "The form is paused: its steps changed since {name} approved them. Approve them to open it again; its answers will then run with your rights.",
   "button.publicRemove": "Remove the link",
+  "button.publicRunsAs": "Answers run with the rights of {name}.",
   "button.publicSaveFirst": "Save the button to create its public link.",
   "button.removeField": "Remove the field",
   "button.removeStep": "Remove the step",
