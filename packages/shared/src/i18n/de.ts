@@ -1107,6 +1107,8 @@ export const de: Catalogue = {
   "editor.content": "Seiteninhalt",
   "editor.deleteTable": "Tabelle löschen",
   "editor.dragBlock": "Ziehen zum Verschieben, klicken für das Menü des Blocks",
+  "editor.nestedCollapse": "Einklappen: die Blöcke darunter ausblenden",
+  "editor.nestedExpand": "Ausklappen: die Blöcke darunter anzeigen",
   "editor.reload": "Neu laden",
   "editor.resizeColumns": "Ziehen, um die Spaltenbreite zu ändern, Doppelklick für gleiche Breiten",
   "editor.header": "Kopfzeile",

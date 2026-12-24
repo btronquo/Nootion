@@ -67,6 +67,10 @@ are drawn indented under their parent, which looks like ordinary text: no bullet
 - Children can be anything: text, headings, code, images, files, toggles, other parents. Turning a child into another
   kind of block, or typing ```` ``` ```` to make it code, keeps it where it is.
 - Children can have children of their own. Tab works on several selected blocks at once.
+- A parent folds: the arrow left of its first line (shown when the mouse is over it, always once folded) hides its
+  children, and **Ctrl+Enter** (⌘Enter) in its first line does the same. As with toggles, folding is yours alone: the
+  page doesn't change for the others. This device remembers it. Going into a hidden child (a link to it, Tab under a
+  folded parent) unfolds the parent. A page prints as it is shown.
 - Shift+Tab puts a child right after its parent; the children that were below it go under it, so nothing changes place
   on the page.
 - Backspace at the start of a parent joins its text to the line above, and its children go under that line. Enter at the
@@ -77,6 +81,8 @@ are drawn indented under their parent, which looks like ordinary text: no bullet
   other tools keep the blocks that were indented under a block of text under it.
 
 ![Notes in outline: children under a heading and under a paragraph, code among them](screenshots/nested-blocks.png)
+
+![The same notes, one parent folded](screenshots/nested-blocks-fold.png)
 
 ## Links
 

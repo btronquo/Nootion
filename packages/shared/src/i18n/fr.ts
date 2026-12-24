@@ -1105,6 +1105,8 @@ export const fr: Messages = {
   "editor.content": "Contenu de la page",
   "editor.deleteTable": "Supprimer le tableau",
   "editor.dragBlock": "Glisser pour déplacer, cliquer pour le menu du bloc",
+  "editor.nestedCollapse": "Replier : masquer les blocs en dessous",
+  "editor.nestedExpand": "Déplier : afficher les blocs en dessous",
   "editor.reload": "Recharger",
   "editor.resizeColumns": "Glisser pour redimensionner les colonnes, double-cliquer pour leur redonner la même largeur",
   "editor.header": "En-tête",

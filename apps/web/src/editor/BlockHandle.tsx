@@ -215,6 +215,7 @@ const CALLOUT_EMOJI = { left: 16, top: 16, size: 28 };
  *   placed against the item sat on it. It goes against the list's left edge instead (a to-do's box is inside its item).
  * - a callout's emoji: the blocks of a callout start right of it, so the handle of the one beside it (its first line,
  *   often empty) was drawn over it.
+ * - a parent's folding arrow (nestedBlock.ts).
  */
 function clearMarkers(editor: Editor, current: { current: Block | null }): Middleware {
   return {
@@ -227,6 +228,9 @@ function clearMarkers(editor: Editor, current: { current: Block | null }): Middl
       const ref = elements.reference.getBoundingClientRect();
       // Where the handle's right side goes.
       let edge = ref.left;
+      // A parent's folding arrow, left of its first line.
+      const arrow = dom.querySelector<HTMLElement>(":scope > .nested-toggle");
+      if (arrow) edge = Math.min(edge, arrow.getBoundingClientRect().left);
       const list = markerList(dom);
       if (list) edge = Math.min(edge, list.getBoundingClientRect().left);
       const callout = dom.parentElement?.closest<HTMLElement>(".callout");

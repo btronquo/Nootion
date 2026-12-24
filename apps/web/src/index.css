@@ -1045,25 +1045,62 @@ body.nt-dragging-column * {
 }
 .nootion-content .column > * + *,
 .nootion-content [data-type="detailsContent"] > * + *,
-.nootion-content .nested-block > * + * {
+.nootion-content .nested-content > * + * {
   @apply mt-2;
 }
 /* Blocks under a block of text (Tab): its first block is the parent, drawn as usual; the others are indented under it,
    as far as a list's items. A heading as the parent keeps its own space above, not the children below it. */
-.nootion-content .nested-block > :first-child {
+.nootion-content .nested-block {
+  @apply relative;
+}
+.nootion-content .nested-content > :first-child {
   @apply mt-0;
 }
-.nootion-content .nested-block > :not(:first-child) {
+.nootion-content .nested-content > :not(:first-child) {
   @apply ml-6;
 }
-.nootion-content .nested-block:has(> h1:first-child) {
+.nootion-content .nested-block:has(> .nested-content > h1:first-child) {
   @apply mt-8;
 }
-.nootion-content .nested-block:has(> h2:first-child) {
+.nootion-content .nested-block:has(> .nested-content > h2:first-child) {
   @apply mt-6;
 }
-.nootion-content .nested-block:has(> h3:first-child) {
+.nootion-content .nested-block:has(> .nested-content > h3:first-child) {
   @apply mt-4;
+}
+/* Folded: only the parent's own block shows. */
+.nootion-content .nested-block.is-collapsed > .nested-content > :not(:first-child) {
+  display: none;
+}
+/* The arrow that folds it, left of its first line: shown over that line, and always once folded. */
+.nootion-content .nested-toggle {
+  @apply absolute top-0.5 -left-6 flex h-6 w-6 items-center justify-center rounded text-neutral-500 opacity-0 hover:bg-neutral-100 dark:hover:bg-neutral-800;
+  transition: opacity var(--nt-dur-fast) ease-out;
+}
+.nootion-content .nested-toggle::before {
+  content: "▶";
+  @apply rotate-90 text-[10px] transition-transform duration-(--nt-dur-base) ease-(--nt-ease-out);
+}
+.nootion-content .nested-block.is-collapsed > .nested-toggle::before {
+  @apply rotate-0;
+}
+.nootion-content .nested-block:has(> .nested-content > :first-child:hover) > .nested-toggle,
+.nootion-content .nested-toggle:hover,
+.nootion-content .nested-toggle:focus-visible,
+.nootion-content .nested-block.is-collapsed > .nested-toggle {
+  @apply opacity-100;
+}
+/* Touch screens: no hover, the arrows always show, softer while unfolded. */
+@media (hover: none) {
+  .nootion-content .nested-block:not(.is-collapsed) > .nested-toggle {
+    @apply opacity-60;
+  }
+}
+.nootion-content .nested-block:has(> .nested-content > h1:first-child) > .nested-toggle {
+  @apply top-1.5;
+}
+.nootion-content .nested-block:has(> .nested-content > h2:first-child) > .nested-toggle {
+  @apply top-1;
 }
 .nootion-content .file-attachment {
   @apply flex w-fit items-center gap-2 rounded-md border border-neutral-200 px-3 py-2 text-sm no-underline hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800;
@@ -1488,6 +1525,11 @@ body.nt-dragging-over-link .nt-dropcursor {
   main > div > div.mx-auto {
     max-width: none !important;
     padding: 0 !important;
+  }
+
+  /* The arrows that fold blocks under a block of text. */
+  .nootion-content .nested-toggle {
+    display: none;
   }
 
   /* Toggles: their arrow pointing down (opened in the base layer below). */
