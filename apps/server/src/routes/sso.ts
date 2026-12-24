@@ -7,7 +7,7 @@ import { invitations, users } from "../db/schema.js";
 import { parseBody, requireAdmin } from "../http.js";
 import { requestLocale } from "../i18n.js";
 import type { SsoIdentity } from "../sso.js";
-import { grantInvitedPage, guestInvitationUsable, guestsAllowed, isGuest } from "../guests.js";
+import { grantInvitedPage, invitationUsable, guestsAllowed, isGuest } from "../guests.js";
 import { createUser, type UserRow } from "../users.js";
 import { startSession } from "./session-cookie.js";
 import { audit, changedKeys, settingsTarget } from "../audit.js";
@@ -193,7 +193,7 @@ export const ssoLoginRoutes: FastifyPluginAsync = async (app) => {
     const usable =
       inv &&
       (!inv.email || inv.email.toLowerCase() === who.email) &&
-      guestInvitationUsable(db, inv)
+      invitationUsable(db, inv)
         ? inv
         : undefined;
     const domain = who.email.split("@")[1]!;

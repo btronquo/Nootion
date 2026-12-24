@@ -1,7 +1,16 @@
 import type { FastifyPluginAsync } from "fastify";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { coverCreditSchema, DESCRIPTION_MAX, pageFontSchema, propertiesDisplaySchema, t } from "@nootion/shared";
+import {
+  CONTENT_VERSION,
+  CONTENT_VERSION_HEADER,
+  contentVersionOf,
+  coverCreditSchema,
+  DESCRIPTION_MAX,
+  pageFontSchema,
+  propertiesDisplaySchema,
+  t,
+} from "@nootion/shared";
 import { fileStore } from "../files.js";
 import { attachments } from "../db/schema.js";
 import { HttpError, parseBody, requireUser } from "../http.js";
@@ -99,6 +108,13 @@ const MEMBERS = ["owner", "editor", "commenter", "viewer"] as const;
  */
 export const syncRoutes: FastifyPluginAsync = async (app) => {
   const maxBytes = app.config.maxUploadMb * 1024 * 1024;
+  // The app says which blocks it knows (see CONTENT_VERSION), and hears which ones this server knows. An older app would
+  // delete the blocks added since its version from the pages it syncs: it has to be updated first.
+  app.addHook("onRequest", async (req, reply) => {
+    reply.header(CONTENT_VERSION_HEADER, String(CONTENT_VERSION));
+    if (contentVersionOf(req.headers[CONTENT_VERSION_HEADER]) < CONTENT_VERSION)
+      throw new HttpError(426, "app_outdated", "This app is older than the server: update it to sync this space.");
+  });
   app.addContentTypeParser("application/octet-stream", { parseAs: "buffer", bodyLimit: maxBytes }, (_req, body, done) => done(null, body));
 
   app.get<{ Params: { workspaceId: string } }>("/:workspaceId/changes", async (req) => {

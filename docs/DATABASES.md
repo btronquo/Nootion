@@ -40,7 +40,7 @@ opens its menu. The title column stays first. Nothing moves when the system asks
 
 ## Public forms
 
-![A public form: a title, a description, three questions and the send button](screenshots/database-form.png)
+![A public form: a title, a description, four questions and the send button](screenshots/database-form.png)
 
 The **Form** button in a database's toolbar makes a page that anyone with its link can fill in, without an account.
 Each answer becomes a **new row** of the database, added in the name of the person who made the form: sign-ups,
@@ -155,6 +155,22 @@ every cell passed over takes that cell's value. Only that cell is copied, not th
 - Cells that already have the value are left alone. A cell being typed in is saved first, and its new value is the one
   copied.
 - The rows are those shown, in the view's order: with a filter, rows hidden by it are not filled.
+
+## Acting on several rows
+
+Rows can be ticked in every layout (table, board, gallery, list, calendar and timeline): the box shows when the
+pointer is over a row, a card or a calendar entry, and Shift+click ticks one too (on a phone, a long press ticks it).
+In a timeline the box is beside the row's title. While some are ticked, a click on a card, an entry or a bar ticks or
+unticks it instead of opening it, and a bar above the view offers:
+
+- **Edit**: pick a column, then the value every ticked row gets. Checkbox columns are ticked or unticked; select and
+  status columns take one option; multi-select columns can **add** options to the ones each row has, **remove** some,
+  or **replace** them all. **Clear** empties the column on every ticked row.
+- **Select all**: ticks every row the view shows, so only the rows its filters and search leave.
+- **Delete** moves the rows to the trash, and the cross (or **Escape**) unticks them all.
+
+Every row is checked before any is changed: if one of them can't be edited (a locked row, or a row someone doesn't
+have the right to change), none is. Automations run for each row changed.
 
 ## Searching a view
 

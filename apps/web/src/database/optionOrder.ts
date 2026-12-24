@@ -1,4 +1,5 @@
-import { statusGroupOf, type SelectOption } from "@nootion/shared";
+import { statusGroupOf, type SelectOption, type StatusGroup } from "@nootion/shared";
+import type { ListPlace } from "./listDrag";
 
 /**
  * The options already chosen first, then the others, each part keeping the column's order.
@@ -43,16 +44,19 @@ export function canMove(options: SelectOption[], status: boolean, id: string, de
 }
 
 /**
- * Moves an option dragged onto another one to its place: before it when dragged up, after it when dragged down.
- * A status option dropped on an option of another category joins that category.
+ * Puts a dragged option after or before another one (with no neighbour, last), a status option in the category it
+ * was dropped in. Ids are kept, so the cells holding it follow it. Returns the same array when nothing changes.
  */
-export function moveOptionTo(options: SelectOption[], status: boolean, id: string, targetId: string): SelectOption[] {
-  const from = options.findIndex((x) => x.id === id);
-  const to = options.findIndex((x) => x.id === targetId);
-  if (from < 0 || to < 0 || from === to) return options;
-  const target = options[to];
-  const moved = status && statusGroupOf(target) !== statusGroupOf(options[from]) ? { ...options[from], group: statusGroupOf(target) } : options[from];
-  const next = options.filter((_, i) => i !== from);
-  next.splice(to, 0, moved);
-  return next;
+export function placeOption(options: SelectOption[], status: boolean, id: string, place: ListPlace): SelectOption[] {
+  const o = options.find((x) => x.id === id);
+  if (!o) return options;
+  const group = status && place.group ? (place.group as StatusGroup) : undefined;
+  const moved = group && group !== statusGroupOf(o) ? { ...o, group } : o;
+  const rest = options.filter((x) => x.id !== id);
+  const anchor = place.afterId ?? place.beforeId;
+  const at = anchor === undefined ? rest.length : rest.findIndex((x) => x.id === anchor) + (place.afterId !== undefined ? 1 : 0);
+  if (anchor !== undefined && rest.every((x) => x.id !== anchor)) return options;
+  const next = [...rest];
+  next.splice(at, 0, moved);
+  return moved === o && next.every((x, i) => x === options[i]) ? options : next;
 }

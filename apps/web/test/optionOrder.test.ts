@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SelectOption } from "@nootion/shared";
-import { canMove, moveOption, moveOptionTo, pinnedFirst, startIndex } from "../src/database/optionOrder";
+import { canMove, moveOption, pinnedFirst, placeOption, startIndex } from "../src/database/optionOrder";
 
 const opt = (id: string): SelectOption => ({ id, name: id, color: "gray" });
 const options = ["a", "b", "c", "d", "e"].map(opt);
@@ -65,22 +65,39 @@ describe("moveOption", () => {
   });
 });
 
-describe("moveOptionTo", () => {
-  it("puts an option dragged down after the target, dragged up before it", () => {
-    expect(ids(moveOptionTo(options, false, "b", "d"))).toEqual(["a", "c", "d", "b", "e"]);
-    expect(ids(moveOptionTo(options, false, "d", "b"))).toEqual(["a", "d", "b", "c", "e"]);
-    expect(moveOptionTo(options, false, "b", "b")).toBe(options);
+describe("placeOption", () => {
+  it("puts an option after or before another one, keeping its id", () => {
+    expect(ids(placeOption(options, false, "b", { afterId: "d" }))).toEqual(["a", "c", "d", "b", "e"]);
+    expect(ids(placeOption(options, false, "d", { beforeId: "b" }))).toEqual(["a", "d", "b", "c", "e"]);
+    expect(ids(placeOption(options, false, "a", { afterId: "e" }))).toEqual(["b", "c", "d", "e", "a"]);
   });
 
-  it("moves a status option dropped on another category into it", () => {
+  it("returns the same array when nothing changes", () => {
+    expect(placeOption(options, false, "b", { afterId: "a" })).toBe(options);
+    expect(placeOption(options, false, "b", { beforeId: "c" })).toBe(options);
+    expect(placeOption(options, false, "b", { afterId: "gone" })).toBe(options);
+    expect(placeOption(options, false, "gone", { afterId: "a" })).toBe(options);
+  });
+
+  it("moves a status option into the category it was dropped in, even an empty one", () => {
     const status: SelectOption[] = [
       { ...opt("t1"), group: "todo" },
+      { ...opt("t2"), group: "todo" },
       { ...opt("d1"), group: "done" },
     ];
-    const next = moveOptionTo(status, true, "t1", "d1");
-    expect(next.map((o) => [o.id, o.group])).toEqual([
+    expect(placeOption(status, true, "t2", { beforeId: "d1", group: "done" }).map((o) => [o.id, o.group])).toEqual([
+      ["t1", "todo"],
+      ["t2", "done"],
       ["d1", "done"],
-      ["t1", "done"],
     ]);
+    expect(placeOption(status, true, "t1", { group: "in_progress" }).map((o) => [o.id, o.group])).toEqual([
+      ["t2", "todo"],
+      ["d1", "done"],
+      ["t1", "in_progress"],
+    ]);
+  });
+
+  it("ignores categories outside a status column", () => {
+    expect(placeOption(options, false, "b", { afterId: "a", group: "done" })).toBe(options);
   });
 });

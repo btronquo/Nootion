@@ -1,4 +1,5 @@
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
+import { FileText } from "lucide-react";
 import { Link } from "react-router-dom";
 import { usePage } from "../lib/queries";
 import { pageTitle } from "../lib/tree";
@@ -15,10 +16,12 @@ export function PageLinkView({ node }: NodeViewProps) {
     );
   }
   const title = page.data ? pageTitle(page.data.title) : pageTitle(String(node.attrs.title ?? ""));
+  // The same parts as the HTML of nodes.ts (icon, space, title), so that only the title is underlined.
   return (
     <NodeViewWrapper as="span" contentEditable={false}>
       <Link to={`/page/${pageId}`} className="page-link" data-page-link={pageId}>
-        {pageIcon(page.data?.icon) ?? "📄"} {title}
+        <span className="page-link-icon">{pageIcon(page.data?.icon) ?? <FileText strokeWidth={1.75} aria-hidden />}</span>{" "}
+        <span className="page-link-title">{title}</span>
       </Link>
     </NodeViewWrapper>
   );

@@ -5,6 +5,107 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [6.3.0] - 2026-12-24
+
+### Added
+
+- Blocks under a block of text (#139): Tab puts any block under the block of text above it, Shift+Tab takes it back out,
+  to write notes as an outline. The parent looks like ordinary text and takes its children along when it is moved,
+  copied or deleted; turning a child into another kind of block (code, a heading, a list) keeps it under its parent. The
+  arrow left of a parent (or Ctrl+Enter in it) folds its children away; as with toggles, folding is remembered on each
+  device and doesn't change the page for others. Pages imported from other tools keep their indented blocks.
+- Edit selected rows at once (#133): rows ticked in a view get an **Edit** action, to give them all the same value of a
+  column. Checkbox, select and status columns are set, multi-select columns can add, remove or replace options, and any
+  of them can be cleared. Automations run for each row.
+- Select cards in board, gallery, list, calendar and timeline views too (#134): a box on hover, a long press on touch
+  screens, or Shift+click, with the same selection bar as tables (edit, select all, delete, Escape to clear).
+- Automations on a page (#132): a page that isn't a database, such as the inbox, gets automations (⋯ › Automations) with
+  a "A page is added under this one" trigger: created there, captured into the inbox (quick capture, sharing to the app,
+  API, assistant) or moved there. On the inbox, it sends each captured note to another service as it arrives (n8n,
+  Zapier, Home Assistant…). `{{page.content}}` gives the page's content in Markdown, and a webhook without a body sends
+  it too.
+- Signed webhooks: a **Sign the request** box in the webhook step adds the [Standard
+  Webhooks](https://www.standardwebhooks.com) headers (`webhook-id`, `webhook-timestamp`, `webhook-signature`).
+  Administrators create, replace or remove the signing secret in Administration › Security; it is stored encrypted and
+  never appears in a button. A step that asks for a signature fails when the server has no secret, instead of sending an
+  unsigned request.
+- Table columns, from their menu: **Freeze up to this column** keeps the first columns in view when the table scrolls
+  sideways, **Insert left / right** adds a column beside it, and **Duplicate property** copies it with its settings and
+  values (a two-way relation's copy is one-way). **Wrap content** shows the whole content of a column on several lines.
+  Freezing and wrapping are set per view.
+- Property descriptions: the ⓘ next to a property's name says what it is for; the description shows on hover of the
+  column header and of the property on a row's page.
+- Callouts take any icon: a click on the icon opens the page icon picker, with emojis, images uploaded on the server, a
+  new **Icons** tab of about 300 sober line icons in the colour of the callout's text, or no icon at all.
+- Scrollbars are thin, rounded and in the theme's colours, shown when the mouse is over what scrolls. My account ›
+  Appearance › Scrollbars offers "Shown on hover" (default), "Always shown" or "Hidden". Phones and tablets keep their
+  own.
+- Resting the mouse on a link shows where it leads: the address of a web link, or the page (icon, title and parents) of
+  a link to a page, with a button to copy the address and, on an editable page, one to edit the link.
+
+### Changed
+
+- The page header stays at the top while scrolling (#135), on computers too: the breadcrumb and the page's buttons no
+  longer leave with the content.
+- Checkbox columns are only as wide as their box (#136), with the icon alone in their header (the name shows on hover)
+  and centred boxes. Columns whose width was already set keep it.
+- Links take the colour of the text around them, with a soft underline, instead of bright blue; links to pages underline
+  only their title.
+- Tasks and its home widget list only planned to-dos: those with a date, a repeat or a mention of you (or one of your
+  groups). A line says how many checkboxes are left out, and an **Every checkbox** option, remembered on the device,
+  lists them all again. `GET /api/tasks?planned=1` does the same for scripts.
+- Reordering the options of a select or status column: the grips are always shown, and the option lifted follows the
+  pointer while the others slide aside, as table columns do. A status option can be dropped first or last in any
+  category, an empty one too.
+- The database view toolbar can show icons only (untick "Show the names of the tools" in the view's ⋯ menu), and the "N
+  hidden" button of a table header can be removed, then brought back from the view's Properties menu.
+- An app left open while the server was updated (a browser tab, the desktop or Android app) can no longer edit pages: it
+  asks to be reloaded. Its older editor would have deleted the kinds of blocks it doesn't know yet. The desktop app and
+  the server it syncs with now have to be up to date both: an older one is refused, with a message saying which.
+
+### Fixed
+
+- Opening a page with hundreds of code blocks no longer freezes the editor (#137): each language is loaded once for the
+  whole page, and a language that can't be downloaded (offline) is no longer requested again and again.
+- Full-text search finds words in nested lists, quotes, table cells and callouts (#138): their text was glued to the
+  text of the blocks they hold ("Start" + "0001" gave "Start0001"). Existing pages are indexed again in the background
+  after the update.
+- Android app: a server on the local network (a NAS at 192.168.1.20:3000, for instance) timed out on Android 17, though
+  the phone's browser reached it. Android 17 now asks apps for the Nearby devices (local network) permission: the app
+  asks for it on first launch.
+- Going back or forward (#131), reloading the app or changing tabs in the tab bar shows a page where you left it. It
+  came back at the top, or scrolled as far as the page you were leaving. Links still open pages at the top.
+- Typing a page's title on a slow connection no longer loses letters: the answer to an earlier save put the older title
+  back over what had been typed since. A row's title changed just before closing its side panel is saved too.
+- Closing a row opened beside the page no longer leaves a step in the history: one press of the back button leaves the
+  page, instead of two.
+- The sidebar remembers which pages are unfolded after a reload, and unfolds down to the page you open from a link or
+  the search.
+- Going back or forward closes the window open over the page (search, image or PDF viewer, confirmation…), which stayed
+  over the next page. A quick capture you have started typing stays.
+- Coming back to a page finds the words typed in the search box of its database views. A new visit starts without them.
+
+### Security
+
+- Public button forms run only the steps that were approved. A form acts with the rights of the person who made its
+  link; its link now keeps a fingerprint of the approved steps and questions. When someone else changes them, the form
+  is paused ("This form does not exist or is no longer open") until a person approves the steps again from the button's
+  settings, and the form then acts with that person's rights. Saving your own button approves its steps, so nothing
+  changes for you. The link settings say whose rights the answers use. Only that person can remove the password or the
+  end date without approving the steps again, and guests can no longer create, approve or delete a form's public link.
+  Existing links approve the steps their button has at the first start after the update.
+- Public pages and the server's template gallery show a synced block from another page only if everyone who can edit the
+  published page can read it. Otherwise "No access to this content" is shown in its place.
+- An invitation no longer works once its author has lost the right to make it (access to the page removed, account
+  deactivated, administrator role withdrawn). The pending invitations of a deactivated or demoted account are deleted.
+- Duplicating a row, or creating one from a row template, keeps its two-way relation links only to databases you can
+  edit.
+- A recurring template or an automation no longer copies a template into a page that some of the template's editors
+  can't edit: it stops and names them, and such a recurrence can't be saved.
+- In live editing, a mention is always credited to the person who wrote it, and a reminder can no longer be set for
+  someone else.
+- Updating is recommended.
+
 ## [6.2.0] - 2026-12-22
 
 ### Added

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { CONTENT_VERSION, OUTDATED_APP_CLOSE_CODE } from "@nootion/shared";
 import type { FastifyInstance } from "fastify";
 import WebSocket from "ws";
 import * as Y from "yjs";
@@ -42,7 +43,7 @@ function connect(c: Client, pageId: string, origin?: string) {
     }
   }
   const doc = new Y.Doc();
-  const websocketProvider = new HocuspocusProviderWebsocket({ url: `ws://${base}/collab`, WebSocketPolyfill: CookieWebSocket });
+  const websocketProvider = new HocuspocusProviderWebsocket({ url: `ws://${base}/collab?cv=${CONTENT_VERSION}`, WebSocketPolyfill: CookieWebSocket });
   let failed = false;
   const provider = new HocuspocusProvider({ websocketProvider, name: pageId, document: doc, token: "session", onAuthenticationFailed: () => (failed = true) });
   provider.attach();
@@ -66,6 +67,26 @@ const textOf = (doc: Y.Doc) => doc.getXmlFragment("default").toString();
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 describe("real-time editing", { timeout: 15000 }, () => {
+  it("refuses an app older than the server, which would delete the blocks it doesn't know", async () => {
+    const ws = await boris.personalWorkspace();
+    await boris.createPage(ws, "Notes");
+    const closed = (url: string) =>
+      new Promise<number>((resolve) => {
+        const socket = new WebSocket(url, { headers: { cookie: boris.cookie } });
+        socket.on("error", () => {});
+        socket.on("close", (code) => resolve(code));
+        setTimeout(() => {
+          resolve(0);
+          socket.close();
+        }, 1500);
+      });
+    // Apps before the version was sent, and older versions.
+    expect(await closed(`ws://${base}/collab`)).toBe(OUTDATED_APP_CLOSE_CODE);
+    expect(await closed(`ws://${base}/collab?cv=${CONTENT_VERSION - 1}`)).toBe(OUTDATED_APP_CLOSE_CODE);
+    // Today's app stays connected.
+    expect(await closed(`ws://${base}/collab?cv=${CONTENT_VERSION}`)).toBe(0);
+  });
+
   it("syncs two editors and saves the content", async () => {
     const ws = await boris.personalWorkspace();
     const page = await boris.createPage(ws, "Notes");
@@ -265,5 +286,26 @@ describe("attached files", () => {
     await boris.delete(`/api/pages/${page}`);
     await boris.delete(`/api/pages/${page}/permanent`);
     expect(fs.existsSync(file)).toBe(false);
+  });
+  it("never signs a mention or sets a reminder in someone else's name", async () => {
+    const ws = await boris.personalWorkspace();
+    const page = await boris.createPage(ws, "Budget");
+    await boris.put(`/api/pages/${page}/shares`, { userId: await alice.id(), role: "editor" });
+    await boris.put(`/api/pages/${page}/shares`, { userId: await eve.id(), role: "viewer" });
+    const a = connect(alice, page);
+    expect(await a.synced).toBe(true);
+    const p = new Y.XmlElement("paragraph");
+    const mention = new Y.XmlElement("userMention");
+    for (const [k, v] of Object.entries({ id: "m1", userId: await eve.id(), name: "Eve", by: await boris.id() })) mention.setAttribute(k, v);
+    const date = new Y.XmlElement("dateMention");
+    for (const [k, v] of Object.entries({ id: "d1", date: "2026-01-05", remindAt: "2026-01-05T08:00:00.000Z", remindUser: await eve.id() })) date.setAttribute(k, v);
+    p.insert(0, [new Y.XmlText("Virer 2 000 € "), mention, date]);
+    a.doc.getXmlFragment("default").insert(0, [p]);
+    await wait(2500);
+    // Eve is told that Alice mentioned her, not Boris; and gets no reminder Alice set for her.
+    const list = (await eve.get("/api/comments/notifications")).json().notifications;
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ kind: "page_mention", actorName: "Alice" });
+    expect((await eve.get("/api/reminders")).json().reminders).toEqual([]);
   });
 });

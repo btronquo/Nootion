@@ -24,8 +24,11 @@ import {
   Trash2,
   Waypoints,
   ListCollapse,
+  Zap,
 } from "lucide-react";
+import { AutomationsDialog } from "../database/Automations";
 import { localGraphPath, useLocalGraph } from "../lib/localGraph";
+import { useStickyHeader } from "../lib/stickyHeader";
 import {
   atLeast,
   intlLocale,
@@ -76,6 +79,7 @@ import { PageSkeleton } from "../components/Skeleton";
 import { FontTiles } from "../components/FontPicker";
 import { usePageFontFamily, usePageFonts } from "../lib/fonts";
 import { focusTitle, markNewPage, takeNewPage, useNameNewPages } from "../lib/newPage";
+import { useTitleDraft } from "../lib/titleDraft";
 
 /** A page, by the id in the address (or the one given, for the home page). */
 export function PagePage({ id: given }: { id?: string }) {
@@ -108,18 +112,22 @@ function PageView({ page }: { page: PageDetail }) {
   const canWrite = atLeast(page.role, "editor");
   const canEdit = canWrite && !page.locked;
   const canManage = page.role === "full";
-  const [title, setTitle] = useState(page.title);
+  // Follows the title when it changes elsewhere too (a template applied to the page).
+  const [title, onTitleChange] = useTitleDraft(page.title, (value) => save({ title: value }));
   const [sharing, setSharing] = useState(false);
   const [history, setHistory] = useState(false);
   const [printing, setPrinting] = useState(false);
+  const [automations, setAutomations] = useState(false);
   const [menu, setMenu] = useState<HTMLElement | null>(null);
   const localGraph = useLocalGraph().enabled;
   const [moving, setMoving] = useState(false);
   const qc = useQueryClient();
   const refresh = useRefreshPages();
   const navigate = useNavigate();
-  const saveTimer = useRef<number | undefined>(undefined);
   const titleRef = useRef<HTMLTextAreaElement>(null);
+  // The header stays in view while the page scrolls, with a line under it once the content has moved.
+  const headerRef = useRef<HTMLElement>(null);
+  const scrolled = useStickyHeader(headerRef);
   const [empty, setEmpty] = useState(false);
   // Comments: the panel, the open thread, and the passage picked for a new one. "?comment=<thread>" opens a thread.
   const hasComments = page.kind !== "database";
@@ -142,9 +150,6 @@ function PageView({ page }: { page: PageDetail }) {
   }, [search, setSearch]);
   // An empty page can start from a template.
   const offerTemplates = canEdit && page.kind === "page" && !page.template && !page.home;
-
-  // The title can change elsewhere too (a template applied to the page).
-  useEffect(() => setTitle(page.title), [page.title]);
 
   useEffect(() => {
     if (canEdit && !page.title) titleRef.current?.focus();
@@ -181,17 +186,11 @@ function PageView({ page }: { page: PageDetail }) {
   }) {
     // Kept for later when the server can't be reached.
     await sendOrQueue(`/pages/${page.id}`, patch);
-    qc.setQueryData(keys.page(page.id), { ...page, ...patch });
+    qc.setQueryData(keys.page(page.id), (old: PageDetail | undefined) => ({ ...(old ?? page), ...patch }));
     await qc.invalidateQueries({ queryKey: ["pages"] });
     await qc.invalidateQueries({ queryKey: keys.shared });
     if (page.kind === "database") await qc.invalidateQueries({ queryKey: dbKey(page.id) });
     if (page.kind === "row" && page.parentId) await qc.invalidateQueries({ queryKey: dbKey(page.parentId) });
-  }
-
-  function onTitleChange(value: string) {
-    setTitle(value);
-    window.clearTimeout(saveTimer.current);
-    saveTimer.current = window.setTimeout(() => save({ title: value }), 400);
   }
 
   async function trash() {
@@ -221,7 +220,11 @@ function PageView({ page }: { page: PageDetail }) {
 
   return (
     <div>
-      <header className="print:hidden flex items-center justify-between gap-2 px-3 py-1.5 text-sm max-md:sticky max-md:top-0 max-md:z-30 max-md:border-b max-md:border-neutral-200 max-md:bg-white/95 max-md:backdrop-blur sm:gap-4 md:px-4 md:py-2 dark:max-md:border-neutral-800 dark:max-md:bg-neutral-900/95">
+      <header
+        ref={headerRef}
+        data-page-header
+        className={`print:hidden sticky top-0 z-30 flex items-center justify-between gap-2 border-b bg-white/95 px-3 py-1.5 text-sm backdrop-blur sm:gap-4 md:px-4 md:py-2 dark:bg-neutral-900/95 ${scrolled ? "border-neutral-200 dark:border-neutral-800" : "border-transparent max-md:border-neutral-200 dark:max-md:border-neutral-800"}`}
+      >
         <nav className="flex min-w-0 items-center gap-1 text-neutral-500">
           <MenuButton />
           {page.breadcrumb.map((b) => (
@@ -439,6 +442,20 @@ function PageView({ page }: { page: PageDetail }) {
               />
             </label>
           )}
+          {canWrite && page.kind === "page" && !page.home && (
+            <button
+              type="button"
+              onClick={() => {
+                setMenu(null);
+                setAutomations(true);
+              }}
+              className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              title={t("automation.pageHint")}
+              data-page-automations
+            >
+              <Zap size={15} className="text-neutral-500" /> {t("automation.button")}
+            </button>
+          )}
           <a
             href={`/api/pages/${page.id}/export`}
             download
@@ -502,6 +519,7 @@ function PageView({ page }: { page: PageDetail }) {
       {history && <HistoryDialog page={page} onClose={() => setHistory(false)} />}
       {moving && <PageMove page={page} onClose={() => setMoving(false)} />}
       {printing && <PrintDialog onClose={() => setPrinting(false)} />}
+      {automations && <AutomationsDialog pageId={page.id} onClose={() => setAutomations(false)} />}
     </div>
   );
 }

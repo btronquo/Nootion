@@ -21,6 +21,7 @@ import {
 } from "../lib/tabs";
 import { fetchWorkspacePages, keys, usePage, useSharedPages, useWorkspaces } from "../lib/queries";
 import { workspaceName } from "../lib/labels";
+import { fromTab, tabShows } from "../lib/scrollMemory";
 import { pageTitle } from "../lib/tree";
 import { PageGlyph } from "../lib/icons";
 import { Popover } from "../database/Popover";
@@ -64,18 +65,20 @@ export function useTabsSync(userId: string | undefined) {
       const current = s.tabs.find((tab) => tab.id === s.active);
       // The installed app opens at the home page: it comes back to the tab shown last time.
       if (location.pathname === "/" && !location.search && current && current.path !== "/") {
-        navigate(current.path, { replace: true });
+        navigate(current.path, { replace: true, state: fromTab(current.id) });
         return;
       }
       // A link opened from elsewhere: its tab, or a new one, without replacing the page of the tab shown last time.
       if (current && current.path !== path) {
         const existing = s.tabs.find((tab) => tab.path === path);
         updateTabs((st) => (existing ? activate(st, existing.id) : open(st, path)));
+        tabShows(getTabs().active!, path, location.key);
         return;
       }
     }
     updateTabs((s) => follow(s, path));
-  }, [enabled, path, location.pathname, location.search, navigate]);
+    tabShows(getTabs().active!, path, location.key);
+  }, [enabled, path, location.key, location.pathname, location.search, navigate]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -180,11 +183,15 @@ export function TabBar() {
   // The app goes to the tab now shown, if it isn't there already.
   const show = useCallback(
     (change: Parameters<typeof updateTabs>[0]) => {
+      const before = getTabs().active;
       updateTabs(change);
       const s = getTabs();
       const tab = s.tabs.find((x) => x.id === s.active);
       const target = tab?.path ?? "/";
-      if (target !== here()) navigate(target);
+      const state = tab && fromTab(tab.id);
+      if (target !== here()) navigate(target, { state });
+      // Another tab on the same page: only its position differs.
+      else if (tab && tab.id !== before) navigate(target, { replace: true, state });
     },
     [navigate],
   );

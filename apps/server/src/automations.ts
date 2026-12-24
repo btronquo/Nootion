@@ -10,6 +10,8 @@ import {
   type Automation,
   type AutomationTrigger,
   type ButtonStep,
+  type Locale,
+  tIn,
 } from "@nootion/shared";
 import { z } from "zod";
 import type { Db } from "./db/index.js";
@@ -18,6 +20,7 @@ import { listProperties, getRowPage, listRowPages, toRow } from "./databases.js"
 import { getPageRole } from "./permissions.js";
 import { actingAs, cellText, runButton } from "./buttons.js";
 import { INTERNAL_HEADER, INTERNAL_SECRET } from "./internal.js";
+import { templateOutsiders } from "./recurrences.js";
 
 /** Marks the API calls automations make: what they change doesn't set off automations again. */
 export const AUTOMATION_HEADER = "x-nootion-automation";
@@ -93,8 +96,12 @@ export function createAutomations(app: FastifyInstance) {
   const { db } = app;
   let queue: Promise<void> = Promise.resolve();
 
-  /** Runs an automation's steps on a row, or on none (on a schedule). `key` makes it run once for that key. */
+  /**
+   * Runs an automation's steps on a row, on none (on a schedule) or, for page_added, on the page added (`rowId`).
+   * `key` makes it run once for that key.
+   */
   async function run(a: AutomationRow, rowId: string | null, key: string | null = null) {
+    const forPageAdded = (a.trigger as { type?: string } | null)?.type === "page_added";
     const runId = randomUUID();
     if (key) {
       // Claimed first: a date sets an automation off only once, even if two checks overlap.
@@ -105,7 +112,8 @@ export function createAutomations(app: FastifyInstance) {
     try {
       const author = db.select().from(users).where(eq(users.id, a.createdBy)).get();
       if (!author || author.disabled) throw new Error("The person who set up this automation no longer has an account.");
-      if (!atLeast(getPageRole(db, author.id, a.databaseId), "editor")) throw new Error(`${author.name} can no longer edit this database.`);
+      if (!atLeast(getPageRole(db, author.id, a.databaseId), "editor"))
+        throw new Error(`${author.name} can no longer edit this ${forPageAdded ? "page" : "database"}.`);
       const runner = actingAs(author, author.locale);
       runner.anonymous = false;
       runner.headers[AUTOMATION_HEADER] = "1";
@@ -113,13 +121,20 @@ export function createAutomations(app: FastifyInstance) {
         .array(buttonStepSchema)
         .parse(a.steps)
         .filter((s: ButtonStep) => s.type !== "open");
+      // A template someone else may edit only goes where they may write too (see templateOutsiders).
+      for (const step of steps) {
+        if (step.type !== "create_page" || !step.templateId) continue;
+        const outsiders = templateOutsiders(db, step.templateId, step.parentId ?? rowId ?? a.databaseId);
+        if (outsiders.length) throw new Error(tIn(author.locale as Locale, "recurrence.templateEditors", { names: outsiders.join(", ") }));
+      }
       await runButton(
         app,
         runner,
         {
           config: { label: a.name, color: "default", steps, form: null },
           pageId: rowId ?? a.databaseId,
-          row: rowId ? { databaseId: a.databaseId, id: rowId } : null,
+          row: rowId && !forPageAdded ? { databaseId: a.databaseId, id: rowId } : null,
+          pageAdded: forPageAdded,
         },
         { source: { kind: "block", pageId: rowId ?? a.databaseId, blockId: "" }, form: {}, now: localNow(new Date()) },
       );
@@ -166,6 +181,7 @@ export function createAutomations(app: FastifyInstance) {
       if (!trigger.success) return false;
       const tr: AutomationTrigger = trigger.data;
       if (tr.type === "row_added") return change.before === null;
+      if (tr.type === "page_added") return false;
       if (tr.type !== "property_changed" || change.before === null) return false;
       const before = change.before[tr.propertyId] ?? null;
       const after = change.after[tr.propertyId] ?? null;
@@ -185,6 +201,23 @@ export function createAutomations(app: FastifyInstance) {
     if (!list.length) return;
     const done = (queue = queue.then(async () => {
       for (const a of list) await run(a, change.rowId);
+    }));
+    await Promise.race([done, new Promise((resolve) => setTimeout(resolve, wait).unref())]);
+  }
+
+  /**
+   * Reports a page added under another (created, captured into the inbox, moved there) by someone, not by an
+   * automation. Like rowChanged, resolves when the automations are done or after `wait` ms.
+   */
+  async function pageAdded(parentId: string | null, pageId: string, wait = 2000) {
+    if (!parentId) return;
+    const list = enabledFor(parentId).filter((a) => {
+      const trigger = automationTriggerSchema.safeParse(a.trigger);
+      return trigger.success && trigger.data.type === "page_added";
+    });
+    if (!list.length) return;
+    const done = (queue = queue.then(async () => {
+      for (const a of list) await run(a, pageId);
     }));
     await Promise.race([done, new Promise((resolve) => setTimeout(resolve, wait).unref())]);
   }
@@ -228,6 +261,7 @@ export function createAutomations(app: FastifyInstance) {
 
   return {
     rowChanged,
+    pageAdded,
     tick,
     /** Resolves once the runs set off so far are done (for tests). */
     idle: () => queue,

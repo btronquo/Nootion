@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { CellValue, DatabaseData, DatabaseProperty, DatabaseRow, DatabaseSummary, PropertyConfig, PropertyType, RelatedRow, ViewConfig, ViewType, DatabaseViewInfo, ViewOwner } from "@nootion/shared";
+import type { BulkUpdateMode, CellValue, DatabaseData, DatabaseProperty, DatabaseRow, DatabaseSummary, PropertyConfig, PropertyType, RelatedRow, ViewConfig, ViewType, DatabaseViewInfo, ViewOwner } from "@nootion/shared";
 import { api, apiIfChanged } from "../lib/api";
 import { sendOrQueue, useOfflineQueue, withQueuedChanges } from "../lib/offline";
 
@@ -98,6 +99,30 @@ export function useDatabaseActions(id: string, owner?: ViewOwner | null) {
     onSettled: () => Promise.all([refresh(), qc.invalidateQueries({ queryKey: ["trash"] })]),
   });
 
+  /** One column set on several rows (multi-select: options added to or removed from each row's own, or replaced). */
+  const updateRows = useMutation({
+    mutationFn: (body: { ids: string[]; propId: string; value: CellValue; mode?: BulkUpdateMode }) =>
+      api<{ ok: true; updated: number }>(`/databases/${id}/rows/update`, {
+        method: "POST",
+        body: { ids: body.ids, propertyId: body.propId, value: body.value, mode: body.mode ?? "set" },
+      }),
+    onMutate: ({ ids, propId, value, mode = "set" }) =>
+      patch((d) => ({
+        ...d,
+        rows: d.rows.map((r) => {
+          if (!ids.includes(r.id)) return r;
+          const own = Array.isArray(r.values[propId]) ? (r.values[propId] as string[]) : [];
+          const picked = Array.isArray(value) ? (value as string[]) : [];
+          const next: CellValue =
+            mode === "add" ? [...own, ...picked.filter((o) => !own.includes(o))] : mode === "remove" ? own.filter((o) => !picked.includes(o)) : value;
+          return { ...r, values: { ...r.values, [propId]: Array.isArray(next) && next.length === 0 ? null : next } };
+        }),
+      })),
+    onError: (err) => alert(err instanceof Error ? err.message : String(err)),
+    // Relations, rollups and automations may change more than the cells written.
+    onSettled: () => qc.invalidateQueries({ queryKey: ["database"] }),
+  });
+
   /** A new row right after another one (null: first). */
   const insertRow = useMutation({
     mutationFn: ({ values = {}, after }: { values?: Record<string, CellValue>; after: string | null }) =>
@@ -162,6 +187,14 @@ export function useDatabaseActions(id: string, owner?: ViewOwner | null) {
     onError: (err) => alert(err instanceof Error ? err.message : String(err)),
   });
 
+  // A copy of a column with its values, from the server, which then sends the rows again.
+  const duplicateProperty = useMutation({
+    mutationFn: ({ propId, name }: { propId: string; name: string }) =>
+      api<{ property: DatabaseProperty }>(`/databases/${id}/properties/${propId}/duplicate`, { method: "POST", body: { name } }),
+    onSettled: refresh,
+    onError: (err) => alert(err instanceof Error ? err.message : String(err)),
+  });
+
   const updateProperty = useMutation({
     mutationFn: ({ propId, ...body }: { propId: string; name?: string; type?: PropertyType; config?: PropertyConfig; position?: number }) =>
       api<{ property: DatabaseProperty }>(`/databases/${id}/properties/${propId}`, { method: "PATCH", body }),
@@ -207,7 +240,7 @@ export function useDatabaseActions(id: string, owner?: ViewOwner | null) {
     onError: (err) => alert(err instanceof Error ? err.message : String(err)),
   });
 
-  return { setStructure, updateCell, addRow, insertRow, duplicateRow, moveRow, setRowIcon, deleteRows, addProperty, updateProperty, deleteProperty, updateView, createView, deleteView, refresh };
+  return { setStructure, updateCell, updateRows, addRow, insertRow, duplicateRow, moveRow, setRowIcon, deleteRows, addProperty, duplicateProperty, updateProperty, deleteProperty, updateView, createView, deleteView, refresh };
 }
 
 const VIEW_KEY = "nootion-view-";
@@ -232,4 +265,23 @@ export function useActiveView(databaseId: string, views: DatabaseViewInfo[], lin
     }
   };
   return [view, select] as const;
+}
+
+/** The words searched in the views, for each entry of the history, for as long as the app stays open. */
+const searches = new Map<string, string>();
+
+/**
+ * The words a database's search box held when this entry of the history was left (none on a new visit), and what
+ * remembers them. Not saved in the view, nor kept from one visit to the next: rows would seem to be missing.
+ */
+export function useRememberedSearch(databaseId: string) {
+  const slot = `${useLocation().key} ${databaseId}`;
+  const remember = useCallback(
+    (query: string) => {
+      if (query.trim()) searches.set(slot, query);
+      else searches.delete(slot);
+    },
+    [slot],
+  );
+  return [searches.get(slot) ?? "", remember] as const;
 }

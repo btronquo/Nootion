@@ -37,7 +37,7 @@ const toForm = (s: SsoSettings | null): Form => ({
 });
 
 /** A value to copy into the provider's settings. */
-function CopyRow({
+export function CopyRow({
   label,
   value,
   help,

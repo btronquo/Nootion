@@ -3,6 +3,118 @@
 Traducción de las notas de versión de [CHANGELOG.md](../CHANGELOG.md), mostrada en la ventana «Novedades de Nootion» tras una
 actualización. Una versión que falta aquí se muestra en inglés.
 
+## [6.3.0] - 2026-12-24
+
+### Added
+
+- Bloques bajo un bloque de texto (#139): Tab coloca cualquier bloque bajo el bloque de texto de encima, Mayús+Tab lo
+  saca, para escribir notas como un esquema. El padre parece texto normal y se lleva a sus hijos cuando se mueve, se
+  copia o se elimina; convertir un hijo en otro tipo de bloque (código, título, lista) lo mantiene bajo su padre. La
+  flecha a la izquierda de un padre (o Ctrl+Intro en él) pliega sus hijos; como con los desplegables, cada dispositivo
+  lo recuerda sin cambiar la página para los demás. Las páginas importadas desde otras herramientas conservan sus
+  bloques sangrados.
+- Modificar varias filas a la vez (#133): las filas marcadas en una vista tienen una acción **Modificar**, para darles a
+  todas el mismo valor de una columna. Las casillas, selecciones y estados se asignan, las selecciones múltiples pueden
+  añadir, quitar o reemplazar opciones, y todas se pueden vaciar. Las automatizaciones se ejecutan para cada fila.
+- Seleccionar también tarjetas en las vistas de tablero, galería, lista, calendario y cronología (#134): una casilla al
+  pasar el ratón, una pulsación larga en pantallas táctiles o Mayús+clic, con la misma barra de selección que las tablas
+  (modificar, seleccionar todo, eliminar, Escape para anular).
+- Automatizaciones en una página (#132): una página que no es una base de datos, como la bandeja de entrada, tiene sus
+  automatizaciones (⋯ › Automatizaciones) con el disparador «Se añade una página bajo esta»: creada ahí, capturada en la
+  bandeja de entrada (captura rápida, compartir con la app, API, asistente) o movida ahí. En la bandeja de entrada,
+  envía cada nota capturada a otro servicio en cuanto llega (n8n, Zapier, Home Assistant…). `{{page.content}}` da el
+  contenido de la página en Markdown, y un webhook sin cuerpo también lo envía.
+- Webhooks firmados: una casilla **Firmar la petición** en el paso webhook añade las cabeceras [Standard
+  Webhooks](https://www.standardwebhooks.com) (`webhook-id`, `webhook-timestamp`, `webhook-signature`). Los
+  administradores crean, reemplazan o quitan el secreto de firma en Administración › Seguridad; se guarda cifrado y
+  nunca aparece en un botón. Un paso que pide firma falla cuando el servidor no tiene secreto, en lugar de enviar una
+  petición sin firmar.
+- Columnas de tabla, desde su menú: **Fijar hasta esta columna** mantiene visibles las primeras columnas cuando la tabla
+  se desplaza de lado, **Insertar a la izquierda / a la derecha** añade una columna al lado, y **Duplicar propiedad** la
+  copia con sus ajustes y valores (la copia de una relación bidireccional es unidireccional). **Ajustar contenido**
+  muestra todo el contenido de una columna en varias líneas. Fijar y ajustar se configuran por vista.
+- Descripciones de propiedades: el ⓘ junto al nombre de una propiedad dice para qué sirve; la descripción aparece al
+  pasar el ratón por el encabezado de la columna y por la propiedad en la página de una fila.
+- Los destacados aceptan cualquier icono: un clic en el icono abre el selector de iconos de página, con emojis, imágenes
+  subidas al servidor, una nueva pestaña **Iconos** con unos 300 iconos de trazo sobrios del color del texto del
+  destacado, o ningún icono.
+- Barras de desplazamiento finas, redondeadas y con los colores del tema, visibles cuando el ratón está sobre lo que se
+  desplaza. Mi cuenta › Apariencia › Barras de desplazamiento ofrece «Al pasar el ratón» (por defecto), «Siempre
+  visibles» u «Ocultas». Teléfonos y tabletas conservan las suyas.
+- Al dejar el ratón sobre un enlace se ve adónde lleva: la dirección de un enlace web, o la página (icono, título y
+  páginas superiores) de un enlace a una página, con un botón para copiar la dirección y, en una página editable, otro
+  para modificar el enlace.
+
+### Changed
+
+- La cabecera de la página se queda arriba al desplazarse (#135), también en ordenador: la ruta de navegación y los
+  botones de la página ya no se van con el contenido.
+- Las columnas de casilla no son más anchas que su casilla (#136), con solo el icono en su encabezado (el nombre aparece
+  al pasar el ratón) y casillas centradas. Las columnas cuyo ancho ya estaba ajustado lo conservan.
+- Los enlaces toman el color del texto que los rodea, con un subrayado suave, en lugar del azul intenso; los enlaces a
+  páginas solo subrayan su título.
+- Tareas y su widget de inicio solo listan las tareas previstas: las que tienen fecha, repetición o una mención a ti (o
+  a uno de tus grupos). Una línea dice cuántas casillas se dejan fuera, y la opción **Todas las casillas**, recordada en
+  el dispositivo, las vuelve a mostrar todas. `GET /api/tasks?planned=1` hace lo mismo para los scripts.
+- Reordenar las opciones de una selección o un estado: los tiradores siempre se ven, y la opción levantada sigue al
+  puntero mientras las demás se apartan, como las columnas de las tablas. Una opción de estado se puede dejar al
+  principio o al final de cualquier categoría, aunque esté vacía.
+- La barra de herramientas de las vistas puede mostrar solo iconos (desmarcar «Mostrar el nombre de las herramientas» en
+  el menú ⋯ de la vista), y el botón «N ocultas» del encabezado de una tabla se puede quitar y recuperar desde el menú
+  Propiedades de la vista.
+- Una app que quedó abierta durante la actualización del servidor (una pestaña del navegador, la app de escritorio o de
+  Android) ya no puede editar páginas: pide recargarse. Su editor antiguo habría borrado los tipos de bloque que aún no
+  conoce. La app de escritorio y el servidor con el que se sincroniza deben estar ahora ambos al día: el más antiguo se
+  rechaza, con un mensaje que dice cuál.
+
+### Fixed
+
+- Abrir una página con cientos de bloques de código ya no congela el editor (#137): cada lenguaje se carga una sola vez
+  para toda la página, y un lenguaje que no se puede descargar (sin conexión) ya no se pide una y otra vez.
+- La búsqueda de texto completo encuentra las palabras de listas anidadas, citas, celdas de tabla y destacados (#138):
+  su texto estaba pegado al de los bloques que contienen («Start» + «0001» daba «Start0001»). Las páginas existentes se
+  vuelven a indexar en segundo plano tras la actualización.
+- App de Android: un servidor de la red local (un NAS en 192.168.1.20:3000, por ejemplo) ya no respondía en Android 17,
+  aunque el navegador del teléfono llegaba a él. Android 17 pide ahora a las apps el permiso Dispositivos cercanos (red
+  local): la app lo pide al abrirse por primera vez.
+- Atrás y Adelante (#131), recargar la app o cambiar de pestaña en la barra de pestañas muestran la página donde la
+  dejaste. Volvía arriba, o desplazada como la página que dejabas. Los enlaces siguen abriendo las páginas arriba.
+- El título de una página ya no pierde letras con una conexión lenta: la respuesta a un guardado anterior volvía a poner
+  el título antiguo encima de lo que se había escrito desde entonces. El título de una fila cambiado justo antes de
+  cerrar su panel lateral también se guarda.
+- Cerrar una fila abierta junto a la página ya no deja un paso en el historial: una sola pulsación de Atrás sale de la
+  página, en lugar de dos.
+- La barra lateral recuerda qué páginas están desplegadas tras recargar, y se despliega hasta la página abierta desde un
+  enlace o la búsqueda.
+- Atrás y Adelante cierran la ventana abierta sobre la página (búsqueda, visor de imágenes o de PDF, confirmación…), que
+  se quedaba sobre la página siguiente. Una captura rápida ya empezada sigue abierta.
+- Al volver a una página, se recuperan las palabras escritas en la búsqueda de sus vistas de base de datos. Una nueva
+  visita empieza sin ellas.
+
+### Security
+
+- Los formularios públicos de botones solo ejecutan los pasos aprobados. Un formulario actúa con los permisos de la
+  persona que creó su enlace; ese enlace guarda ahora una huella de los pasos y preguntas aprobados. Si otra persona los
+  cambia, el formulario se suspende («Este formulario no existe o ya no está abierto») hasta que alguien vuelva a
+  aprobar los pasos desde los ajustes del botón; entonces actúa con los permisos de esa persona. Guardar tu propio botón
+  aprueba sus pasos, así que para ti no cambia nada. Los ajustes del enlace indican con los permisos de quién se
+  ejecutan las respuestas. Solo esa persona puede quitar la contraseña o la fecha de fin sin volver a aprobar los pasos,
+  y los invitados ya no pueden crear, aprobar ni eliminar el enlace público de un formulario. Los enlaces existentes
+  aprueban los pasos que tiene su botón al primer arranque tras la actualización.
+- Las páginas públicas y la galería de plantillas del servidor solo muestran un bloque sincronizado de otra página si
+  todas las personas que pueden editar la página publicada pueden leerlo. Si no, se muestra «Sin acceso a este
+  contenido» en su lugar.
+- Una invitación deja de funcionar si su autor ha perdido el derecho a crearla (acceso a la página retirado, cuenta
+  desactivada, rol de administrador retirado). Las invitaciones pendientes de una cuenta desactivada o degradada se
+  eliminan.
+- Duplicar una fila, o crearla desde una plantilla de fila, solo conserva sus enlaces de relación bidireccional hacia
+  las bases de datos que puedes editar.
+- Una plantilla recurrente o una automatización ya no copia una plantilla en una página que algunos de sus editores no
+  pueden editar: se detiene y los nombra, y esa recurrencia no se puede guardar.
+- En la edición en directo, una mención se atribuye siempre a quien la escribió, y ya no se puede programar un
+  recordatorio para otra persona.
+- Se recomienda actualizar.
+
 ## [6.2.0] - 2026-12-22
 
 ### Added

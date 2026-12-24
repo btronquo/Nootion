@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, Shuffle, SmilePlus, X } from "lucide-react";
-import { CUSTOM_ICON_PREFIX, currentLocale, ICON_MAX_BYTES, t, type CustomIcon, type Locale } from "@nootion/shared";
+import { CUSTOM_ICON_PREFIX, currentLocale, LIBRARY_ICON_PREFIX, ICON_MAX_BYTES, t, type CustomIcon, type Locale } from "@nootion/shared";
 import { api, ApiError } from "../lib/api";
 import { pageIcon } from "../lib/icons";
+import { libraryIconCss, loadLibraryIcons } from "../lib/libraryIcons";
 import { Popover } from "../database/Popover";
 import { askConfirm } from "../lib/confirm";
 
@@ -100,18 +101,26 @@ export function IconPicker({ icon, editable, onChange }: { icon: string | null; 
   );
 }
 
+/**
+ * Emojis, images uploaded on the server, and (with `library`, where such icons can be shown: callouts) the built-in
+ * neutral icons. `removeLabel`: the button that takes the icon away.
+ */
 export function IconPanel({
   anchor,
   hasIcon,
+  library = false,
+  removeLabel,
   onClose,
   onPick,
 }: {
   anchor: HTMLElement;
   hasIcon: boolean;
+  library?: boolean;
+  removeLabel?: string;
   onClose: () => void;
   onPick: (icon: string | null) => void;
 }) {
-  const [tab, setTab] = useState<"emoji" | "custom">("emoji");
+  const [tab, setTab] = useState<"emoji" | "library" | "custom">("emoji");
   const tabClass = (on: boolean) =>
     `rounded px-2 py-1 text-sm ${on ? "bg-neutral-100 font-medium dark:bg-neutral-800" : "text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800"}`;
   return (
@@ -121,6 +130,11 @@ export function IconPanel({
           <button type="button" className={tabClass(tab === "emoji")} onClick={() => setTab("emoji")}>
             {t("icon.emoji")}
           </button>
+          {library && (
+            <button type="button" className={tabClass(tab === "library")} onClick={() => setTab("library")} data-icon-library-tab>
+              {t("icon.libraryTab")}
+            </button>
+          )}
           <button type="button" className={tabClass(tab === "custom")} onClick={() => setTab("custom")}>
             {t("icon.customTab")}
           </button>
@@ -130,11 +144,11 @@ export function IconPanel({
               className="ml-auto rounded px-2 py-1 text-sm text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800"
               onClick={() => onPick(null)}
             >
-              {t("icon.remove")}
+              {removeLabel ?? t("icon.remove")}
             </button>
           )}
         </div>
-        {tab === "emoji" ? <EmojiTab onPick={onPick} /> : <CustomTab onPick={onPick} />}
+        {tab === "emoji" ? <EmojiTab onPick={onPick} /> : tab === "library" ? <LibraryTab onPick={onPick} /> : <CustomTab onPick={onPick} />}
       </div>
     </Popover>
   );
@@ -216,6 +230,45 @@ function EmojiTab({ onPick }: { onPick: (icon: string) => void }) {
               </div>
             ))}
           </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** The built-in icons: simple strokes in the color of the text, for those who'd rather not have an emoji. */
+function LibraryTab({ onPick }: { onPick: (icon: string) => void }) {
+  const icons = useQuery({ queryKey: ["library-icons"], queryFn: async () => [...(await loadLibraryIcons())], staleTime: Infinity });
+  const [query, setQuery] = useState("");
+  const box = useRef<HTMLInputElement>(null);
+  useEffect(() => box.current?.focus(), []);
+  const q = fold(query.trim()).replace(/\s+/g, "-");
+  const list = (icons.data ?? []).filter(([name]) => !q || name.includes(q));
+  return (
+    <div>
+      <div className="px-1">
+        <input
+          ref={box}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t("icon.searchLibrary")}
+          aria-label={t("icon.searchLibrary")}
+          className="w-full rounded-md border border-neutral-300 bg-white px-2 py-1 text-sm outline-none focus:border-blue-500 dark:border-neutral-700 dark:bg-neutral-900"
+        />
+      </div>
+      <div className="mt-1 h-72 overflow-y-auto px-1" data-library-icons>
+        {!icons.data ? (
+          <p className="p-2 text-sm text-neutral-500">{t("common.loading")}</p>
+        ) : list.length ? (
+          <div className="grid grid-cols-10 gap-0.5">
+            {list.map(([name, body]) => (
+              <button key={name} type="button" className={`${cell} text-neutral-600 dark:text-neutral-300`} title={name.replace(/-/g, " ")} onClick={() => onPick(LIBRARY_ICON_PREFIX + name)}>
+                <span aria-hidden className="h-5 w-5 bg-current" style={{ mask: `${libraryIconCss(body)} center / contain no-repeat` }} />
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="p-2 text-sm text-neutral-500">{t("icon.noLibrary")}</p>
         )}
       </div>
     </div>

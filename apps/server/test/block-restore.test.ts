@@ -3,7 +3,7 @@ import type { FastifyInstance } from "fastify";
 import WebSocket from "ws";
 import * as Y from "yjs";
 import { HocuspocusProvider, HocuspocusProviderWebsocket } from "@hocuspocus/provider";
-import { diffBlocks } from "@nootion/shared";
+import { CONTENT_VERSION, diffBlocks } from "@nootion/shared";
 import { recordSnapshot } from "../src/history.js";
 import { planBlockRestore } from "../src/block-restore.js";
 import { readContent, type ProseMirrorNode } from "../src/collab.js";
@@ -133,7 +133,7 @@ describe("restoring one block", { timeout: 20000 }, () => {
       }
     }
     const ydoc = new Y.Doc();
-    const websocketProvider = new HocuspocusProviderWebsocket({ url: `ws://${base}/collab`, WebSocketPolyfill: CookieWebSocket });
+    const websocketProvider = new HocuspocusProviderWebsocket({ url: `ws://${base}/collab?cv=${CONTENT_VERSION}`, WebSocketPolyfill: CookieWebSocket });
     const provider = new HocuspocusProvider({ websocketProvider, name: page, document: ydoc, token: "session" });
     provider.attach();
     providers.push(provider);

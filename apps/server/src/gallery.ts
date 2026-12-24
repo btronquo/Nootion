@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { eq, inArray } from "drizzle-orm";
 import * as Y from "yjs";
 import {
+  atLeast,
   PEOPLE_TYPES,
   t,
   TEMPLATE_FILE_FORMAT,
@@ -18,6 +19,7 @@ import { encodeContent, setProsemirrorJSON, writeContent, type Collab, type Pros
 import { listDescendants } from "./pages.js";
 import { canReadSynced, inlineSyncedBlocks } from "./synced-blocks.js";
 import { renewBlockIds } from "./templates.js";
+import { getChain, getPageRole, pageEditorIds } from "./permissions.js";
 import { HttpError } from "./http.js";
 
 /*
@@ -39,6 +41,8 @@ export async function templateToFile(
   userId: string,
   rootId: string,
   meta: { name: string; description?: string },
+  /** Shared with the whole server: a synced block from outside the template goes only if all its editors can read it. */
+  opts: { shared?: boolean } = {},
 ): Promise<TemplateFile> {
   const root = db.select().from(pages).where(eq(pages.id, rootId)).get();
   if (!root || root.kind !== "page") throw new Error("Not a page");
@@ -90,7 +94,15 @@ export async function templateToFile(
     .filter((v, i, all) => all.findIndex((x) => x.id === v.id) === i)
     .filter((v) => keptIds.has(v.databaseId) && (!v.ownerPageId || keptIds.has(v.ownerPageId)) && !v.orphanedAt);
 
-  const canRead = canReadSynced(db, userId);
+  const readable = canReadSynced(db, userId);
+  const editors = new Map<string, string[]>();
+  const canRead = (id: string, holder: string | null, pageId: string) => {
+    if (!readable(id)) return false;
+    if (!opts.shared || getChain(db, id).some((c) => c.id === rootId)) return true;
+    const where = holder ?? pageId;
+    if (!editors.has(where)) editors.set(where, pageEditorIds(db, where));
+    return editors.get(where)!.every((u) => atLeast(getPageRole(db, u, id), "viewer"));
+  };
   const cleanCells = (values: Record<string, unknown> | null) => {
     if (!values) return null;
     const out: Record<string, unknown> = {};
@@ -142,7 +154,7 @@ export async function templateToFile(
       props: p.kind === "row" ? cleanCells(p.props ?? null) : null,
       template: p.id === rootId ? false : p.template,
       defaultTemplateId: p.defaultTemplateId && keptIds.has(p.defaultTemplateId) ? p.defaultTemplateId : null,
-      content: p.contentJson ? (inlineSyncedBlocks(db, p.contentJson as ProseMirrorNode, canRead) as { type: "doc" }) : null,
+      content: p.contentJson ? (inlineSyncedBlocks(db, p.contentJson as ProseMirrorNode, (id, holder) => canRead(id, holder, p.id)) as { type: "doc" }) : null,
     })),
     properties: props.map((p) => {
       const config = { ...(p.config as Record<string, unknown>) };

@@ -250,6 +250,23 @@ describe("templates of the whole server", () => {
     expect((await boris.get("/api/admin/gallery")).json().templates).toHaveLength(1);
   });
 
+  it("leave out a synced block from elsewhere that an editor of the template can't read", async () => {
+    const ws = await boris.personalWorkspace();
+    const secret = await boris.createPage(ws, "Compta privée");
+    const id = (
+      await boris.post(`/api/pages/${secret}/synced-blocks`, { content: [{ type: "paragraph", content: [{ type: "text", text: "IBAN secret" }] }] })
+    ).json().id;
+    const root = await boris.createPage(ws, "Modèle partagé");
+    await boris.patch(`/api/pages/${root}`, { template: true });
+    await boris.put(`/api/pages/${root}/shares`, { userId: await alice.id(), role: "editor" });
+    const content = { type: "doc", content: [{ type: "syncedBlock", attrs: { sourceId: id } }] };
+    expect((await alice.put(`/api/pages/${root}/content`, { content })).statusCode).toBe(200);
+    const res = await boris.post("/api/admin/gallery/publish", { pageId: root });
+    expect(res.statusCode, res.body).toBe(200);
+    const file = (await boris.get(`/api/gallery/${res.json().template.id}/file`)).body;
+    expect(file).not.toContain("IBAN");
+  });
+
   it("only come from template pages", async () => {
     const ws = await boris.personalWorkspace();
     const plain = await boris.createPage(ws, "Pas un modèle");

@@ -5,12 +5,13 @@ import { ListChecks } from "lucide-react";
 import { dayString, t } from "@nootion/shared";
 import { empty, isPublic, tool, Widget } from "../editor/HomeWidgets";
 import { byDate, TaskLine } from "./TasksPage";
-import { useTasks } from "./queries";
+import { useShowAllTasks, useTasks } from "./queries";
 
 /** The first to-dos still to do, from every page: the dated ones first, soonest first. */
 export function TasksListView({ node, extension }: NodeViewProps) {
   const hidden = isPublic(extension);
-  const query = useTasks({}, { enabled: !hidden });
+  const [showAll] = useShowAllTasks();
+  const query = useTasks({ planned: !showAll }, { enabled: !hidden });
   const limit = Number(node.attrs.limit) || 5;
   const today = dayString(new Date());
   const sorted = useMemo(() => [...(query.data?.tasks ?? [])].sort(byDate), [query.data]);

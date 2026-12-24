@@ -56,6 +56,44 @@ without leaving it. They stay faded until that page has them; if it can't take t
 database), they stay where they were and a message says why. Items of a list arrive in a list like theirs. Undo
 (Ctrl+Z) brings them back here, and leaves the copy in the other page.
 
+## Blocks under a block of text
+
+Any block can go under the block of text above it, to write notes as an outline where what belongs to what shows at a
+glance. Press **Tab** in a block to put it under the one above it, and **Shift+Tab** to take it back out. The children
+are drawn indented under their parent, which looks like ordinary text: no bullet, no box.
+
+- A parent takes its children along: drag its handle (⋮⋮), move it with Ctrl+Shift+↑ / ↓, copy, cut, duplicate or delete
+  it, and they all go with it. Its menu turns the parent itself into another kind of block, or colours it.
+- Children can be anything: text, headings, code, images, files, toggles, other parents. Turning a child into another
+  kind of block, or typing ```` ``` ```` to make it code, keeps it where it is.
+- Children can have children of their own. Tab works on several selected blocks at once.
+- A parent folds: the arrow left of its first line (shown when the mouse is over it, always once folded) hides its
+  children, and **Ctrl+Enter** (⌘Enter) in its first line does the same. As with toggles, folding is yours alone: the
+  page doesn't change for the others. This device remembers it. Going into a hidden child (a link to it, Tab under a
+  folded parent) unfolds the parent. A page prints as it is shown.
+- Shift+Tab puts a child right after its parent; the children that were below it go under it, so nothing changes place
+  on the page.
+- Backspace at the start of a parent joins its text to the line above, and its children go under that line. Enter at the
+  start of a parent adds a line above it.
+- In lists and tables, Tab keeps its own meaning (indent an item, next cell). On a phone, the indent buttons of the bar
+  above the keyboard do the same.
+- In Markdown (export), the children follow their parent, as Markdown has no indented paragraphs. Pages imported from
+  other tools keep the blocks that were indented under a block of text under it.
+
+![Notes in outline: children under a heading and under a paragraph, code among them](screenshots/nested-blocks.png)
+
+![The same notes, one parent folded](screenshots/nested-blocks-fold.png)
+
+## Links
+
+Links are written in the colour of the text around them, with a soft line under the letters that darkens on hover, so
+that they suit every colour theme. A link to a page shows the page's icon centred on the line, and only its title is
+underlined.
+
+Rest the mouse on a link to see where it leads: the address of a web link, or the page (its icon, its title and the
+pages above it) of a link to a page. The card has a button to copy the address and, on a page you can edit, *Edit* to
+change the address of a text link (an empty address removes the link and keeps the text).
+
 ## Text colour and highlight
 
 Select some text: the selection toolbar has an **A** button. It opens the nine colours that blocks already have,
@@ -107,6 +145,11 @@ API import) are kept as equations.
 **Tasks**, in the sidebar under *Notifications*, lists every to-do still unchecked in the pages you can read, in all
 your spaces and in the pages shared with you. To-dos are the checkboxes of the editor (type `[]` or choose *To-do
 list* in the "/" menu); database rows keep their own filtered views.
+
+Only the **planned** to-dos are listed at first: the ones with a date, a repeat or your `@name` (or one of your
+groups'). The other checkboxes of your pages (a recipe's ingredients, a packing list, a checklist imported from
+other tools) stay out of the way; a line says how many are left out. Tick **Every checkbox**, at the right of the
+filters, to list them all: the choice is remembered on this device, for the list and for the home widget.
 
 - **By page** (the default) shows the to-dos page by page, the pages changed last first, in the order of each page.
 - **By date** sorts them by the first date written in their line (`@friday`, `@2026-12-01`): *Overdue* (in red),

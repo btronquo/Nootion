@@ -24,6 +24,7 @@ import { ShowMoreRows } from "./progressive";
 import { usePrinting } from "../lib/print";
 import { flipRect, useFlip, type FlipLanding } from "../lib/flip";
 import { useOpenRow } from "../components/RowPeek";
+import { SelectBox, useCardSelect, type RowSelection } from "./selection";
 
 /** Cards shown at first in each column, and added each time it is scrolled to the bottom. */
 const CARDS_BATCH = 50;
@@ -51,6 +52,7 @@ export function BoardView({
   ctx,
   rows,
   editable,
+  selection,
 }: {
   data: DatabaseData;
   actions?: ReturnType<typeof useDatabaseActions>;
@@ -60,8 +62,10 @@ export function BoardView({
   ctx: ViewContext;
   rows: DatabaseRow[];
   editable: boolean;
+  selection?: RowSelection;
 }) {
   const openRow = useOpenRow();
+  const pick = useCardSelect(selection);
   const prop = boardGroupProp(data, view);
   const groups = useMemo(() => (prop ? groupRows(prop, rows, ctx) : []), [prop, rows, ctx]);
   /** The card being dragged: its row, its column, and its height (the room it takes where it would land). */
@@ -219,14 +223,17 @@ export function BoardView({
                   requestAnimationFrame(() => setLifted(!sorted));
                 }}
                 onDragEnd={() => settling === null && endDrag()}
+                {...pick.bind(item.row.id)}
                 onClick={(e) => {
                   // Links inside the card (relations, files) keep their own behaviour.
-                  if (!(e.target as HTMLElement).closest("a")) openRow(rowHref(item.row));
+                  if (!(e.target as HTMLElement).closest("a") && !pick.click(item.row.id, e)) openRow(rowHref(item.row));
                 }}
                 aria-label={item.row.title || t("common.untitled")}
-                className={`cursor-pointer rounded-md border border-neutral-200 bg-white p-2 shadow-sm hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-800 dark:hover:bg-neutral-700/70 ${dragging?.rowId === item.row.id ? (lifted ? "hidden" : "opacity-50") : ""}`}
+                aria-selected={selection ? selection.selected.has(item.row.id) : undefined}
+                className={`group relative cursor-pointer rounded-md ${selection?.selected.has(item.row.id) ? "ring-2 ring-blue-500" : ""} border border-neutral-200 bg-white p-2 shadow-sm hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-800 dark:hover:bg-neutral-700/70 ${dragging?.rowId === item.row.id ? (lifted ? "hidden" : "opacity-50") : ""}`}
               >
-                <div className="font-medium">
+                {selection && <SelectBox row={item.row} selection={selection} className="absolute right-2 top-2.5" />}
+                <div className={`font-medium ${selection ? "pr-5" : ""}`}>
                   {item.row.icon && <span className="mr-1">{pageIcon(item.row.icon)}</span>}
                   {item.row.title ? item.row.title : <span className="text-neutral-400">{pageTitle("")}</span>}
                 </div>

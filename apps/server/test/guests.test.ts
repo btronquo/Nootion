@@ -92,6 +92,33 @@ describe("inviting a guest from a page", () => {
     expect((await new Client(app).get(`/api/invitations/${token}`)).statusCode).toBe(404);
   });
 
+  it("stops working once whoever made it no longer manages the page", async () => {
+    const page = await boris.createPage(await boris.personalWorkspace(), "Dossier client");
+    await boris.put(`/api/pages/${page}/shares`, { userId: await alice.id(), role: "full" });
+    const { url } = (await alice.post(`/api/pages/${page}/guests`, { email: "alice.perso@dehors.fr", role: "editor" })).json();
+    const token = url.split("/invite/")[1];
+    expect((await new Client(app).get(`/api/invitations/${token}`)).statusCode).toBe(200);
+    await boris.delete(`/api/pages/${page}/shares/${await alice.id()}`);
+    const res = await new Client(app).post(`/api/invitations/${token}/accept`, { name: "A.", email: "alice.perso@dehors.fr", password: "alice-perso-pass" });
+    expect(res.statusCode).toBe(404);
+    // Given back to her, it works again; her account disabled, it doesn't.
+    await boris.put(`/api/pages/${page}/shares`, { userId: await alice.id(), role: "full" });
+    expect((await new Client(app).get(`/api/invitations/${token}`)).statusCode).toBe(200);
+    await boris.patch(`/api/admin/users/${await alice.id()}`, { disabled: true });
+    expect((await new Client(app).get(`/api/invitations/${token}`)).statusCode).toBe(404);
+  });
+
+  it("an administrator's invitations stop working once they are no longer one", async () => {
+    const carol = await inviteUser(app, boris, { name: "Carol", email: "carol@example.com", password: "carol-password" });
+    await boris.patch(`/api/admin/users/${await carol.id()}`, { role: "admin" });
+    const { url } = (await carol.post("/api/admin/invitations", { role: "admin" })).json();
+    const token = url.split("/invite/")[1];
+    await boris.patch(`/api/admin/users/${await carol.id()}`, { role: "member" });
+    const res = await new Client(app).post(`/api/invitations/${token}/accept`, { name: "C.", email: "carol2@dehors.fr", password: "carol2-password" });
+    expect(res.statusCode).toBe(404);
+    expect((await boris.get("/api/admin/invitations")).json().invitations).toEqual([]);
+  });
+
   it("stops working when the page is put in the trash", async () => {
     const { page } = await team();
     const { url } = (await boris.post(`/api/pages/${page}/guests`, { email: "gina@dehors.fr" })).json();

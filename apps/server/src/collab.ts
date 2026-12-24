@@ -3,7 +3,7 @@ import { Hocuspocus, type WebSocketLike } from "@hocuspocus/server";
 import type {} from "@fastify/websocket";
 import { eq } from "drizzle-orm";
 import * as Y from "yjs";
-import { atLeast, drawingText } from "@nootion/shared";
+import { atLeast, CONTENT_VERSION, contentVersionOf, drawingText, OUTDATED_APP_CLOSE_CODE } from "@nootion/shared";
 import type { Db } from "./db/index.js";
 import { pages } from "./db/schema.js";
 import { findSessionUser, SESSION_COOKIE } from "./auth/sessions.js";
@@ -106,29 +106,23 @@ export function setProsemirrorJSON(doc: Y.Doc, json: ProseMirrorNode, field = CO
   });
 }
 
-const BLOCK_TYPES = new Set([
-  "paragraph",
-  "heading",
-  "listItem",
-  "taskItem",
-  "blockquote",
-  "codeBlock",
-  "tableCell",
-  "tableHeader",
-  "callout",
-  "detailsSummary",
-]);
+/** Blocks whose content is a line of text: their pieces (text, mentions) are joined as they are. */
+const TEXT_BLOCKS = new Set(["paragraph", "heading", "codeBlock", "detailsSummary"]);
 
-/** Plain text of a document, one line per block. Used for search. */
+/**
+ * Plain text of a document, one line per block. Used for search. Blocks that hold other blocks (list items, quotes,
+ * table cells, callouts) keep a line break between them, so that nested text stays separate words.
+ */
 export function prosemirrorToText(node: ProseMirrorNode): string {
   if (node.type === "text") return node.text ?? "";
+  if (node.type === "hardBreak") return "\n";
   if (node.type === "pageLink" || node.type === "pageMention") return String(node.attrs?.title ?? "");
   if (node.type === "dateMention") return String(node.attrs?.date ?? "").replace("T", " ");
   if (node.type === "userMention") return `@${String(node.attrs?.name ?? "")}`;
   if (node.type === "drawing") return drawingText(node.attrs?.strokes);
   if (node.type === "mathInline" || node.type === "mathBlock") return String(node.attrs?.latex ?? "");
   if (node.type === "buttonBlock") return String((node.attrs?.config as { label?: string } | undefined)?.label ?? "");
-  const inner = (node.content ?? []).map(prosemirrorToText).join(BLOCK_TYPES.has(node.type) ? "" : "\n");
+  const inner = (node.content ?? []).map(prosemirrorToText).join(TEXT_BLOCKS.has(node.type) ? "" : "\n");
   return inner.replace(/\n{2,}/g, "\n");
 }
 
@@ -148,7 +142,9 @@ export function createCollab(db: Db) {
   // Who changed each document last since it was stored, for "Last edited by".
   const lastEditors = new Map<string, string>();
   // Set by the app: what else to do once a page's content is saved.
-  const storeHooks: { onStored?: (pageId: string, json: ProseMirrorNode) => void } = {};
+  // Who changed each document since it was stored: a new mention or reminder can only be one of theirs.
+  const storeEditors = new Map<string, Set<string>>();
+  const storeHooks: { onStored?: (pageId: string, json: ProseMirrorNode, editedBy?: ReadonlySet<string>) => void } = {};
   const hocuspocus = new Hocuspocus<CollabContext>({
     debounce: 1500,
     maxDebounce: 10000,
@@ -176,6 +172,9 @@ export function createCollab(db: Db) {
       if (!set) editors.set(documentName, (set = new Set()));
       set.add(userId);
       lastEditors.set(documentName, userId);
+      let since = storeEditors.get(documentName);
+      if (!since) storeEditors.set(documentName, (since = new Set()));
+      since.add(userId);
     },
 
     async onStoreDocument({ document, documentName }) {
@@ -191,8 +190,10 @@ export function createCollab(db: Db) {
         .where(eq(pages.id, documentName))
         .run();
       lastEditors.delete(documentName);
-      syncReminders(db, documentName, json);
-      storeHooks.onStored?.(documentName, json);
+      const editedBy = storeEditors.get(documentName) ?? new Set<string>();
+      storeEditors.delete(documentName);
+      syncReminders(db, documentName, json, editedBy);
+      storeHooks.onStored?.(documentName, json, editedBy);
       // A version every few minutes while people edit.
       if (recordSnapshot(db, documentName, { content: json, authors: editors.get(documentName) })) editors.delete(documentName);
     },
@@ -229,6 +230,12 @@ export async function registerCollabRoute(app: FastifyInstance, collab: Collab) 
     if (isGuest(user) && !guestsAllowed(app.db)) user = null;
     if ((origin && !allowed.includes(origin)) || !user) {
       socket.close(4401, "unauthorized");
+      return;
+    }
+    // An app older than this server would delete the blocks it doesn't know from the page, for everyone: it is told
+    // to reload instead (see CONTENT_VERSION).
+    if (contentVersionOf((req.query as { cv?: unknown } | undefined)?.cv) < CONTENT_VERSION) {
+      socket.close(OUTDATED_APP_CLOSE_CODE, "outdated");
       return;
     }
     const headers = new Headers();

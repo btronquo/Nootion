@@ -101,6 +101,9 @@ export function defaultStatusOptions(): SelectOption[] {
   ];
 }
 
+/** Longest description of a column, in characters. */
+export const PROPERTY_DESCRIPTION_MAX = 1000;
+
 export const propertyConfigSchema = z
   .object({
     /** select / multi_select / status */
@@ -142,6 +145,8 @@ export const propertyConfigSchema = z
     formulaFormat: z.enum(["number", "currency", "percent"]).optional(),
     /** button: what it does when clicked */
     button: buttonConfigSchema.optional(),
+    /** any type: a short note on what the column is for, shown when its header is hovered */
+    description: z.string().trim().max(PROPERTY_DESCRIPTION_MAX).optional(),
     /** any type: where it shows in the list of a row opened as a page (see PropertyVisibility); "always" when absent */
     pageVisibility: propertyVisibilitySchema.optional(),
     /** plugin: the plugin and which of its column types draws and edits the cells. Set at creation. */
@@ -224,6 +229,8 @@ export interface ViewColumn {
   propertyId: string;
   width?: number;
   hidden?: boolean;
+  /** Table: the values go on several lines instead of being cut at the column's width. */
+  wrap?: boolean;
 }
 
 export interface ViewConfig {
@@ -252,12 +259,18 @@ export interface ViewConfig {
   showPreview?: boolean;
   /** Gallery: how wide the cards are (default medium); there are as many in a row as fit. */
   cardSize?: "small" | "medium" | "large";
+  /** Table: the "3 hidden" button at the end of the header, to show hidden columns again (default true). */
+  showHiddenCount?: boolean;
+  /** Table: the columns up to this one (included) stay in view when scrolling sideways. */
+  frozenUntil?: string | null;
+  /** The names beside the icons of the view's tools (filter, sort…), else the icons alone (default true). */
+  toolLabels?: boolean;
 }
 
 export const viewConfigSchema = z
   .object({
     columns: z
-      .array(z.object({ propertyId: z.string().min(1), width: z.number().int().min(60).max(1200).optional(), hidden: z.boolean().optional() }))
+      .array(z.object({ propertyId: z.string().min(1), width: z.number().int().min(60).max(1200).optional(), hidden: z.boolean().optional(), wrap: z.boolean().optional() }))
       .max(500)
       .optional(),
     calculations: z.record(z.string(), z.enum(CALC_FUNCTIONS)).optional(),
@@ -272,6 +285,9 @@ export const viewConfigSchema = z
     timelineScale: z.enum(["day", "week", "month"]).optional(),
     showPreview: z.boolean().optional(),
     cardSize: z.enum(["small", "medium", "large"]).optional(),
+    showHiddenCount: z.boolean().optional(),
+    toolLabels: z.boolean().optional(),
+    frozenUntil: z.string().min(1).max(64).nullable().optional(),
   })
   .passthrough();
 
@@ -365,6 +381,11 @@ export const updatePropertyInput = z.object({
   position: z.number().int().min(0).optional(),
 });
 
+/** A copy of a column: the copy's name (the client picks one that is free). */
+export const duplicatePropertyInput = z.object({
+  name: z.string().trim().min(1).max(100),
+});
+
 export const rowInput = z.object({
   title: z.string().max(500).optional(),
   values: z.record(z.string(), z.unknown()).default({}),
@@ -373,6 +394,18 @@ export const rowInput = z.object({
   /** New rows: placed right after this row (null: first). Absent: last. */
   after: z.string().min(1).max(64).nullable().optional(),
 });
+
+/**
+ * One column set to the same value on several rows at once. Multi-select columns can also add options to the
+ * ones each row has, or remove some. A null value (or an empty list) clears the column.
+ */
+export const bulkUpdateRowsInput = z.object({
+  ids: z.array(z.string().min(1).max(64)).min(1).max(1000),
+  propertyId: z.string().min(1).max(200),
+  value: z.unknown(),
+  mode: z.enum(["set", "add", "remove"]).default("set"),
+});
+export type BulkUpdateMode = z.infer<typeof bulkUpdateRowsInput>["mode"];
 
 /** Puts a row right after another one (null: first), in the database's manual order. */
 export const moveRowInput = z.object({

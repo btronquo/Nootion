@@ -106,7 +106,7 @@ export function blocksIn(doc: Node, r: BlockRange): { node: Node; pos: number }[
 /** Moves the blocks above the one before them (-1) or below the one after (1). Null when there is none. */
 export function moveRange(state: EditorState, r: BlockRange, dir: -1 | 1): Transaction | null {
   const { parent, start, end } = rangeIndexes(state.doc, r);
-  const other = dir === -1 ? (start > 0 ? parent.child(start - 1) : null) : end < parent.childCount ? parent.child(end) : null;
+  const other = dir === -1 ? (start > firstMovable(parent) ? parent.child(start - 1) : null) : end < parent.childCount ? parent.child(end) : null;
   if (!other) return null;
   const tr = state.tr;
   const slice = state.doc.slice(r.from, r.to);
@@ -149,13 +149,26 @@ export function deleteRange(state: EditorState, r: BlockRange): Transaction {
   return tr.setSelection(TextSelection.near($at, 1)).scrollIntoView();
 }
 
-/** The block (list item in a list) the caret or the selection's start is in. */
+/** The block (list item in a list, child of a parent) the caret or the selection's start is in. */
 function blockAround($pos: ResolvedPos): { pos: number; node: Node } | null {
   for (let d = $pos.depth; d > 0; d--) {
     const n = $pos.node(d);
-    if (n.type.name === "listItem" || n.type.name === "taskItem" || d === 1) return { pos: $pos.before(d), node: n };
+    if (n.type.name === "listItem" || n.type.name === "taskItem" || d === 1 || isChild($pos, d)) return { pos: $pos.before(d), node: n };
   }
   return null;
+}
+
+/**
+ * Whether the node at depth `d` is one of the children of a parent (nestedBlock.ts), which are selected and moved
+ * among themselves. A parent's first block is the parent itself: it goes with it.
+ */
+export function isChild($pos: ResolvedPos, d: number): boolean {
+  return d > 1 && $pos.node(d - 1).type.name === "nestedBlock" && $pos.index(d - 1) > 0;
+}
+
+/** The first child that can be selected or moved among the children of `parent`: 1 for a parent, past its own block. */
+export function firstMovable(parent: Node): number {
+  return parent.type.name === "nestedBlock" ? 1 : 0;
 }
 
 /** The block selection reaching from the selected blocks to the block at `pos` (Shift+click). */
@@ -244,7 +257,7 @@ export const BlockSelection = Extension.create({
       const posOf = (i: number) => $from.posAtIndex(i);
       if (!grow) {
         const i = dir === -1 ? start - 1 : end;
-        if (i < 0 || i >= parent.childCount) return true;
+        if (i < firstMovable(parent) || i >= parent.childCount) return true;
         return dispatch(selectBlocks(ed().state.tr, posOf(i), posOf(i) + parent.child(i).nodeSize));
       }
       // Grows on the side of the head, or shrinks back towards the anchor.
@@ -257,7 +270,7 @@ export const BlockSelection = Extension.create({
         else return true;
       } else {
         if (forwards && b - a > 1) b--;
-        else if (a > 0) a--;
+        else if (a > firstMovable(parent)) a--;
         else return true;
       }
       const from = posOf(a);

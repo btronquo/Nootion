@@ -59,7 +59,7 @@ export function QuickCaptureDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Modal title={t("inbox.capture")} onClose={onClose}>
+    <Modal title={t("inbox.capture")} onClose={onClose} keepOnBack={!!text.trim()}>
       <form
         data-quick-capture
         onSubmit={(e) => {

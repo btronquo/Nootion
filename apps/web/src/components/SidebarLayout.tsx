@@ -11,6 +11,7 @@ import {
 import { useLocation } from "react-router-dom";
 import { ChevronsLeft, ChevronsRight, Menu } from "lucide-react";
 import { isMac } from "./QuickCapture";
+import { useScrollMemory } from "../lib/scrollMemory";
 import { t } from "@nootion/shared";
 
 interface SidebarState {
@@ -83,6 +84,7 @@ export function SidebarLayout({
   const hideTimer = useRef<number | undefined>(undefined);
   const location = useLocation();
   const main = useRef<HTMLElement>(null);
+  useScrollMemory(main);
   useEffect(() => setOpen(false), [location.pathname]);
   // A gentle fade when moving to another page; nothing is remounted for it.
   useEffect(() => {

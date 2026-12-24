@@ -3,6 +3,8 @@ import type { FastifyInstance } from "fastify";
 import { eq } from "drizzle-orm";
 import { pages } from "../src/db/schema.js";
 import { ftsQuery } from "../src/routes/search.js";
+import { prosemirrorToText, type ProseMirrorNode } from "../src/collab.js";
+import { refreshContentText } from "../src/search-index.js";
 import { Client, inviteUser, makeApp, setupAdmin } from "./helpers.js";
 
 let app: FastifyInstance;
@@ -55,6 +57,32 @@ describe("search", () => {
     // The parent stays hidden, also in the path.
     expect(results).toEqual([expect.objectContaining({ id: child, path: [] })]);
     expect((await new Client(app).get("/api/search?q=budget")).statusCode).toBe(401);
+  });
+
+  it("keeps the text of nested blocks apart (#138)", async () => {
+    const p = (text: string): ProseMirrorNode => ({ type: "paragraph", content: [{ type: "text", text }] });
+    const item = (text: string, ...nested: ProseMirrorNode[]): ProseMirrorNode => ({ type: "listItem", content: [p(text), ...nested] });
+    const doc: ProseMirrorNode = {
+      type: "doc",
+      content: [
+        { type: "bulletList", content: [item("Start", { type: "bulletList", content: [item("0001 Pass log")] })] },
+        { type: "blockquote", content: [p("Quote"), p("More")] },
+        { type: "paragraph", content: [{ type: "text", text: "Line" }, { type: "hardBreak" }, { type: "text", text: "Break" }] },
+      ],
+    };
+    const text = prosemirrorToText(doc).trim();
+    expect(text).toBe("Start\n0001 Pass log\nQuote\nMore\nLine\nBreak");
+
+    // A page indexed before the fix, with the texts glued together, is indexed again after the upgrade.
+    const ws = await boris.personalWorkspace();
+    const id = await boris.createPage(ws, "Checklist");
+    app.db.update(pages).set({ contentJson: doc, contentText: "Start0001 Pass log" }).where(eq(pages.id, id)).run();
+    expect(await search(boris, "0001")).toEqual([]);
+    app.db.$client.prepare("INSERT INTO content_text_stale (page_id) VALUES (?)").run(id);
+    expect(refreshContentText(app.db)).toBe(1);
+    expect((await search(boris, "0001")).map((r: { id: string }) => r.id)).toEqual([id]);
+    expect((await search(boris, "start")).map((r: { id: string }) => r.id)).toEqual([id]);
+    expect(refreshContentText(app.db)).toBe(0);
   });
 
   it("turns the input into a safe query", () => {

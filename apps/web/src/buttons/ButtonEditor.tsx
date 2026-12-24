@@ -92,7 +92,7 @@ function newStep(type: ButtonStepType): ButtonStep {
     case "open":
       return { type, url: "" };
     case "webhook":
-      return { type, url: "" };
+      return { type, url: "", sign: false };
   }
 }
 
@@ -124,6 +124,25 @@ export function ButtonEditor({
   automation?: { title: string; head: ReactNode };
 }) {
   const [config, setConfig] = useState<ButtonConfig>(initial);
+  const qc = useQueryClient();
+  // Saving the button approves its steps for its public link, if it has one: the form then runs them with your rights.
+  const save = () => {
+    onSave(config);
+    if (publicSource && config.form) void approvePublicLink(publicSource, config);
+  };
+  const approvePublicLink = async (source: { pageId: string; blockId: string }, approved: ButtonConfig) => {
+    const key = publicLinkKey(source);
+    try {
+      const path = `/buttons/public-link?pageId=${source.pageId}&blockId=${encodeURIComponent(source.blockId)}`;
+      const link = qc.getQueryData<PublicFormLink | null>(key) ?? (await api<{ link: PublicFormLink | null }>(path)).link;
+      if (!link) return;
+      const res = await api<{ link: PublicFormLink }>("/buttons/public-link", { method: "PUT", body: { ...source, config: approved } });
+      qc.setQueryData(key, res.link);
+    } catch {
+      // Not allowed (a guest): the form stays paused until a member approves it.
+      void qc.invalidateQueries({ queryKey: key });
+    }
+  };
   const [adding, setAdding] = useState(false);
   const target = useRef<((text: string) => void) | null>(null);
   const insertCtx = { focus: (f: (text: string) => void) => (target.current = f), insert: (text: string) => target.current?.(text) };
@@ -231,7 +250,7 @@ export function ButtonEditor({
                   >
                     <Plus size={14} /> {t("button.addField")}
                   </Button>
-                  {publicSource && fields.length > 0 && <PublicLink source={publicSource} saved={!!initial.form} />}
+                  {publicSource && fields.length > 0 && <PublicLink source={publicSource} saved={!!initial.form} approved={initial} />}
                 </section>
               </>
             )}
@@ -322,7 +341,7 @@ export function ButtonEditor({
               <Button type="button" variant="ghost" onClick={close}>
                 {t("common.cancel")}
               </Button>
-              <Button type="button" onClick={() => onSave(config)}>
+              <Button type="button" onClick={save}>
                 {t("common.save")}
               </Button>
             </div>
@@ -522,7 +541,7 @@ function StepEditor({
             t("button.webhookUrl"),
             <TemplateInput label={t("button.webhookUrl")} placeholder="https://" value={step.url} onChange={(url) => onChange({ ...step, url })} />,
           )}
-          <WebhookPolicy />
+          <WebhookPolicy sign={step.sign} onSign={(sign) => onChange({ ...step, sign })} />
           {field(
             t("button.webhookBody"),
             <TemplateInput
@@ -658,11 +677,20 @@ interface PublicFormLink {
   hasPassword: boolean;
   expiresAt: string | null;
   expired: boolean;
+  /** Whose rights the answers run with: who made the link, or last approved its steps. */
+  author: { id: string; name: string } | null;
+  /** The steps changed since then: the form is closed until someone approves them. */
+  paused: boolean;
 }
 
-/** The public link of a button's form: made, copied, protected and removed here. */
-function PublicLink({ source, saved }: { source: { pageId: string; blockId: string }; saved: boolean }) {
-  const key = ["button-public-link", source.pageId, source.blockId];
+const publicLinkKey = (source: { pageId: string; blockId: string }) => ["button-public-link", source.pageId, source.blockId];
+
+/**
+ * The public link of a button's form: made, copied, protected and removed here. `approved` is the button as saved:
+ * making or protecting the link approves its steps, which then run with your rights.
+ */
+function PublicLink({ source, saved, approved }: { source: { pageId: string; blockId: string }; saved: boolean; approved: ButtonConfig }) {
+  const key = publicLinkKey(source);
   const qc = useQueryClient();
   const link = useQuery({
     queryKey: key,
@@ -671,14 +699,15 @@ function PublicLink({ source, saved }: { source: { pageId: string; blockId: stri
     enabled: saved,
   });
   const protect = async (input: PublicLinkProtectionInput) => {
-    const res = await api<{ link: PublicFormLink }>("/buttons/public-link", { method: "PUT", body: { ...source, ...input } });
+    const res = await api<{ link: PublicFormLink }>("/buttons/public-link", { method: "PUT", body: { ...source, ...input, config: approved } });
     qc.setQueryData(key, res.link);
   };
   const [error, setError] = useState<unknown>(null);
   const change = async (method: "PUT" | "DELETE") => {
     setError(null);
     try {
-      const res = await api<{ link?: PublicFormLink | null }>("/buttons/public-link", { method, body: source });
+      const body = method === "PUT" ? { ...source, config: approved } : source;
+      const res = await api<{ link?: PublicFormLink | null }>("/buttons/public-link", { method, body });
       qc.setQueryData(key, res.link ?? null);
     } catch (err) {
       setError(err);
@@ -708,6 +737,16 @@ function PublicLink({ source, saved }: { source: { pageId: string; blockId: stri
                 {t("button.publicRemove")}
               </Button>
             </div>
+            {link.data.paused ? (
+              <div className="space-y-1.5 rounded-md bg-amber-50 p-2 text-xs text-amber-800 dark:bg-amber-900/30 dark:text-amber-300" data-public-form-paused>
+                <p>{t("button.publicPaused", { name: link.data.author?.name ?? "?" })}</p>
+                <Button type="button" variant="ghost" className="border border-amber-300 dark:border-amber-700" onClick={() => void change("PUT")}>
+                  {t("button.publicApprove")}
+                </Button>
+              </div>
+            ) : (
+              link.data.author && <p className="text-xs text-neutral-500">{t("button.publicRunsAs", { name: link.data.author.name })}</p>
+            )}
             <LinkProtection value={link.data} onChange={protect} />
           </>
         ) : (
@@ -723,13 +762,29 @@ function PublicLink({ source, saved }: { source: { pageId: string; blockId: stri
   );
 }
 
-/** Tells whoever writes a webhook step whether the server's local network may be called (an administrator's choice). */
-function WebhookPolicy() {
+/**
+ * Tells whoever writes a webhook step whether the server's local network may be called (an administrator's choice),
+ * and offers to sign the request, with the secret administrators made.
+ */
+function WebhookPolicy({ sign, onSign }: { sign: boolean; onSign: (sign: boolean) => void }) {
   const policy = useQuery({
     queryKey: ["webhook-policy"],
-    queryFn: () => api<{ privateNetworks: boolean }>("/buttons/webhook-policy"),
+    queryFn: () => api<{ privateNetworks: boolean; signing: boolean }>("/buttons/webhook-policy"),
     staleTime: 60_000,
   });
   if (!policy.data) return null;
-  return <p className="text-xs text-neutral-500">{t(policy.data.privateNetworks ? "button.webhookPolicyAllowed" : "button.webhookPolicyBlocked")}</p>;
+  return (
+    <>
+      <p className="text-xs text-neutral-500">{t(policy.data.privateNetworks ? "button.webhookPolicyAllowed" : "button.webhookPolicyBlocked")}</p>
+      <label className="flex items-start gap-2 text-sm" data-webhook-sign>
+        <input type="checkbox" className="mt-0.5 accent-blue-600" checked={sign} onChange={(e) => onSign(e.target.checked)} />
+        <span>
+          <span className="block">{t("button.webhookSign")}</span>
+          <span className={`block text-xs ${sign && !policy.data.signing ? "text-amber-600 dark:text-amber-400" : "text-neutral-500"}`}>
+            {t(policy.data.signing ? "button.webhookSignHelp" : "button.webhookSignNoSecret")}
+          </span>
+        </span>
+      </label>
+    </>
+  );
 }

@@ -7,6 +7,7 @@ import { HocuspocusProvider } from "@hocuspocus/provider";
 import * as Y from "yjs";
 import { IndexeddbPersistence } from "y-indexeddb";
 import { PAGE_DB_PREFIX } from "../lib/offline";
+import { collabUrl, useAppOutdated, watchOutdated } from "../lib/collab";
 import { useOnline } from "../lib/api";
 import { NodeSelection } from "@tiptap/pm/state";
 import { useQueryClient } from "@tanstack/react-query";
@@ -17,6 +18,8 @@ import { markSaved } from "../lib/saved";
 import { useSession } from "../lib/session";
 import { keys, searchRowsToMention, useGroups, useRefreshPages, useUserDirectory } from "../lib/queries";
 import { baseExtensions } from "./extensions";
+import { LinkPreview } from "./LinkPreview";
+import { typedLinkAddress } from "./linkTargets";
 import { createSuggestionExtension } from "./suggestion";
 import { mentionItems, slashItems, type CommandContext } from "./commands";
 import { insertFiles } from "./upload";
@@ -28,6 +31,7 @@ import { SelectionPanels } from "./selectionPanel";
 import { PluginSelectionButtons } from "../plugins/SelectionMenus";
 import { PagePanels } from "../plugins/PagePanels";
 import { TextColorButton } from "./TextColorMenu";
+import { CalloutIconMenu } from "./CalloutIconMenu";
 import { BlockHandle } from "./BlockHandle";
 import { BlockShortcuts } from "./blockActions";
 import { BlockSelection, BlockSelectionKeys, blockRange } from "./blockSelection";
@@ -40,6 +44,7 @@ import { CommentHighlights, selectionAnchor, setCommentHighlights } from "../com
 import type { DraftAnchor } from "../comments/CommentsPanel";
 import { SkeletonLines } from "../components/Skeleton";
 import { markNewPage } from "../lib/newPage";
+import { belowPageHeader } from "../lib/stickyHeader";
 
 /** What the editor needs to show comments: the threads, the open one, and what to do on a click or a new comment. */
 export interface EditorComments {
@@ -55,10 +60,6 @@ export function colorFor(id: string): string {
   let h = 0;
   for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return COLORS[h % COLORS.length];
-}
-
-function collabUrl(): string {
-  return `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/collab`;
 }
 
 interface Peer {
@@ -90,8 +91,10 @@ export function PageEditor({
     const doc = new Y.Doc();
     const local = new IndexeddbPersistence(PAGE_DB_PREFIX + page.id, doc);
     const provider = new HocuspocusProvider({ url: collabUrl(), name: page.id, document: doc, token: "session" });
+    const unwatch = watchOutdated(provider);
     setCollab({ doc, provider, local });
     return () => {
+      unwatch();
       provider.destroy();
       void local.destroy();
       doc.destroy();
@@ -246,6 +249,9 @@ function CollabEditor({
       ],
       editorProps: {
         attributes: { class: "nootion-content", "aria-label": t("editor.content") },
+        // The page's header stays over the top of the content: keep the caret out from under it.
+        scrollThreshold: belowPageHeader(0),
+        scrollMargin: belowPageHeader(5),
         handlePaste: (view, event) => {
           const files = Array.from(event.clipboardData?.files ?? []);
           if (!files.length || !canEdit) return false;
@@ -274,7 +280,9 @@ function CollabEditor({
   // Offline, a page never opened on this device can't be edited: typing into an empty copy would duplicate its content
   // once merged with the server's.
   const online = useOnline();
-  const editable = canEdit && (online || synced || hasLocal !== false);
+  // The server was updated since this app was loaded: editing would delete the blocks this version doesn't know.
+  const outdated = useAppOutdated();
+  const editable = canEdit && !outdated && (online || synced || hasLocal !== false);
   // Nothing to show yet (the server hasn't answered, and this device doesn't have the page): its lines to come.
   const waiting = !synced && hasLocal !== true && connected;
   useEffect(() => {
@@ -326,7 +334,14 @@ function CollabEditor({
             {p.name.slice(0, 1).toUpperCase()}
           </span>
         ))}
-        {!connected ? (
+        {outdated ? (
+          <span className="flex items-center gap-2 text-amber-600">
+            {t("editor.appOutdated")}
+            <button type="button" className="rounded px-1.5 font-medium underline hover:no-underline" onClick={() => location.reload()}>
+              {t("editor.reload")}
+            </button>
+          </span>
+        ) : !connected ? (
           <span className="text-amber-600" title={hasLocal || synced ? t("editor.offlineHelp") : undefined}>
             {hasLocal || synced ? t("editor.offline") : t("editor.offlineNotSaved")}
           </span>
@@ -346,6 +361,8 @@ function CollabEditor({
       {/* Round buttons of plugins at the bottom right (the AI assistant's chat…). */}
       {editor && <PagePanels editor={editor} pageId={page.id} title={page.title} canEdit={canEdit} touch={touch} />}
       {editor && canEdit && <TableMenu editor={editor} />}
+      {/* Where a link leads, on hover. */}
+      {editor && !touch && <LinkPreview editor={editor} />}
       {editor && editable && !touch && (
         <BlockHandle
           editor={editor}
@@ -354,6 +371,7 @@ function CollabEditor({
           personName={(id) => qc.getQueryData<UserDirectoryEntry[]>(keys.users)?.find((u) => u.id === id)?.name}
         />
       )}
+      {editor && editable && <CalloutIconMenu editor={editor} />}
       {waiting && <SkeletonLines count={5} className="pt-1" />}
       {/* Shown once its content is there, fading in (the animation plays again when it stops being hidden). */}
       <EditorContent editor={editor} className={waiting ? "hidden" : "nt-fade"} />
@@ -441,13 +459,8 @@ function FormatMenu({ editor, pageId, onComment }: { editor: Editor; pageId: str
         title={t("editor.link")}
         onClick={() => {
           if (state.link) return editor.chain().focus().unsetLink().run();
-          const url = prompt(t("editor.linkPrompt"));
-          if (url)
-            editor
-              .chain()
-              .focus()
-              .setLink({ href: /^[a-z]+:/i.test(url) ? url : `https://${url}` })
-              .run();
+          const href = typedLinkAddress(prompt(t("editor.linkPrompt")) ?? "");
+          if (href) editor.chain().focus().setLink({ href }).run();
         }}
       >
         <LinkIcon size={15} />
@@ -476,7 +489,7 @@ function TableMenu({ editor }: { editor: Editor }) {
   if (!inTable) return null;
   const b = "rounded px-2 py-1 hover:bg-neutral-100 dark:hover:bg-neutral-800";
   return (
-    <div className="sticky top-0 z-10 mb-2 flex flex-wrap max-md:top-[52px] gap-1 rounded-lg border border-neutral-200 bg-white p-1 text-xs shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
+    <div className="sticky top-[var(--page-header-h,0px)] z-10 mb-2 flex flex-wrap gap-1 rounded-lg border border-neutral-200 bg-white p-1 text-xs shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
       <button className={b} onClick={() => editor.chain().focus().addRowAfter().run()}>
         + {t("editor.row")}
       </button>

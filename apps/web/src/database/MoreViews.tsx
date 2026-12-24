@@ -17,6 +17,7 @@ import { pageIcon } from "../lib/icons";
 import { ShowMoreRows, useShownRows } from "./progressive";
 import { useOpenRow } from "../components/RowPeek";
 import { markNewPage } from "../lib/newPage";
+import { SelectBox, useCardSelect, type RowSelection } from "./selection";
 
 export interface MoreViewProps {
   data: DatabaseData;
@@ -27,6 +28,8 @@ export interface MoreViewProps {
   ctx: ViewContext;
   rows: DatabaseRow[];
   editable: boolean;
+  /** Rows that can be ticked (absent: read-only). */
+  selection?: RowSelection;
 }
 
 /** Properties shown on a line or a card: the view's visible ones that have a value. */
@@ -41,7 +44,7 @@ function RowValues({
   rowHref,
   fileUrl,
   className,
-}: Omit<MoreViewProps, "ctx" | "rows" | "editable"> & { row: DatabaseRow; className: string }) {
+}: Omit<MoreViewProps, "ctx" | "rows" | "editable" | "selection"> & { row: DatabaseRow; className: string }) {
   return (
     <>
       {shownProps(data, view, row).map((c) => (
@@ -94,8 +97,9 @@ const newButton =
 
 /** One compact line per row, with its properties on the right. */
 export function ListView(props: MoreViewProps) {
-  const { rows, editable, rowHref } = props;
+  const { rows, editable, rowHref, selection } = props;
   const openRow = useOpenRow();
+  const pick = useCardSelect(selection);
   const add = useAddRow(props);
   const { limit, more } = useShownRows(`${props.data.id}|${props.view.id}`);
   return (
@@ -104,10 +108,13 @@ export function ListView(props: MoreViewProps) {
         {rows.slice(0, limit).map((row) => (
           <li
             key={row.id}
-            onClick={(e) => !(e.target as HTMLElement).closest("a") && openRow(rowHref(row))}
+            {...pick.bind(row.id)}
+            onClick={(e) => !(e.target as HTMLElement).closest("a") && !pick.click(row.id, e) && openRow(rowHref(row))}
             aria-label={row.title || t("common.untitled")}
-            className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-0.5 rounded px-2 py-1.5 hover:bg-neutral-50 dark:hover:bg-neutral-800/60"
+            aria-selected={selection ? selection.selected.has(row.id) : undefined}
+            className={`group flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-0.5 rounded px-2 py-1.5 hover:bg-neutral-50 dark:hover:bg-neutral-800/60 ${selection?.selected.has(row.id) ? "bg-blue-50 dark:bg-blue-950/40" : ""}`}
           >
+            {selection && <SelectBox row={row} selection={selection} className="-mr-1" />}
             <span className="min-w-0 flex-1 truncate font-medium">
               <RowTitle row={row} />
             </span>
@@ -136,8 +143,9 @@ const card =
 
 /** Cards in a grid, topped by the row's cover or first image, as in Notion. */
 export function GalleryView(props: MoreViewProps) {
-  const { rows, editable, rowHref, view, fileUrl } = props;
+  const { rows, editable, rowHref, view, fileUrl, selection } = props;
   const openRow = useOpenRow();
+  const pick = useCardSelect(selection);
   const add = useAddRow(props);
   const preview = view.config.showPreview !== false;
   const size = view.config.cardSize ?? "medium";
@@ -157,10 +165,13 @@ export function GalleryView(props: MoreViewProps) {
       {rows.slice(0, limit).map((row) => (
         <article
           key={row.id}
-          onClick={(e) => !(e.target as HTMLElement).closest("a") && openRow(rowHref(row))}
+          {...pick.bind(row.id)}
+          onClick={(e) => !(e.target as HTMLElement).closest("a") && !pick.click(row.id, e) && openRow(rowHref(row))}
           aria-label={row.title || t("common.untitled")}
-          className={`${card} flex cursor-pointer flex-col hover:bg-neutral-50 dark:hover:bg-neutral-700/60`}
+          aria-selected={selection ? selection.selected.has(row.id) : undefined}
+          className={`${card} group relative flex cursor-pointer flex-col hover:bg-neutral-50 dark:hover:bg-neutral-700/60 ${selection?.selected.has(row.id) ? "ring-2 ring-blue-500" : ""}`}
         >
+          {selection && <SelectBox row={row} selection={selection} className="absolute left-2 top-2 z-[1] h-4 w-4 rounded shadow" />}
           {preview && (
             <div className={`${coverBox} w-full shrink-0 overflow-hidden border-b border-neutral-100 bg-neutral-50 dark:border-neutral-700/60 dark:bg-neutral-900/40`} data-preview>
               {row.cover ? (

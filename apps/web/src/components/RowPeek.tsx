@@ -1,5 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { createContext, useCallback, useContext, useEffect, useRef } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronsRight, ExternalLink, Maximize2 } from "lucide-react";
 import { atLeast, t, type PageDetail } from "@nootion/shared";
@@ -15,6 +15,9 @@ import { Backlinks } from "./Backlinks";
 import { IconPicker } from "./IconPicker";
 import { useClosing } from "./ui";
 import { focusTitle, takeNewPage, useNameNewPages } from "../lib/newPage";
+import { useTitleDraft } from "../lib/titleDraft";
+import { stepBack } from "../lib/backClose";
+import { peekDepth, stepsToClose } from "../lib/peekHistory";
 
 /** The address parameter that holds the row shown beside the page: "?peek=<row id>". */
 const PARAM = "peek";
@@ -36,41 +39,51 @@ export function useOpenRow() {
   const enabled = useContext(PeekContext);
   const navigate = useNavigate();
   const [, setSearch] = useSearchParams();
+  const { state } = useLocation();
   return useCallback(
     (href: string) => {
       const id = enabled ? /^\/page\/([^/?#]+)$/.exec(href)?.[1] : undefined;
       if (!id) return navigate(href);
-      setSearch((p) => {
-        const next = new URLSearchParams(p);
-        next.set(PARAM, id);
-        return next;
-      });
+      const shown = new URLSearchParams(window.location.search).has(PARAM);
+      setSearch(
+        (p) => {
+          const next = new URLSearchParams(p);
+          next.set(PARAM, id);
+          return next;
+        },
+        { state: { peekDepth: peekDepth(shown, state) } },
+      );
     },
-    [enabled, navigate, setSearch],
+    [enabled, navigate, setSearch, state],
   );
 }
 
 /** The row named in the address, in a panel on the right, over the page. */
 export function RowPeek() {
   const [search, setSearch] = useSearchParams();
+  const { state } = useLocation();
   const id = search.get(PARAM);
   // Keyed by the row: another row opened while one is shown slides in afresh.
   return id ? (
     <PeekPanel
       key={id}
       id={id}
-      onClose={() =>
+      onClose={() => {
         // Only if it is still the one shown: another row may have been opened while this one slid out.
+        if (new URLSearchParams(window.location.search).get(PARAM) !== id) return;
+        // Back to the page as it was before the panel, so that the back button then leaves the page.
+        const steps = stepsToClose(state);
+        if (steps) return stepBack(steps);
+        // Opened from its address: there is no such page behind.
         setSearch(
           (p) => {
-            if (p.get(PARAM) !== id) return p;
             const next = new URLSearchParams(p);
             next.delete(PARAM);
             return next;
           },
           { replace: true },
-        )
-      }
+        );
+      }}
     />
   ) : null;
 }
@@ -149,7 +162,8 @@ function PeekPanel({ id, onClose }: { id: string; onClose: () => void }) {
           </span>
         )}
       </header>
-      <div className="nt-smooth-scroll min-h-0 flex-1 overflow-y-auto">
+      {/* Has no page header to stay under, though it opens inside the content that has one. */}
+      <div className="nt-smooth-scroll min-h-0 flex-1 overflow-y-auto [--page-header-h:0px]">
         {page.isLoading ? (
           <div className="nt-skeleton space-y-3 px-10 pt-10" role="status" aria-label={t("common.loading")}>
             <div className="nt-skeleton-bar h-8 w-2/3 rounded" />
@@ -173,14 +187,12 @@ function PeekPanel({ id, onClose }: { id: string; onClose: () => void }) {
 function PeekContent({ page }: { page: PageDetail }) {
   const qc = useQueryClient();
   const canEdit = atLeast(page.role, "editor") && !page.locked;
-  const [title, setTitle] = useState(page.title);
+  // Follows the title when it changes elsewhere too (the table beside, someone else).
+  const [title, onTitleChange] = useTitleDraft(page.title, (value) => save({ title: value }));
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
-  const saveTimer = useRef<number | undefined>(undefined);
   const fontFamily = usePageFontFamily(page.font);
 
-  // The title can change elsewhere too (the table beside, someone else).
-  useEffect(() => setTitle(page.title), [page.title]);
   useEffect(() => {
     const el = titleRef.current;
     if (el) {
@@ -188,7 +200,6 @@ function PeekContent({ page }: { page: PageDetail }) {
       el.style.height = `${el.scrollHeight}px`;
     }
   }, [title]);
-  useEffect(() => () => window.clearTimeout(saveTimer.current), []);
   // A row just added opens ready to be named, as a page does.
   const nameNewPages = useNameNewPages().enabled;
   useEffect(() => {
@@ -212,12 +223,7 @@ function PeekContent({ page }: { page: PageDetail }) {
         rows={1}
         value={title}
         readOnly={!canEdit}
-        onChange={(e) => {
-          const value = e.target.value;
-          setTitle(value);
-          window.clearTimeout(saveTimer.current);
-          saveTimer.current = window.setTimeout(() => save({ title: value }), 400);
-        }}
+        onChange={(e) => onTitleChange(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
             e.preventDefault();

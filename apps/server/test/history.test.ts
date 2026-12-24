@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { CONTENT_VERSION } from "@nootion/shared";
 import type { FastifyInstance } from "fastify";
 import WebSocket from "ws";
 import * as Y from "yjs";
@@ -36,7 +37,7 @@ function connect(c: Client, pageId: string) {
     }
   }
   const doc = new Y.Doc();
-  const websocketProvider = new HocuspocusProviderWebsocket({ url: `ws://${base}/collab`, WebSocketPolyfill: CookieWebSocket });
+  const websocketProvider = new HocuspocusProviderWebsocket({ url: `ws://${base}/collab?cv=${CONTENT_VERSION}`, WebSocketPolyfill: CookieWebSocket });
   const provider = new HocuspocusProvider({ websocketProvider, name: pageId, document: doc, token: "session" });
   provider.attach();
   providers.push(provider);

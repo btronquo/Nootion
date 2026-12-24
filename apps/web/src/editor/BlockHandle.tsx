@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Editor } from "@tiptap/react";
 import { DragHandle } from "@tiptap/extension-drag-handle-react";
+import type { NestedOptions } from "@tiptap/extension-drag-handle";
 import type { Middleware } from "@floating-ui/dom";
 import { TextSelection, type Transaction } from "@tiptap/pm/state";
 import {
@@ -34,6 +35,7 @@ import {
   RefreshCw,
   Scissors,
   Unlink,
+  SmilePlus,
 } from "lucide-react";
 import { OPTION_COLORS, TASK_REPEAT_CHOICES, blockAttachmentId, parseTaskRepeat, t, type MessageKey, type OptionColor } from "@nootion/shared";
 import { Popover } from "../database/Popover";
@@ -41,12 +43,14 @@ import { isMac } from "../components/QuickCapture";
 import { editedLabel } from "../components/EditedAt";
 import { copyText } from "../lib/browser";
 import { deleteFile } from "../lib/deleteFile";
+import { openCalloutIcon } from "./CalloutIconMenu";
 import { canTurnInto, currentKind, deleteBlock, duplicateBlock, moveBlock, stillThere, turnInto, type Block, type TurnInto } from "./blockActions";
 import { canColor, ensureBlockId, lastEdit, setBlockColor, type BlockColor } from "./blockAttrs";
 import { setTaskRepeat, taskRepeatLabel } from "./taskRepeat";
 import { TaskRepeatDialog } from "./TaskRepeatDialog";
 import { canTurnIntoSynced, copySyncedBlock, turnIntoSynced, unsyncBlock } from "./syncedBlock";
 import { blockRange, blocksIn, deleteRange, duplicateRange, extendTo, moveRange, selectBlocks, type BlockRange } from "./blockSelection";
+import { NESTED } from "./nestedBlock";
 
 /**
  * The handles shown left of the block under the mouse, as in Notion: "+" adds a block below it (the "/" menu opens),
@@ -135,7 +139,12 @@ export function BlockHandle({
   const button = "flex h-6 w-6 items-center justify-center rounded text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 dark:hover:bg-neutral-800";
   return (
     <>
-      <DragHandle editor={editor} nested computePositionConfig={position} onNodeChange={({ node, pos }) => (current.current = node ? { node, pos } : null)}>
+      <DragHandle
+        editor={editor}
+        nested={NESTED_HANDLES}
+        computePositionConfig={position}
+        onNodeChange={({ node, pos }) => (current.current = node ? { node, pos } : null)}
+      >
         <div className="nt-block-handle flex items-center pr-1" data-block-handle>
           <button type="button" className={button} onClick={addBelow} title={t("editor.addBelow")} aria-label={t("editor.addBelow")}>
             <Plus size={16} />
@@ -177,6 +186,20 @@ export function BlockHandle({
   );
 }
 
+/**
+ * The handle of a block inside another one (a list item, a block of a callout). A parent's first block is the parent
+ * itself: its handle moves the parent with its children (nestedBlock.ts).
+ */
+const NESTED_HANDLES: NestedOptions = {
+  edgeDetection: "left",
+  rules: [{ id: "nestedBlockParent", evaluate: ({ parent, isFirst }) => (isFirst && parent?.type.name === NESTED ? 1000 : 0) }],
+};
+
+/** The block a menu entry changes the kind, color or link of: a parent's own first block, the block itself otherwise. */
+function ownBlock(block: Block): Block {
+  return block.node.type.name === NESTED && block.node.firstChild ? { node: block.node.firstChild, pos: block.pos + 1 } : block;
+}
+
 /** The same blocks are still selected (the page may have changed under an open menu)? */
 function sameGroup(editor: Editor, group: BlockRange): boolean {
   const now = blockRange(editor.state.selection);
@@ -192,6 +215,7 @@ const CALLOUT_EMOJI = { left: 16, top: 16, size: 28 };
  *   placed against the item sat on it. It goes against the list's left edge instead (a to-do's box is inside its item).
  * - a callout's emoji: the blocks of a callout start right of it, so the handle of the one beside it (its first line,
  *   often empty) was drawn over it.
+ * - a parent's folding arrow (nestedBlock.ts).
  */
 function clearMarkers(editor: Editor, current: { current: Block | null }): Middleware {
   return {
@@ -204,6 +228,9 @@ function clearMarkers(editor: Editor, current: { current: Block | null }): Middl
       const ref = elements.reference.getBoundingClientRect();
       // Where the handle's right side goes.
       let edge = ref.left;
+      // A parent's folding arrow, left of its first line.
+      const arrow = dom.querySelector<HTMLElement>(":scope > .nested-toggle");
+      if (arrow) edge = Math.min(edge, arrow.getBoundingClientRect().left);
       const list = markerList(dom);
       if (list) edge = Math.min(edge, list.getBoundingClientRect().left);
       const callout = dom.parentElement?.closest<HTMLElement>(".callout");
@@ -217,6 +244,13 @@ function clearMarkers(editor: Editor, current: { current: Block | null }): Middl
       return edge === ref.left ? {} : { x: x - (ref.left - edge) };
     },
   };
+}
+
+/** The position of the callout that is `block` or directly holds it, or null. */
+function calloutAround(editor: Editor, block: Block): number | null {
+  if (block.node.type.name === "callout") return block.pos;
+  const $pos = editor.state.doc.resolve(block.pos);
+  return $pos.depth > 0 && $pos.parent.type.name === "callout" ? $pos.before() : null;
 }
 
 /** The list of an item that has a bullet or a number drawn left of it (not a to-do, whose box is inside the item). */
@@ -316,21 +350,27 @@ function BlockMenu({
     if (group ? sameGroup(editor, group) : stillThere(editor, block)) fn();
   };
   const open = (which: Sub) => () => (setSub(which), setActive(0), setQuery(""));
-  const kind = currentKind(block);
-  const fileId = group ? null : blockAttachmentId(block.node);
+  // A parent: its kind, color and link are those of its own first block (its children keep theirs).
+  const own = ownBlock(block);
+  const kind = currentKind(own);
+  const fileId = group ? null : blockAttachmentId(own.node);
   const kinds: Action[] =
-    !group && canTurnInto(block)
+    !group && canTurnInto(own)
       ? KINDS.map((k) => ({
           id: `into-${k.kind}`,
           label: k.label(),
           icon: k.icon,
           checked: kind === k.kind,
-          run: act(() => turnInto(editor, block, k.kind)),
+          run: act(() => turnInto(editor, own, k.kind)),
         }))
       : [];
-  const color = (block.node.attrs.color as BlockColor | null) ?? null;
-  // Of several blocks: those that take a color.
-  const colored = group ? blocksIn(editor.state.doc, group).filter((b) => canColor(b.node)) : [block];
+  const color = (own.node.attrs.color as BlockColor | null) ?? null;
+  // Of several blocks: those that take a color (a parent's own first block).
+  const colored = group
+    ? blocksIn(editor.state.doc, group)
+        .map(ownBlock)
+        .filter((b) => canColor(b.node))
+    : [own];
   const colorItem = (c: BlockColor | null, label: string, section?: string): Action => ({
     id: `color-${c ?? "none"}${section === t("block.background") ? "-bg" : ""}`,
     label,
@@ -340,7 +380,7 @@ function BlockMenu({
     run: act(() => colored.forEach((b) => setBlockColor(editor, b.pos, c))),
   });
   const colorName = (c: OptionColor) => t(`color.${c}` as MessageKey);
-  const colors: Action[] = (group ? colored.length > 0 : canColor(block.node))
+  const colors: Action[] = (group ? colored.length > 0 : canColor(own.node))
     ? [
         colorItem(null, t("block.defaultColor"), t("block.textColor")),
         ...OPTION_COLORS.map((c) => colorItem(c, colorName(c))),
@@ -349,13 +389,16 @@ function BlockMenu({
       ]
     : [];
 
+  // The callout of the block: itself, or the one holding it (the handle shown beside a callout's text is its paragraph's).
+  const calloutPos = group ? null : calloutAround(editor, own);
+
   // A to-do, or a list of a single to-do (the handle can point at either).
   const task = group
     ? null
-    : block.node.type.name === "taskItem"
-      ? { node: block.node, pos: block.pos }
-      : block.node.type.name === "taskList" && block.node.childCount === 1
-        ? { node: block.node.firstChild!, pos: block.pos + 1 }
+    : own.node.type.name === "taskItem"
+      ? { node: own.node, pos: own.pos }
+      : own.node.type.name === "taskList" && own.node.childCount === 1
+        ? { node: own.node.firstChild!, pos: own.pos + 1 }
         : null;
   const repeat = task ? ((task.node.attrs.repeat as string | null) ?? null) : null;
   const repeats: Action[] = task
@@ -420,6 +463,9 @@ function BlockMenu({
     : [
         ...(kinds.length ? [{ id: "turn", label: t("block.turnInto"), icon: <Repeat2 size={16} />, sub: "turn" as const, run: open("turn") }] : []),
         ...(colors.length ? [{ id: "color", label: t("block.color"), icon: <Palette size={16} />, sub: "color" as const, run: open("color") }] : []),
+        ...(calloutPos !== null
+          ? [{ id: "callout-icon", label: t("icon.change"), icon: <SmilePlus size={16} />, run: act(() => openCalloutIcon(editor, calloutPos)) }]
+          : []),
         ...(repeats.length
           ? [
               {
@@ -438,7 +484,7 @@ function BlockMenu({
           icon: copied ? <Check size={16} /> : <Link size={16} />,
           run: () => {
             if (!stillThere(editor, block)) return onClose();
-            const id = ensureBlockId(editor, block.pos);
+            const id = ensureBlockId(editor, own.pos);
             if (!id) return onClose();
             void copyText(`${window.location.origin}/page/${pageId}#block-${id}`).then((ok) => {
               if (!ok) return onClose();
@@ -470,7 +516,7 @@ function BlockMenu({
         { id: "duplicate", label: t("block.duplicate"), icon: <Copy size={16} />, keys: `${mod}D`, run: act(() => duplicateBlock(editor, block)) },
         { id: "up", label: t("block.moveUp"), icon: <ArrowUp size={16} />, keys: `${mod}${shift}↑`, run: act(() => moveBlock(editor, block, -1)) },
         { id: "down", label: t("block.moveDown"), icon: <ArrowDown size={16} />, keys: `${mod}${shift}↓`, run: act(() => moveBlock(editor, block, 1)) },
-        ...(onComment && block.node.textContent.trim()
+        ...(onComment && own.node.textContent.trim()
           ? [
               {
                 id: "comment",
@@ -478,7 +524,7 @@ function BlockMenu({
                 icon: <MessageSquare size={16} />,
                 run: act(() => {
                   // The block's text, as if selected by hand.
-                  const { pos, node } = block;
+                  const { pos, node } = own;
                   editor
                     .chain()
                     .focus()
@@ -500,7 +546,7 @@ function BlockMenu({
                 label: t("block.deleteFile"),
                 icon: <FileX size={16} />,
                 danger: true,
-                run: act(() => void deleteFile(fileId, pageId, { name: block.node.attrs.name as string | undefined, confirm: "block.deleteFileConfirm" })),
+                run: act(() => void deleteFile(fileId, pageId, { name: own.node.attrs.name as string | undefined, confirm: "block.deleteFileConfirm" })),
               },
             ]
           : []),
@@ -533,7 +579,7 @@ function BlockMenu({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, sub, block, copied]);
   const index = Math.min(active, Math.max(0, shown.length - 1));
-  const edit = group ? null : lastEdit(block.node);
+  const edit = group ? null : lastEdit(own.node);
 
   return (
     <Popover anchor={anchor} onClose={onClose} width={260}>

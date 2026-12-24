@@ -11,6 +11,7 @@ import { workspaceName } from "../lib/labels";
 import { pickFiles } from "../editor/upload";
 import { Button, ErrorText, Select, useClosing } from "./ui";
 import { markNewPage } from "../lib/newPage";
+import { useCloseOnBack } from "../lib/backClose";
 
 /*
  * The template gallery: the ready-made templates, those shared with the whole server, and the template pages of
@@ -83,6 +84,7 @@ export async function uploadTemplateFile<T>(url: string, file: File, fields: Rec
 
 function TemplateGallery({ target, onClose }: { target: Target; onClose: () => void }) {
   const { closing, close } = useClosing(onClose);
+  useCloseOnBack(close);
   const qc = useQueryClient();
   const navigate = useNavigate();
   const refresh = useRefreshPages();

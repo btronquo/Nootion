@@ -135,6 +135,7 @@ A database is a page of kind `database`; its rows are pages of kind `row`, with 
 | `POST /api/databases/:id/rows/:rowId/duplicate` | Copies a row (cells, content, subpages, files) right after it. |
 | `POST /api/databases/:id/rows/:rowId/move` | Changes the manual order of the rows: `{ "after": rowId \| null }` (`null`: first). Views without a sort show this order. |
 | `POST /api/databases/:id/rows/delete` | Moves rows to the trash: `{ "ids": [ … ] }`. |
+| `POST /api/databases/:id/rows/update` | Sets one column on several rows: `{ "ids": [ … ], "propertyId", "value" }` (`null` empties it). Multi-select columns also take `"mode": "add"` or `"remove"`, to add options to each row's own or take some away. Nothing changes if any row can't be. |
 | `POST /api/databases/:id/properties` | Adds a column: `{ "name", "type", "config" }`. `PATCH`/`DELETE …/properties/:propId` change or remove one. |
 
 ### Cell values
@@ -207,7 +208,8 @@ Operators, by column type:
 
 "When something happens to a row, run steps on it." Steps are the same as buttons' (see the `ButtonStep` type in
 `packages/shared/src/buttons.ts`), without "open". They run as the person who last saved the automation, and what
-they change doesn't set off other automations. Managing them needs the "editor" role on the database.
+they change doesn't set off other automations. Managing them needs the "editor" role on the database. A page that
+isn't a database has automations too, with the `page_added` trigger only.
 
 An automation saved with a token still runs as you, with all your rights. Its steps may therefore only name
 databases, pages and templates in the token's spaces: anything else is answered with 404.
@@ -216,13 +218,20 @@ databases, pages and templates in the token's spaces: anything else is answered 
 | --- | --- |
 | `GET /api/databases/:id/automations` | The database's automations, each with its last `runs` (`error` is null when it went well). |
 | `POST /api/databases/:id/automations` | Creates one: `{ "name"?, "enabled"?, "trigger", "steps" }`. |
+| `GET /api/pages/:id/automations`, `POST /api/pages/:id/automations` | The same for a page (the inbox, for one). |
 | `PUT /api/automations/:id` | Replaces it (same body). |
 | `POST /api/automations/:id/enabled` | Pauses or resumes it: `{ "enabled": false }`. |
 | `DELETE /api/automations/:id` | Deletes it. |
 
 Triggers: `{ "type": "row_added" }`, `{ "type": "property_changed", "propertyId", "to": "Paid" or null }` (`to`: an
 option's name, `"true"`/`"false"` for a checkbox, or a text; null for any change), and
-`{ "type": "date_reached", "propertyId" }` (a date column: at its time, or at 9:00 for a day).
+`{ "type": "date_reached", "propertyId" }` (a date column: at its time, or at 9:00 for a day), `{ "type": "schedule", … }`,
+and, for a page, `{ "type": "page_added" }` (a page created, captured into the inbox or moved under it; the steps act
+on that page).
+
+A `webhook` step with `"sign": true` carries Standard Webhooks headers (`webhook-id`, `webhook-timestamp`,
+`webhook-signature`) made with the server's signing secret, which administrators manage with
+`GET`, `POST` (a new one) and `DELETE /api/admin/webhook-secret`.
 
 ## Public forms of databases
 

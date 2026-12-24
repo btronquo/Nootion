@@ -238,7 +238,7 @@ export const galleryRoutes: FastifyPluginAsync = async (app) => {
     if (!existing && countServer() >= SERVER_TEMPLATES_MAX) throw new HttpError(400, "too_many_templates", t("gallery.tooMany", { max: SERVER_TEMPLATES_MAX }));
     const name = page.title.trim() || t("template.untitled");
     const description = input.description ?? existing?.description ?? "";
-    const file = await templateToFile(db, dataDir, user.id, page.id, { name, description });
+    const file = await templateToFile(db, dataDir, user.id, page.id, { name, description }, { shared: true });
     const values = { name: file.name, description, icon: page.icon, data: file, contents: templateContents(file), updatedAt: new Date() };
     let id: string;
     if (existing) {

@@ -4,7 +4,8 @@ import { eq } from "drizzle-orm";
 import { appendContent, readContent } from "../src/collab.js";
 import { pages, syncChanges, workspaceMembers, workspaces } from "../src/db/schema.js";
 import { applyChanges, changesSince, type SyncChange } from "../src/sync.js";
-import { Client, inviteUser, makeApp, setupAdmin } from "./helpers.js";
+import { CONTENT_VERSION, CONTENT_VERSION_HEADER } from "@nootion/shared";
+import { asDesktopApp as asApp, Client, inviteUser, makeApp, setupAdmin } from "./helpers.js";
 
 // "server" is a Nootion server; "local" the desktop app's own Nootion, with the same space.
 let server: FastifyInstance;
@@ -39,7 +40,7 @@ const textOf = (app: FastifyInstance, id: string) => JSON.stringify(readContent(
 beforeEach(async () => {
   pulled = pushed = 0;
   server = await makeApp();
-  onServer = await setupAdmin(server);
+  onServer = asApp(await setupAdmin(server));
   local = await makeApp();
   onLocal = await setupAdmin(local);
   // The space exists on both sides, with the same id (the desktop app creates it when linking).
@@ -51,6 +52,17 @@ beforeEach(async () => {
 });
 
 describe("sync between a server and the desktop app", () => {
+  it("refuses an app older than the server, which would delete the blocks it doesn't know", async () => {
+    onServer.headers = {};
+    const res = await onServer.get(`/api/sync/${ws}/changes?since=0&peer=${PEER}`);
+    expect(res.statusCode).toBe(426);
+    expect(res.json().error).toBe("app_outdated");
+    // The server says which blocks it knows, for the app to check.
+    expect(res.headers[CONTENT_VERSION_HEADER]).toBe(String(CONTENT_VERSION));
+    asApp(onServer);
+    expect((await onServer.get(`/api/sync/${ws}/changes?since=0&peer=${PEER}`)).statusCode).toBe(200);
+  });
+
   it("brings pages, content, databases, columns, views and rows from the server", async () => {
     const page = (await onServer.post("/api/pages", { workspaceId: ws, title: "Courses", parentId: null })).json().page.id;
     await onServer.put(`/api/pages/${page}/content`, { markdown: "Lait, œufs" });
@@ -145,7 +157,7 @@ describe("sync between a server and the desktop app", () => {
   });
 
   it("only takes a pusher's own comments on a server", async () => {
-    const alice = await inviteUser(server, onServer, { name: "Alice", email: "alice@example.com", password: "alice-password" });
+    const alice = asApp(await inviteUser(server, onServer, { name: "Alice", email: "alice@example.com", password: "alice-password" }));
     const aliceId = await alice.id();
     await onServer.put(`/api/workspaces/${ws}/members`, { userId: aliceId, role: "editor" });
     const page = (await onServer.post("/api/pages", { workspaceId: ws, title: "Notes", parentId: null })).json().page.id;
@@ -178,7 +190,7 @@ describe("sync between a server and the desktop app", () => {
   });
 
   it("is closed to people outside the space", async () => {
-    const alice = await inviteUser(server, onServer, { name: "Alice", email: "alice@example.com", password: "alice-password" });
+    const alice = asApp(await inviteUser(server, onServer, { name: "Alice", email: "alice@example.com", password: "alice-password" }));
     expect((await alice.get(`/api/sync/${ws}/changes`)).statusCode).toBe(404);
     expect((await alice.post(`/api/sync/${ws}/push`, { peer: "alice-peer-1", changes: [] })).statusCode).toBe(404);
     const put = await alice.request("PUT", `/api/sync/${ws}/attachments/6f1c1f5e-1d2b-4c3a-9e8f-0123456789ab`, Buffer.from("x"), {
@@ -190,7 +202,7 @@ describe("sync between a server and the desktop app", () => {
 
 describe("pushing to a server", () => {
   it("keeps pages and rows in the space pushed to, and names the pusher as their author", async () => {
-    const alice = await inviteUser(server, onServer, { name: "Alice", email: "alice@example.com", password: "alice-password" });
+    const alice = asApp(await inviteUser(server, onServer, { name: "Alice", email: "alice@example.com", password: "alice-password" }));
     const aliceId = await alice.id();
     await onServer.put(`/api/workspaces/${ws}/members`, { userId: aliceId, role: "editor" });
     // A space Alice is not in, with a page and a database.

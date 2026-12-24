@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import type { FastifyInstance, LightMyRequestResponse } from "fastify";
+import { CONTENT_VERSION, CONTENT_VERSION_HEADER } from "@nootion/shared";
 import { buildApp } from "../src/app.js";
 import { loadConfig } from "../src/config.js";
 import { openDb } from "../src/db/index.js";
@@ -20,6 +21,8 @@ export async function makeApp(
 /** A tiny cookie-keeping client around app.inject. */
 export class Client {
   cookie = "";
+  /** Sent with every request. */
+  headers: Record<string, string> = {};
   constructor(private app: FastifyInstance) {}
 
   async request(method: string, url: string, body?: unknown, headers: Record<string, string> = {}): Promise<LightMyRequestResponse> {
@@ -27,7 +30,7 @@ export class Client {
       method: method as "GET",
       url,
       payload: body as object,
-      headers: { ...(this.cookie ? { cookie: this.cookie } : {}), ...headers },
+      headers: { ...(this.cookie ? { cookie: this.cookie } : {}), ...this.headers, ...headers },
     });
     const set = res.cookies.find((c) => c.name === "nootion_session");
     if (set) this.cookie = set.value ? `nootion_session=${set.value}` : "";
@@ -62,6 +65,12 @@ export class Client {
 }
 
 // Most tests check French texts; i18n.test.ts covers English.
+/** A client that calls the sync routes as the desktop app does, saying which blocks it knows (CONTENT_VERSION). */
+export function asDesktopApp(c: Client): Client {
+  c.headers = { [CONTENT_VERSION_HEADER]: String(CONTENT_VERSION) };
+  return c;
+}
+
 export const ADMIN = { name: "Boris", email: "boris@example.com", password: "motdepasse-admin", locale: "fr" };
 
 export async function setupAdmin(app: FastifyInstance): Promise<Client> {

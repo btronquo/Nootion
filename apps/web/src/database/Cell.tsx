@@ -53,6 +53,8 @@ export interface CellProps {
   rollupTarget?: DatabaseProperty | null;
   /** Address of a related row's page (differs on public pages). */
   rowHref?: (id: string) => string;
+  /** In a table: the value goes on as many lines as it needs instead of being cut at the column's width. */
+  wrap?: boolean;
 }
 
 /**
@@ -61,6 +63,8 @@ export interface CellProps {
  * cut with an ellipsis. Only the text is clickable, not the empty space after it.
  */
 const CLIP = "inline-block max-w-full truncate align-top";
+/** The same value in a column that wraps: on several lines, long words and addresses broken anywhere. */
+const WRAPPED = "inline-block max-w-full whitespace-pre-wrap align-top [overflow-wrap:anywhere]";
 const LINK = "text-blue-600 underline dark:text-blue-400";
 const EMPTY = <span className="text-neutral-300 dark:text-neutral-600">{t("cell.empty")}</span>;
 /** The ring of the focused cell, inside it (a ring outside would be hidden under the next cells). */
@@ -117,6 +121,7 @@ export function Cell(props: CellProps) {
               }
             : undefined
         }
+        data-checkbox-cell
         className={`flex h-full items-center ${panel ? "" : "px-2"} ${grid ? FOCUS : ""}`}
       >
         <input
@@ -242,7 +247,11 @@ function ProgressBar({ value, label }: { value: number; label: string }) {
 
 function Display(props: CellProps) {
   const { prop, value, people, variant, fileUrl = (id) => `/api/attachments/${id}`, related = {}, rowHref = (id) => `/page/${id}` } = props;
-  const wrap = variant === "panel" ? "flex flex-wrap gap-1" : "flex gap-1 overflow-hidden whitespace-nowrap";
+  const wrapped = variant === "panel" || !!props.wrap;
+  const wrap = wrapped ? "flex flex-wrap gap-1" : "flex gap-1 overflow-hidden whitespace-nowrap";
+  // One-line values (texts, links): cut with an ellipsis, or on several lines.
+  const clip = props.wrap ? WRAPPED : CLIP;
+  const line = props.wrap ? "block whitespace-pre-wrap [overflow-wrap:anywhere]" : "block truncate";
   // In a table the grid is a single tab stop: the links of its cells are reached with the mouse.
   const linkTab = useContext(GridNavContext) ? -1 : undefined;
   if (value === null || value === undefined || value === "" || (Array.isArray(value) && value.length === 0)) return variant === "panel" ? EMPTY : null;
@@ -262,11 +271,11 @@ function Display(props: CellProps) {
     case "phone": {
       const href = phoneHref(String(value));
       return href ? (
-        <a href={href} tabIndex={linkTab} title={String(value)} onClick={(e) => e.stopPropagation()} className={`${CLIP} ${LINK}`}>
+        <a href={href} tabIndex={linkTab} title={String(value)} onClick={(e) => e.stopPropagation()} className={`${clip} ${LINK}`}>
           {String(value)}
         </a>
       ) : (
-        <span title={String(value)} className={CLIP}>
+        <span title={String(value)} className={clip}>
           {String(value)}
         </span>
       );
@@ -280,7 +289,7 @@ function Display(props: CellProps) {
       const href = linkHref(String(value));
       if (!href)
         return (
-          <span title={String(value)} className={CLIP}>
+          <span title={String(value)} className={clip}>
             {String(value)}
           </span>
         );
@@ -292,7 +301,7 @@ function Display(props: CellProps) {
           target="_blank"
           rel="noopener noreferrer"
           onClick={(e) => e.stopPropagation()}
-          className={`${CLIP} ${LINK}`}
+          className={`${clip} ${LINK}`}
         >
           {String(value)}
         </a>
@@ -300,7 +309,7 @@ function Display(props: CellProps) {
     }
     case "email":
       return (
-        <a href={`mailto:${value}`} tabIndex={linkTab} title={String(value)} onClick={(e) => e.stopPropagation()} className={`${CLIP} ${LINK}`}>
+        <a href={`mailto:${value}`} tabIndex={linkTab} title={String(value)} onClick={(e) => e.stopPropagation()} className={`${clip} ${LINK}`}>
           {String(value)}
         </a>
       );
@@ -335,10 +344,10 @@ function Display(props: CellProps) {
               to={rowHref(id)}
               tabIndex={linkTab}
               onClick={(e) => e.stopPropagation()}
-              className="flex max-w-full items-center gap-1 truncate rounded bg-neutral-100 px-1.5 py-0.5 text-xs underline-offset-2 hover:underline dark:bg-neutral-800"
+              className={`flex max-w-full items-center gap-1 rounded bg-neutral-100 px-1.5 py-0.5 text-xs underline-offset-2 hover:underline dark:bg-neutral-800 ${props.wrap ? "" : "truncate"}`}
             >
               {pageIcon(related[id]?.icon) ?? <FileText size={11} className="shrink-0" />}{" "}
-              <span className="truncate">{pageTitle(related[id]?.title ?? "")}</span>
+              <span className={props.wrap ? "[overflow-wrap:anywhere]" : "truncate"}>{pageTitle(related[id]?.title ?? "")}</span>
             </Link>
           ))}
         </div>
@@ -353,15 +362,15 @@ function Display(props: CellProps) {
         case "date":
           return <span>{formatDateString(f.value)}</span>;
         case "list":
-          return <span className="block truncate">{f.value.join(", ")}</span>;
+          return <span className={line}>{f.value.join(", ")}</span>;
         case "error":
           return (
-            <span title={f.value} className="block truncate text-red-600 dark:text-red-400">
+            <span title={f.value} className={`${line} text-red-600 dark:text-red-400`}>
               ⚠ {f.value}
             </span>
           );
         default:
-          return <span className={variant === "panel" ? "whitespace-pre-wrap" : "block truncate"}>{f.value}</span>;
+          return <span className={variant === "panel" ? "whitespace-pre-wrap" : line}>{f.value}</span>;
       }
     }
     case "rollup": {
@@ -372,7 +381,7 @@ function Display(props: CellProps) {
         return (
           <div className={wrap}>
             {r.values.map((v, i) => (
-              <span key={i} className="max-w-full truncate">
+              <span key={i} className={props.wrap ? "max-w-full [overflow-wrap:anywhere]" : "max-w-full truncate"}>
                 <Display {...props} prop={target} value={v} variant="panel" />
               </span>
             ))}
@@ -393,16 +402,16 @@ function Display(props: CellProps) {
               target="_blank"
               rel="noopener"
               onClick={(e) => e.stopPropagation()}
-              className="flex items-center gap-1 truncate rounded bg-neutral-100 px-1.5 py-0.5 text-xs hover:underline dark:bg-neutral-800"
+              className={`flex max-w-full items-center gap-1 rounded bg-neutral-100 px-1.5 py-0.5 text-xs hover:underline dark:bg-neutral-800 ${props.wrap ? "[overflow-wrap:anywhere]" : "truncate"}`}
             >
-              <Paperclip size={11} /> {f.name}
+              <Paperclip size={11} className="shrink-0" /> {f.name}
             </a>
           ))}
         </div>
       );
     default:
       return (
-        <span title={String(value)} className="block truncate">
+        <span title={props.wrap ? undefined : String(value)} className={line}>
           {String(value)}
         </span>
       );

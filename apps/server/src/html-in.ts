@@ -130,6 +130,23 @@ function convert(nodes: Node[], marks: Mark[], o: HtmlInOptions): ProseMirrorNod
       continue;
     }
     if (!(node instanceof HTMLElement)) continue;
+    // Blocks indented under the block before them (other tools' HTML exports): they go under it.
+    if (node.rawTagName?.toLowerCase() === "div" && hasClass(node, "indented")) {
+      const children = toBlocks(
+        convert(
+          node.childNodes,
+          marks.filter((m) => m.type === "link"),
+          o,
+        ),
+      );
+      let i = out.length - 1;
+      while (i >= 0 && out[i]!.type === "text" && !out[i]!.text?.trim()) i--;
+      const parent = i >= 0 ? out[i]! : null;
+      if (!parent || INLINE_TYPES.has(parent.type) || !children.length) out.push(...children);
+      else if (parent.type === "nestedBlock") parent.content = [...(parent.content ?? []), ...children];
+      else out.splice(i, out.length - i, { type: "nestedBlock", content: [parent, ...children] });
+      continue;
+    }
     out.push(...element(node, marks, o));
   }
   return out;
@@ -238,7 +255,6 @@ function element(el: HTMLElement, marks: Mark[], o: HtmlInOptions): ProseMirrorN
       return [];
     case "div":
       if (hasClass(el, "column-list")) return columns(el, o);
-      if (hasClass(el, "indented")) return blocks();
       return blocks();
     default:
       // div, section, article, p, header, footer, main, aside, center, address, dd…: their content as blocks.

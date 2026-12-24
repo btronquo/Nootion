@@ -1,5 +1,5 @@
-import { useState, type DragEvent } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState, type DragEvent } from "react";
+import { NavLink, useMatch, useNavigate } from "react-router-dom";
 import { ChevronRight, MoreHorizontal, Plus } from "lucide-react";
 import type { PageSummary } from "@nootion/shared";
 import { api } from "../lib/api";
@@ -11,6 +11,7 @@ import { PageGlyph } from "../lib/icons";
 import { useIsTouch } from "../lib/mobile";
 import { DRAG_SPACE_TYPE, PendingSpaceMoveDialog, readDraggedSpace, type PendingSpaceMove } from "./SpaceMove";
 import { markNewPage } from "../lib/newPage";
+import { ancestorsOf, isTreeOpen, setTreeOpen, useTreeOpen } from "../lib/treeOpen";
 
 export const DRAG_TYPE = "application/x-nootion-page";
 /** A starred page dragged from the favorites. */
@@ -27,10 +28,25 @@ interface TreeProps {
   all: PageSummary[];
 }
 
+/** Unfolds the tree down to the page on screen when it opens, and brings it into sight. */
+function useReveal(all: PageSummary[]) {
+  const list = useRef<HTMLUListElement>(null);
+  const current = useMatch("/page/:id")?.params.id;
+  const above = current ? ancestorsOf(all, current)?.join() : undefined;
+  useEffect(() => {
+    if (above === undefined) return;
+    if (above) setTreeOpen(above.split(","), true);
+    const frame = requestAnimationFrame(() => list.current?.querySelector("[aria-current='page']")?.scrollIntoView({ block: "nearest" }));
+    return () => cancelAnimationFrame(frame);
+  }, [current, above]);
+  return list;
+}
+
 export function PageTree(props: TreeProps) {
+  const list = useReveal(props.all);
   if (props.nodes.length === 0) return <p className="px-2 py-1 text-xs text-neutral-400">{t("tree.empty")}</p>;
   return (
-    <ul>
+    <ul ref={list}>
       {props.nodes.map((n) => (
         <PageTreeItem key={n.page.id} node={n} depth={0} {...props} />
       ))}
@@ -49,7 +65,6 @@ function isInside(all: PageSummary[], pageId: string, ancestorId: string): boole
 }
 
 function PageTreeItem({ node, depth, workspaceId, editable, all }: TreeProps & { node: TreeNode; depth: number }) {
-  const [open, setOpen] = useState(false);
   const [drop, setDrop] = useState<DropZone | null>(null);
   const [menu, setMenu] = useState<MenuAnchor | null>(null);
   const [renaming, setRenaming] = useState(false);
@@ -59,6 +74,8 @@ function PageTreeItem({ node, depth, workspaceId, editable, all }: TreeProps & {
   const navigate = useNavigate();
   const refresh = useRefreshPages();
   const { page, children } = node;
+  const open = useTreeOpen(page.id);
+  const setOpen = (on: boolean) => setTreeOpen([page.id], on);
 
   async function addChild() {
     const res = await api<{ page: PageSummary }>("/pages", { method: "POST", body: { workspaceId, parentId: page.id, title: "" } });
@@ -137,7 +154,7 @@ function PageTreeItem({ node, depth, workspaceId, editable, all }: TreeProps & {
       >
         <button
           className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-neutral-400 touch:h-8 touch:w-8 hover:bg-neutral-200 dark:hover:bg-neutral-800"
-          onClick={() => setOpen(!open)}
+          onClick={() => setOpen(!isTreeOpen(page.id))}
           aria-label={open ? t("tree.collapse") : t("tree.expand")}
         >
           <ChevronRight size={14} className={`transition-transform duration-(--nt-dur-base) ease-(--nt-ease-out) ${open ? "rotate-90" : ""} ${children.length ? "" : "opacity-30"}`} />

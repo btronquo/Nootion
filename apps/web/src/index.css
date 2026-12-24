@@ -286,7 +286,16 @@ body {
   @apply mt-4 text-xl font-semibold;
 }
 .nootion-content a:not(.page-link):not(.file-attachment):not([data-pdf-block] a):not(.home-widget a):not(.metric-block a):not(.calendar-block a):not(.database-block a) {
-  @apply cursor-pointer text-blue-600 underline decoration-blue-300 underline-offset-2 dark:text-blue-400;
+  /* As in Notion: the colour of the text around it, with a soft line well under the letters, which darkens on hover.
+     No bright blue, which clashed with most themes; a theme still tints links through the text colour. */
+  @apply cursor-pointer underline decoration-1;
+  color: inherit;
+  text-underline-offset: 0.25em;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  transition: text-decoration-color var(--nt-dur-fast) ease-out;
+}
+.nootion-content a:not(.page-link):not(.file-attachment):not([data-pdf-block] a):not(.home-widget a):not(.metric-block a):not(.calendar-block a):not(.database-block a):hover {
+  text-decoration-color: currentColor;
 }
 .nootion-content ul {
   @apply list-disc pl-6;
@@ -854,6 +863,21 @@ body.nt-marquee-active .drag-handle {
   content: attr(data-emoji);
   @apply absolute top-4 left-4 text-xl leading-7;
 }
+/* An uploaded image, or a built-in icon in the color of the text (softer), in the same 28px square as the emoji. */
+.nootion-content .callout[data-icon]::before {
+  content: "";
+  @apply h-7 w-7;
+  background: var(--callout-icon) center / 1.375rem 1.375rem no-repeat;
+}
+.nootion-content .callout[data-icon="library"]::before {
+  background: currentColor;
+  opacity: 0.7;
+  mask: var(--callout-icon) center / 1.25rem 1.25rem no-repeat;
+}
+/* Who can edit changes the icon with a click on it. */
+.nootion-content[contenteditable="true"] .callout:not([data-emoji=""])::before {
+  @apply cursor-pointer;
+}
 .nootion-content .callout > :first-child {
   @apply mt-0;
 }
@@ -970,6 +994,34 @@ body.nt-resizing-columns * {
     box-shadow var(--nt-dur-base) var(--nt-ease-out);
   box-shadow: none;
 }
+/* Options of a select being moved (useOptionDrag.ts): the option, lifted, follows the pointer and the others slide
+   aside to open its place; dropped, it glides into it. */
+[data-option-shift] {
+  transition: transform var(--nt-dur-base) var(--nt-ease-out);
+}
+[data-option-lifted] {
+  position: relative;
+  z-index: 20;
+  pointer-events: none;
+  box-shadow:
+    0 6px 16px -6px rgb(0 0 0 / 0.3),
+    0 1px 3px rgb(0 0 0 / 0.12);
+  @apply bg-white dark:bg-neutral-800;
+}
+[data-option-lifted][data-option-settling] {
+  transition:
+    transform var(--nt-dur-base) var(--nt-ease-out),
+    box-shadow var(--nt-dur-base) var(--nt-ease-out);
+  box-shadow: none;
+}
+body.nt-dragging-option,
+body.nt-dragging-option * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+body.nt-dragging-option [data-drag-item] {
+  pointer-events: none;
+}
 body.nt-filling-cells,
 body.nt-filling-cells * {
   cursor: ns-resize !important;
@@ -982,7 +1034,9 @@ body.nt-dragging-column * {
 }
 @media (prefers-reduced-motion: reduce) {
   .nt-col-shift,
-  .nt-col-lifted.nt-col-settling {
+  .nt-col-lifted.nt-col-settling,
+  [data-option-shift],
+  [data-option-lifted][data-option-settling] {
     transition: none;
   }
 }
@@ -990,14 +1044,94 @@ body.nt-dragging-column * {
   @apply mt-0;
 }
 .nootion-content .column > * + *,
-.nootion-content [data-type="detailsContent"] > * + * {
+.nootion-content [data-type="detailsContent"] > * + *,
+.nootion-content .nested-content > * + * {
   @apply mt-2;
+}
+/* Blocks under a block of text (Tab): its first block is the parent, drawn as usual; the others are indented under it,
+   as far as a list's items. A heading as the parent keeps its own space above, not the children below it. */
+.nootion-content .nested-block {
+  @apply relative;
+}
+.nootion-content .nested-content > :first-child {
+  @apply mt-0;
+}
+.nootion-content .nested-content > :not(:first-child) {
+  @apply ml-6;
+}
+.nootion-content .nested-block:has(> .nested-content > h1:first-child) {
+  @apply mt-8;
+}
+.nootion-content .nested-block:has(> .nested-content > h2:first-child) {
+  @apply mt-6;
+}
+.nootion-content .nested-block:has(> .nested-content > h3:first-child) {
+  @apply mt-4;
+}
+/* Folded: only the parent's own block shows. */
+.nootion-content .nested-block.is-collapsed > .nested-content > :not(:first-child) {
+  display: none;
+}
+/* The arrow that folds it, left of its first line: shown over that line, and always once folded. */
+.nootion-content .nested-toggle {
+  @apply absolute top-0.5 -left-6 flex h-6 w-6 items-center justify-center rounded text-neutral-500 opacity-0 hover:bg-neutral-100 dark:hover:bg-neutral-800;
+  transition: opacity var(--nt-dur-fast) ease-out;
+}
+.nootion-content .nested-toggle::before {
+  content: "▶";
+  @apply rotate-90 text-[10px] transition-transform duration-(--nt-dur-base) ease-(--nt-ease-out);
+}
+.nootion-content .nested-block.is-collapsed > .nested-toggle::before {
+  @apply rotate-0;
+}
+.nootion-content .nested-block:has(> .nested-content > :first-child:hover) > .nested-toggle,
+.nootion-content .nested-toggle:hover,
+.nootion-content .nested-toggle:focus-visible,
+.nootion-content .nested-block.is-collapsed > .nested-toggle {
+  @apply opacity-100;
+}
+/* Touch screens: no hover, the arrows always show, softer while unfolded. */
+@media (hover: none) {
+  .nootion-content .nested-block:not(.is-collapsed) > .nested-toggle {
+    @apply opacity-60;
+  }
+}
+.nootion-content .nested-block:has(> .nested-content > h1:first-child) > .nested-toggle {
+  @apply top-1.5;
+}
+.nootion-content .nested-block:has(> .nested-content > h2:first-child) > .nested-toggle {
+  @apply top-1;
 }
 .nootion-content .file-attachment {
   @apply flex w-fit items-center gap-2 rounded-md border border-neutral-200 px-3 py-2 text-sm no-underline hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800;
 }
+/* A link to a page: its icon, then its title. Only the title is underlined, as in Notion, with room under the letters;
+   the icon is centred on the line of text, whatever it is (the generic page, an emoji, an uploaded image). */
 .nootion-content .page-link {
-  @apply rounded px-0.5 font-medium underline decoration-neutral-300 underline-offset-2 hover:bg-neutral-100 dark:decoration-neutral-600 dark:hover:bg-neutral-800;
+  @apply rounded px-0.5 font-medium no-underline hover:bg-neutral-100 dark:hover:bg-neutral-800;
+}
+.nootion-content .page-link-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.2em;
+  height: 1.2em;
+  line-height: 1;
+  vertical-align: -0.25em;
+}
+.nootion-content .page-link-icon > svg {
+  width: 1.05em;
+  height: 1.05em;
+  @apply text-neutral-400 dark:text-neutral-500;
+}
+.nootion-content .page-link-title {
+  @apply underline decoration-1;
+  text-underline-offset: 0.3em;
+  text-decoration-color: color-mix(in srgb, currentColor 30%, transparent);
+  transition: text-decoration-color var(--nt-dur-fast) ease-out;
+}
+.nootion-content .page-link:hover .page-link-title {
+  text-decoration-color: color-mix(in srgb, currentColor 60%, transparent);
 }
 .nootion-content .page-link-private {
   @apply cursor-default text-neutral-400 no-underline;
@@ -1005,7 +1139,7 @@ body.nt-dragging-column * {
 /* Blocks dragged over a link to a page (moveToPage.ts): the link lights up, and the line where they'd land on this
    page goes away; once dropped they fade until that page has them, and the link shows it took them. */
 .nootion-content .page-link.nt-drop-target {
-  @apply bg-blue-500/15 text-blue-700 decoration-blue-400 ring-2 ring-blue-500/60 dark:bg-blue-400/20 dark:text-blue-300;
+  @apply bg-blue-500/15 text-blue-700 ring-2 ring-blue-500/60 dark:bg-blue-400/20 dark:text-blue-300;
 }
 body.nt-dragging-over-link .nt-dropcursor {
   display: none;
@@ -1122,14 +1256,87 @@ body.nt-dragging-over-link .nt-dropcursor {
   color: #e5e5e5;
 }
 
-/* ---------- Discreet scrollbars (wide database tables) ---------- */
-.thin-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-}
-.thin-scroll:hover,
-.thin-scroll:focus-within {
-  scrollbar-color: rgb(163 163 163 / 0.6) transparent;
+/* ---------- Scrollbars ----------
+   Thin, rounded, in the theme's greys, on a clear track, everywhere (lib/scrollbars.ts sets data-scrollbars):
+   - auto (the default): a bar shows while the mouse is over what scrolls (data-nt-hover), or while it scrolls
+     (data-nt-scrolling); inside an editor, which must not see its elements change, :hover only;
+   - always: always seen;
+   - hidden: not drawn, the content still scrolls.
+   Only with a mouse: touch screens draw their own bars over the content, and only while scrolling.
+   Chromium and Safari draw them from ::-webkit-scrollbar, Firefox from scrollbar-width and scrollbar-color
+   (Chromium would put the first aside if given the second, hence the @supports).
+   In the base layer, so that a utility such as [scrollbar-width:none] still wins on its element.
+   (The thin-scroll class that some strips still carry is no longer needed: every bar is like this now.) */
+@layer base {
+  :root {
+    --nt-scrollbar-thumb: color-mix(in oklab, var(--color-neutral-500) 40%, transparent);
+    --nt-scrollbar-thumb-active: color-mix(in oklab, var(--color-neutral-500) 65%, transparent);
+    --nt-scrollbar-thumb-hover: color-mix(in oklab, var(--color-neutral-500) 85%, transparent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+      background: transparent;
+    }
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-button {
+      display: none;
+    }
+    ::-webkit-scrollbar-thumb {
+      min-width: 32px;
+      min-height: 32px;
+      border: 2px solid transparent;
+      border-radius: 9999px;
+      background-clip: padding-box;
+      background-color: transparent;
+    }
+    :root[data-scrollbars="always"] ::-webkit-scrollbar-thumb,
+    :root[data-scrollbars="auto"] [data-nt-hover]::-webkit-scrollbar-thumb,
+    :root[data-scrollbars="auto"][data-nt-hover]::-webkit-scrollbar-thumb,
+    :root[data-scrollbars="auto"] .ProseMirror :hover::-webkit-scrollbar-thumb {
+      background-color: var(--nt-scrollbar-thumb);
+    }
+    :root[data-scrollbars="auto"] [data-nt-scrolling]::-webkit-scrollbar-thumb,
+    :root[data-scrollbars="auto"][data-nt-scrolling]::-webkit-scrollbar-thumb {
+      background-color: var(--nt-scrollbar-thumb-active);
+    }
+    /* The bar under the pointer, or being dragged, widens a little. */
+    :root:not([data-scrollbars="hidden"]) ::-webkit-scrollbar-thumb:hover,
+    :root:not([data-scrollbars="hidden"]) ::-webkit-scrollbar-thumb:active {
+      border-width: 1px;
+      background-color: var(--nt-scrollbar-thumb-hover);
+    }
+
+    @supports not selector(::-webkit-scrollbar) {
+      :root[data-scrollbars],
+      :root[data-scrollbars] * {
+        scrollbar-width: thin;
+        scrollbar-color: transparent transparent;
+      }
+      :root[data-scrollbars="always"],
+      :root[data-scrollbars="always"] *,
+      :root[data-scrollbars="auto"]:hover,
+      :root[data-scrollbars="auto"] :hover {
+        scrollbar-color: var(--nt-scrollbar-thumb) transparent;
+      }
+      :root[data-scrollbars="auto"][data-nt-scrolling],
+      :root[data-scrollbars="auto"] [data-nt-scrolling] {
+        scrollbar-color: var(--nt-scrollbar-thumb-active) transparent;
+      }
+    }
+  }
+  /* Hidden: with a mouse or a finger alike. */
+  :root[data-scrollbars="hidden"],
+  :root[data-scrollbars="hidden"] * {
+    scrollbar-width: none;
+  }
+  :root[data-scrollbars="hidden"] ::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 /* Plugin blocks: elements marked "nootion-hover-only" show when the block is hovered or focused. */
@@ -1318,6 +1525,11 @@ body.nt-dragging-over-link .nt-dropcursor {
   main > div > div.mx-auto {
     max-width: none !important;
     padding: 0 !important;
+  }
+
+  /* The arrows that fold blocks under a block of text. */
+  .nootion-content .nested-toggle {
+    display: none;
   }
 
   /* Toggles: their arrow pointing down (opened in the base layer below). */

@@ -2,9 +2,9 @@ import { randomUUID } from "node:crypto";
 import { t } from "@nootion/shared";
 import { and, eq, sql } from "drizzle-orm";
 import type { Db, DbLike } from "./db/index.js";
-import { invitations, pagePermissions, workspaceMembers, workspaces } from "./db/schema.js";
+import { invitations, pagePermissions, users, workspaceMembers, workspaces } from "./db/schema.js";
 import { HttpError, requestPath } from "./http.js";
-import { getChain, isTrashed } from "./permissions.js";
+import { getChain, isTrashed, roleFromChain } from "./permissions.js";
 import { getInstanceSettings } from "./settings.js";
 import type { UserRow } from "./users.js";
 
@@ -21,8 +21,8 @@ export const guestsAllowed = (db: Db) => getInstanceSettings(db).allowGuests;
 
 /**
  * What a guest may not do, by method and path: create a space, have a home page or an inbox (they live in a space of
- * one's own), make API tokens or connect apps, look people up or list groups, share a page or publish it, invite other
- * guests, import files.
+ * one's own), make API tokens or connect apps, look people up or list groups, share a page or publish it (a button's form
+ * included), invite other guests, import files.
  */
 const GUEST_DENIED: { methods: string[] | "*"; path: RegExp }[] = [
   { methods: ["POST"], path: /^\/api\/workspaces\/?$/ },
@@ -34,6 +34,7 @@ const GUEST_DENIED: { methods: string[] | "*"; path: RegExp }[] = [
   { methods: "*", path: /^\/api\/groups(\/|$)/ },
   { methods: ["PUT", "DELETE"], path: /^\/api\/pages\/[^/]+\/(shares|group-shares|public-link)(\/|$)/ },
   { methods: "*", path: /^\/api\/pages\/[^/]+\/guests(\/|$)/ },
+  { methods: ["PUT", "DELETE"], path: /^\/api\/buttons\/public-link\/?$/ },
   { methods: "*", path: /^\/api\/import\// },
 ];
 
@@ -90,12 +91,18 @@ export function ensurePersonalWorkspace(db: DbLike, userId: string) {
 
 type Invitation = typeof invitations.$inferSelect;
 
-/** Whether a guest's invitation can still be used: guests allowed, and its page still there (not in the trash). */
-export function guestInvitationUsable(db: Db, inv: Invitation): boolean {
-  if (inv.role !== "guest") return true;
+/**
+ * Whether an invitation can still be used. Its author must still be allowed to make it: an administrator for an
+ * account, someone managing the page's sharing for a guest. Otherwise someone whose rights were taken away could come
+ * back through an invitation made before. A guest's also needs guests allowed and its page still there.
+ */
+export function invitationUsable(db: Db, inv: Invitation): boolean {
+  const author = db.select({ role: users.role, disabled: users.disabled }).from(users).where(eq(users.id, inv.createdBy)).get();
+  if (!author || author.disabled) return false;
+  if (inv.role !== "guest") return author.role === "admin";
   if (!guestsAllowed(db) || !inv.pageId) return false;
   const chain = getChain(db, inv.pageId);
-  return chain.length > 0 && !isTrashed(chain);
+  return chain.length > 0 && !isTrashed(chain) && author.role !== "guest" && roleFromChain(db, inv.createdBy, chain) === "full";
 }
 
 /** Once the guest's account exists: the page they were invited on is shared with them. */

@@ -5,7 +5,7 @@ import { recurrences } from "../db/schema.js";
 import { HttpError, parseBody, requireUser } from "../http.js";
 import { getPageRole, requirePageRole } from "../permissions.js";
 import { listProperties } from "../databases.js";
-import { getRecurrence, nextRun } from "../recurrences.js";
+import { getRecurrence, nextRun, templateOutsiders } from "../recurrences.js";
 
 /** The schedule of a recurring template, set by the people who may edit the template. */
 export const recurrenceRoutes: FastifyPluginAsync = async (app) => {
@@ -41,6 +41,8 @@ export const recurrenceRoutes: FastifyPluginAsync = async (app) => {
     } else {
       rule.dateProperty = null;
       if (!rule.parentId || !atLeast(getPageRole(db, user.id, rule.parentId), "editor")) throw new HttpError(400, "bad_parent", t("recurrence.badParent"));
+      const outsiders = templateOutsiders(db, template.id, rule.parentId);
+      if (outsiders.length) throw new HttpError(400, "template_editors", t("recurrence.templateEditors", { names: outsiders.join(", ") }));
     }
     const values = { rule, nextRunAt: nextRun(rule), createdBy: user.id, lastError: null };
     db.insert(recurrences)

@@ -49,9 +49,10 @@ export function findMentions(content: ProseMirrorNode | null | undefined): Found
 /**
  * Tells people newly mentioned in a page (once per mention) that can read it, unless they mentioned themselves. A
  * group mentioned tells everyone in it who can read the page, once.
- * Templates tell nobody: the pages made from them do.
+ * Templates tell nobody: the pages made from them do. `editedBy`: who changed the page in live editing since it was
+ * last saved, where the mention's author (`by`) is written by the browser: it must be one of them.
  */
-export async function syncMentions(app: FastifyInstance, pageId: string, content: ProseMirrorNode | null | undefined) {
+export async function syncMentions(app: FastifyInstance, pageId: string, content: ProseMirrorNode | null | undefined, editedBy?: ReadonlySet<string>) {
   const { db } = app;
   const page = db.select({ title: pages.title, icon: pages.icon, template: pages.template }).from(pages).where(eq(pages.id, pageId)).get();
   if (!page || page.template) return;
@@ -77,7 +78,9 @@ export async function syncMentions(app: FastifyInstance, pageId: string, content
     if (known.has(f.mentionId)) continue;
     known.add(f.mentionId);
     // Only someone who can write here can have written the mention.
-    const actorId = f.by && atLeast(getPageRole(db, f.by, pageId), "editor") ? f.by : null;
+    const claimed = f.by && atLeast(getPageRole(db, f.by, pageId), "editor") ? f.by : null;
+    // In live editing, someone can't sign a mention with another's name: it is theirs if they alone changed the page.
+    const actorId = !editedBy ? claimed : claimed && editedBy.has(claimed) ? claimed : editedBy.size === 1 ? [...editedBy][0]! : null;
     const group = f.groupId ? db.select({ name: groups.name }).from(groups).where(eq(groups.id, f.groupId)).get() : undefined;
     if (f.groupId && !group) continue;
     const targets = f.userId ? [f.userId] : groupMemberIds(db, f.groupId!);
