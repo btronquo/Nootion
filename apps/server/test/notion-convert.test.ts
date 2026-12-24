@@ -66,6 +66,32 @@ describe("Notion blocks imported differently", () => {
   });
 });
 
+describe("Notion blocks indented under a block of text", () => {
+  it("stay under it", async () => {
+    const { blocksToDoc } = await import("../src/notion/blocks.js");
+    const ann = { bold: false, italic: false, strikethrough: false, underline: false, code: false, color: "default" };
+    const text = (s: string) => [{ type: "text", plain_text: s, href: null, annotations: ann, text: { content: s } }];
+    const block = (id: string, type: string, data: Record<string, unknown>, children?: unknown[]) =>
+      ({ object: "block", id, type, has_children: !!children, [type]: data, ...(children ? { children } : {}) }) as never;
+    const doc = await blocksToDoc(
+      [
+        block("b1", "paragraph", { rich_text: text("Parent") }, [
+          block("b2", "code", { rich_text: text("x = 1"), language: "python" }),
+          block("b3", "paragraph", { rich_text: text("Child") }, [block("b4", "paragraph", { rich_text: text("Grandchild") })]),
+        ]),
+        block("b5", "heading_2", { rich_text: text("Title") }, [block("b6", "paragraph", { rich_text: text("Under") })]),
+        block("b7", "paragraph", { rich_text: text("Alone") }),
+      ],
+      { pageFor: () => null, saveFile: async () => null, note: () => {} },
+    );
+    expect(doc.content!.map((n) => n.type)).toEqual(["nestedBlock", "nestedBlock", "paragraph"]);
+    const [first, second] = doc.content!;
+    expect(first!.content!.map((n) => n.type)).toEqual(["paragraph", "codeBlock", "nestedBlock"]);
+    expect(first!.content![2]!.content!.map((n) => n.content![0]!.text)).toEqual(["Child", "Grandchild"]);
+    expect(second!.content!.map((n) => n.type)).toEqual(["heading", "paragraph"]);
+  });
+});
+
 describe("Notion equations", () => {
   it("become equation blocks and equations in the line, not notes", async () => {
     const { blocksToDoc, richText } = await import("../src/notion/blocks.js");

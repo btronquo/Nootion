@@ -36,6 +36,7 @@ import { NootionCodeBlock } from "./codeBlock";
 import { MathBlock, MathInline } from "./mathNodes";
 import { RepeatingTaskItem, TaskRepeatExtension } from "./taskRepeat";
 import { SyncedBlock } from "./syncedBlock";
+import { NestedBlock, NestedBlockKeys } from "./nestedBlock";
 import { t } from "@nootion/shared";
 
 /** Extensions shared by the collaborative editor and the read-only public view. Keep both schemas identical. */
@@ -82,6 +83,8 @@ export function baseExtensions(opts: {
     DetailsContent,
     Columns,
     Column,
+    NestedBlock,
+    NestedBlockKeys,
     // PDFs show their pages in the app, not in public views (their highlights are for the people of the server).
     FileAttachment.configure({ preview: !opts.publicToken }),
     PageLink.configure(opts.pageLink ?? {}),

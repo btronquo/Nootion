@@ -1044,8 +1044,26 @@ body.nt-dragging-column * {
   @apply mt-0;
 }
 .nootion-content .column > * + *,
-.nootion-content [data-type="detailsContent"] > * + * {
+.nootion-content [data-type="detailsContent"] > * + *,
+.nootion-content .nested-block > * + * {
   @apply mt-2;
+}
+/* Blocks under a block of text (Tab): its first block is the parent, drawn as usual; the others are indented under it,
+   as far as a list's items. A heading as the parent keeps its own space above, not the children below it. */
+.nootion-content .nested-block > :first-child {
+  @apply mt-0;
+}
+.nootion-content .nested-block > :not(:first-child) {
+  @apply ml-6;
+}
+.nootion-content .nested-block:has(> h1:first-child) {
+  @apply mt-8;
+}
+.nootion-content .nested-block:has(> h2:first-child) {
+  @apply mt-6;
+}
+.nootion-content .nested-block:has(> h3:first-child) {
+  @apply mt-4;
 }
 .nootion-content .file-attachment {
   @apply flex w-fit items-center gap-2 rounded-md border border-neutral-200 px-3 py-2 text-sm no-underline hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800;

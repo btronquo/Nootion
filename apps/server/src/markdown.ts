@@ -118,6 +118,9 @@ function block(n: ProseMirrorNode, links: MarkdownLinks): string {
         .map((l) => (l ? `> ${l}` : ">"))
         .join("\n");
     }
+    // Blocks under a block of text: Markdown has no indented paragraphs (four spaces make code), so they follow it.
+    case "nestedBlock":
+      return children();
     case "details": {
       // HTML <details>, which most Markdown readers show as a toggle.
       const [summary, body] = n.content ?? [];

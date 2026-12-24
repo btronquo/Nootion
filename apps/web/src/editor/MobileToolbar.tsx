@@ -97,6 +97,9 @@ export function MobileToolbar({ editor, pageId }: { editor: Editor; pageId?: str
       bullet: e.isActive("bulletList"),
       task: e.isActive("taskList"),
       inList: e.isActive("listItem") || e.isActive("taskItem"),
+      // Outside lists, blocks go under the one above them (nestedBlock.ts).
+      canIndent: e.can().indentBlock(),
+      canOutdent: e.can().outdentBlock(),
       canUndo: e.can().undo?.() ?? false,
       canRedo: e.can().redo?.() ?? false,
       colored: Object.values(selectionColors(e)).some(Boolean),
@@ -222,10 +225,18 @@ export function MobileToolbar({ editor, pageId }: { editor: Editor; pageId?: str
         <ListChecks size={18} />
       </ToolButton>
       <Divider />
-      <ToolButton label={t("toolbar.outdent")} disabled={!state.inList} onClick={run(() => editor.chain().focus().liftListItem(listItem).run())}>
+      <ToolButton
+        label={t("toolbar.outdent")}
+        disabled={!state.inList && !state.canOutdent}
+        onClick={run(() => (state.inList ? editor.chain().focus().liftListItem(listItem).run() : editor.chain().focus().outdentBlock().run()))}
+      >
         <IndentDecrease size={18} />
       </ToolButton>
-      <ToolButton label={t("toolbar.indent")} disabled={!state.inList} onClick={run(() => editor.chain().focus().sinkListItem(listItem).run())}>
+      <ToolButton
+        label={t("toolbar.indent")}
+        disabled={!state.inList && !state.canIndent}
+        onClick={run(() => (state.inList ? editor.chain().focus().sinkListItem(listItem).run() : editor.chain().focus().indentBlock().run()))}
+      >
         <IndentIncrease size={18} />
       </ToolButton>
       <ToolButton label={t("toolbar.moveUp")} onClick={run(() => moveBlock(editor, -1))}>
