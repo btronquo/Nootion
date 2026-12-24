@@ -11,10 +11,13 @@ import { App } from "./App";
 import "./index.css";
 
 import { initTheme } from "./lib/theme";
+import { initScrollbars } from "./lib/scrollbars";
 import { installDragGuard } from "./lib/dragGuard";
 import { startStartupLog } from "./lib/startupLog";
 
 initTheme();
+// Thin scrollbars in the theme's colours, shown as chosen in My account > Appearance.
+initScrollbars();
 // A link of the app dropped where nothing takes it must not make the browser load it (and reload the app).
 installDragGuard();
 // Notes how the app started (opened, reloaded, back after being unloaded), shown in My account > Diagnostics.

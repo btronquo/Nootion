@@ -38,6 +38,7 @@ import {
 import { api, ApiError } from "../lib/api";
 import { useSession } from "../lib/session";
 import { getTheme, setTheme, useColorTheme, type ThemeChoice } from "../lib/theme";
+import { SCROLLBARS_CHOICES, setScrollbars, useScrollbars, type ScrollbarsChoice } from "../lib/scrollbars";
 import { setTabsEnabled, useTabs } from "../lib/tabs";
 import { useDailyNotes } from "../components/Journal";
 import { useLocalGraph } from "../lib/localGraph";
@@ -560,6 +561,42 @@ const THEMES: { value: ThemeChoice; label: () => string; icon: ReactNode }[] = [
   { value: "system", label: () => t("account.themeSystem"), icon: <Monitor size={18} /> },
 ];
 
+const SCROLLBARS_LABELS: Record<ScrollbarsChoice, () => string> = {
+  auto: () => t("account.scrollbarsAuto"),
+  always: () => t("account.scrollbarsAlways"),
+  hidden: () => t("account.scrollbarsHidden"),
+};
+
+/** How scrollbars show on this device: on hover, always, or never. */
+function ScrollbarsChoiceButtons() {
+  const current = useScrollbars();
+  return (
+    <div className="mt-5 text-sm" data-scrollbars-setting>
+      <span id="scrollbars-label">{t("account.scrollbars")}</span>
+      <span className="mt-0.5 block text-xs text-neutral-500">{t("account.scrollbarsHelp")}</span>
+      <div
+        role="radiogroup"
+        aria-labelledby="scrollbars-label"
+        className="mt-2 inline-flex flex-wrap rounded-lg border border-neutral-200 p-0.5 dark:border-neutral-800"
+      >
+        {SCROLLBARS_CHOICES.map((c) => (
+          <button
+            key={c}
+            type="button"
+            role="radio"
+            aria-checked={current === c}
+            onClick={() => setScrollbars(c)}
+            className={`rounded-md px-3 py-1 text-sm ${current === c ? "bg-blue-600 text-white" : "hover:bg-neutral-100 dark:hover:bg-neutral-800"}`}
+            data-scrollbars-choice={c}
+          >
+            {SCROLLBARS_LABELS[c]()}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function LanguageSection({ user }: { user: PublicUser }) {
   const [error, setError] = useState<unknown>(null);
   async function change(locale: Locale) {
@@ -620,6 +657,7 @@ function ThemeSection() {
         ))}
       </div>
       <p className="mt-2 text-xs text-neutral-500">{colorTheme ? <Rich text={t("themes.inUse", { name: colorTheme.name })} /> : t("account.themeHelp")}</p>
+      <ScrollbarsChoiceButtons />
       {/* The tab bar is only on wide screens. */}
       <label className="mt-5 hidden items-start gap-2 text-sm md:flex">
         <input

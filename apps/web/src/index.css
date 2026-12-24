@@ -1201,14 +1201,87 @@ body.nt-dragging-over-link .nt-dropcursor {
   color: #e5e5e5;
 }
 
-/* ---------- Discreet scrollbars (wide database tables) ---------- */
-.thin-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-}
-.thin-scroll:hover,
-.thin-scroll:focus-within {
-  scrollbar-color: rgb(163 163 163 / 0.6) transparent;
+/* ---------- Scrollbars ----------
+   Thin, rounded, in the theme's greys, on a clear track, everywhere (lib/scrollbars.ts sets data-scrollbars):
+   - auto (the default): a bar shows while the mouse is over what scrolls (data-nt-hover), or while it scrolls
+     (data-nt-scrolling); inside an editor, which must not see its elements change, :hover only;
+   - always: always seen;
+   - hidden: not drawn, the content still scrolls.
+   Only with a mouse: touch screens draw their own bars over the content, and only while scrolling.
+   Chromium and Safari draw them from ::-webkit-scrollbar, Firefox from scrollbar-width and scrollbar-color
+   (Chromium would put the first aside if given the second, hence the @supports).
+   In the base layer, so that a utility such as [scrollbar-width:none] still wins on its element.
+   (The thin-scroll class that some strips still carry is no longer needed: every bar is like this now.) */
+@layer base {
+  :root {
+    --nt-scrollbar-thumb: color-mix(in oklab, var(--color-neutral-500) 40%, transparent);
+    --nt-scrollbar-thumb-active: color-mix(in oklab, var(--color-neutral-500) 65%, transparent);
+    --nt-scrollbar-thumb-hover: color-mix(in oklab, var(--color-neutral-500) 85%, transparent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+      background: transparent;
+    }
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-button {
+      display: none;
+    }
+    ::-webkit-scrollbar-thumb {
+      min-width: 32px;
+      min-height: 32px;
+      border: 2px solid transparent;
+      border-radius: 9999px;
+      background-clip: padding-box;
+      background-color: transparent;
+    }
+    :root[data-scrollbars="always"] ::-webkit-scrollbar-thumb,
+    :root[data-scrollbars="auto"] [data-nt-hover]::-webkit-scrollbar-thumb,
+    :root[data-scrollbars="auto"][data-nt-hover]::-webkit-scrollbar-thumb,
+    :root[data-scrollbars="auto"] .ProseMirror :hover::-webkit-scrollbar-thumb {
+      background-color: var(--nt-scrollbar-thumb);
+    }
+    :root[data-scrollbars="auto"] [data-nt-scrolling]::-webkit-scrollbar-thumb,
+    :root[data-scrollbars="auto"][data-nt-scrolling]::-webkit-scrollbar-thumb {
+      background-color: var(--nt-scrollbar-thumb-active);
+    }
+    /* The bar under the pointer, or being dragged, widens a little. */
+    :root:not([data-scrollbars="hidden"]) ::-webkit-scrollbar-thumb:hover,
+    :root:not([data-scrollbars="hidden"]) ::-webkit-scrollbar-thumb:active {
+      border-width: 1px;
+      background-color: var(--nt-scrollbar-thumb-hover);
+    }
+
+    @supports not selector(::-webkit-scrollbar) {
+      :root[data-scrollbars],
+      :root[data-scrollbars] * {
+        scrollbar-width: thin;
+        scrollbar-color: transparent transparent;
+      }
+      :root[data-scrollbars="always"],
+      :root[data-scrollbars="always"] *,
+      :root[data-scrollbars="auto"]:hover,
+      :root[data-scrollbars="auto"] :hover {
+        scrollbar-color: var(--nt-scrollbar-thumb) transparent;
+      }
+      :root[data-scrollbars="auto"][data-nt-scrolling],
+      :root[data-scrollbars="auto"] [data-nt-scrolling] {
+        scrollbar-color: var(--nt-scrollbar-thumb-active) transparent;
+      }
+    }
+  }
+  /* Hidden: with a mouse or a finger alike. */
+  :root[data-scrollbars="hidden"],
+  :root[data-scrollbars="hidden"] * {
+    scrollbar-width: none;
+  }
+  :root[data-scrollbars="hidden"] ::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 /* Plugin blocks: elements marked "nootion-hover-only" show when the block is hovered or focused. */
