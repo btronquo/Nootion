@@ -118,6 +118,9 @@ export function ViewBar({
   const dateProp = view.type === "calendar" || view.type === "timeline" ? calendarDateProp(data.properties, config.dateProperty) : undefined;
   const tool = (on: boolean) =>
     `flex shrink-0 items-center gap-1 whitespace-nowrap rounded px-1.5 py-1 hover:bg-neutral-100 dark:hover:bg-neutral-800 ${on ? "text-blue-600 dark:text-blue-400" : "text-neutral-500"}`;
+  // The tools show their names, or (a condensed bar) their icons alone, the name in a tooltip.
+  const labels = config.toolLabels !== false;
+  const named = (label: string) => (labels ? {} : { title: label, "aria-label": label });
 
   // Only one tab row when there is a single view and nothing to configure.
   if (!actions && data.views.length < 2) return null;
@@ -170,40 +173,58 @@ export function ViewBar({
         >
           {onSearch && <ViewSearch query={search} onChange={onSearch} tool={tool} />}
           {!editable && rowsEditable && (
-            <button className={tool(false)} onClick={() => setAutomations(true)} data-automations-button>
-              <Zap size={14} /> {t("automation.button")}
+            <button className={tool(false)} onClick={() => setAutomations(true)} data-automations-button {...named(t("automation.button"))}>
+              <Zap size={14} /> {labels && t("automation.button")}
             </button>
           )}
           {editable && (
             <>
-              <button className={tool(activeFilters > 0)} onClick={(e) => setMenu({ kind: "filter", anchor: e.currentTarget })}>
-                <ListFilter size={14} /> {t("view.filter")}{activeFilters > 0 && ` (${activeFilters})`}
+              <button
+                className={tool(activeFilters > 0)}
+                onClick={(e) => setMenu({ kind: "filter", anchor: e.currentTarget })}
+                {...named(activeFilters > 0 ? `${t("view.filter")} (${activeFilters})` : t("view.filter"))}
+              >
+                <ListFilter size={14} /> {labels && t("view.filter")}
+                {labels && activeFilters > 0 && ` (${activeFilters})`}
               </button>
-              <button className={tool(sorts > 0)} onClick={(e) => setMenu({ kind: "sort", anchor: e.currentTarget })}>
-                <ArrowUpDown size={14} /> {t("view.sort")}{sorts > 0 && ` (${sorts})`}
+              <button
+                className={tool(sorts > 0)}
+                onClick={(e) => setMenu({ kind: "sort", anchor: e.currentTarget })}
+                {...named(sorts > 0 ? `${t("view.sort")} (${sorts})` : t("view.sort"))}
+              >
+                <ArrowUpDown size={14} /> {labels && t("view.sort")}
+                {labels && sorts > 0 && ` (${sorts})`}
               </button>
               {(view.type === "table" || view.type === "board") && (
-                <button className={tool(!!groupProp && view.type === "table")} onClick={(e) => setMenu({ kind: "group", anchor: e.currentTarget })}>
-                  <Rows3 size={14} /> {view.type === "board" ? t("view.columns") : t("view.group")}
+                <button
+                  className={tool(!!groupProp && view.type === "table")}
+                  onClick={(e) => setMenu({ kind: "group", anchor: e.currentTarget })}
+                  {...named(view.type === "board" ? t("view.columns") : t("view.group"))}
+                >
+                  <Rows3 size={14} /> {labels && (view.type === "board" ? t("view.columns") : t("view.group"))}
                 </button>
               )}
               {(view.type === "calendar" || view.type === "timeline") && (
-                <button className={tool(false)} onClick={(e) => setMenu({ kind: "date", anchor: e.currentTarget })}>
-                  <CalendarDays size={14} /> {dateProp?.name ?? t("view.dateProperty")}
+                <button className={tool(false)} onClick={(e) => setMenu({ kind: "date", anchor: e.currentTarget })} {...named(dateProp?.name ?? t("view.dateProperty"))}>
+                  <CalendarDays size={14} /> {labels && (dateProp?.name ?? t("view.dateProperty"))}
                 </button>
               )}
-              <button className={tool(false)} onClick={(e) => setMenu({ kind: "props", anchor: e.currentTarget })}>
-                <Eye size={14} /> {t("row.properties")}
+              <button className={tool(false)} onClick={(e) => setMenu({ kind: "props", anchor: e.currentTarget })} {...named(t("row.properties"))}>
+                <Eye size={14} /> {labels && t("row.properties")}
               </button>
-              <button className={tool(data.templates.length > 0)} onClick={(e) => setMenu({ kind: "templates", anchor: e.currentTarget })}>
-                <LayoutTemplate size={14} /> {t("template.button")}
+              <button
+                className={tool(data.templates.length > 0)}
+                onClick={(e) => setMenu({ kind: "templates", anchor: e.currentTarget })}
+                {...named(t("template.button"))}
+              >
+                <LayoutTemplate size={14} /> {labels && t("template.button")}
               </button>
-              <button className={tool(false)} onClick={() => setAutomations(true)} data-automations-button>
-                <Zap size={14} /> {t("automation.button")}
+              <button className={tool(false)} onClick={() => setAutomations(true)} data-automations-button {...named(t("automation.button"))}>
+                <Zap size={14} /> {labels && t("automation.button")}
               </button>
               {atLeast(data.role, "editor") && (
-                <button className={tool(false)} onClick={() => setFormOpen(true)} data-database-form-button>
-                  <ClipboardList size={14} /> {t("dbForm.button")}
+                <button className={tool(false)} onClick={() => setFormOpen(true)} data-database-form-button {...named(t("dbForm.button"))}>
+                  <ClipboardList size={14} /> {labels && t("dbForm.button")}
                 </button>
               )}
             </>
@@ -218,6 +239,12 @@ export function ViewBar({
       {formOpen && <FormDialog data={data} onClose={() => setFormOpen(false)} />}
       {menu?.kind === "more" && actions && (
         <Popover anchor={menu.anchor} onClose={close} width={editable ? 300 : 260}>
+          {editable && (
+            <label className={`${menuItem} cursor-pointer`} data-tool-labels>
+              <input type="checkbox" className="accent-blue-600" checked={labels} onChange={(e) => save({ toolLabels: e.target.checked ? undefined : false })} />
+              {t("view.toolLabels")}
+            </label>
+          )}
           {editable && <StructureOptions data={data} actions={actions} />}
           <a className={menuItem} href={`/api/databases/${data.id}/export?viewId=${view.id}`} download onClick={close}>
             <Download size={14} /> {t("view.exportCsv")}
@@ -331,6 +358,17 @@ export function ViewBar({
       )}
       {menu?.kind === "props" && (
         <PropertiesMenu anchor={menu.anchor} onClose={close} data={data} config={config} save={save} actions={structureEditable ? actions : undefined}>
+          {view.type === "table" && (
+            <label className={`${menuItem} cursor-pointer`} data-show-hidden-count>
+              <input
+                type="checkbox"
+                className="accent-blue-600"
+                checked={config.showHiddenCount !== false}
+                onChange={(e) => save({ showHiddenCount: e.target.checked ? undefined : false })}
+              />
+              {t("view.showHiddenCount")}
+            </label>
+          )}
           {view.type === "gallery" && (
             <label className={`${menuItem} cursor-pointer`}>
               <input type="checkbox" className="accent-blue-600" checked={config.showPreview !== false} onChange={(e) => save({ showPreview: e.target.checked })} />

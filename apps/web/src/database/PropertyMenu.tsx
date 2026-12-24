@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { ArrowRightLeft, ChevronDown, ChevronUp, EyeOff, GripVertical, Plus, Trash2, X } from "lucide-react";
+import { ArrowRightLeft, ChevronDown, ChevronUp, EyeOff, GripVertical, Info, Plus, Trash2, WrapText, X } from "lucide-react";
 import {
   buttonConfigSchema,
   emptyButtonConfig,
@@ -24,6 +24,7 @@ import {
   type PropertyConfig,
   type PropertyType,
   PROPERTY_VISIBILITIES,
+  PROPERTY_DESCRIPTION_MAX,
   type PropertyVisibility,
 } from "@nootion/shared";
 import { colorLabel, CURRENCIES, OPTION_CLASSES, typeLabel } from "./format";
@@ -35,7 +36,7 @@ import { newOption, statusGroupLabel } from "./OptionPicker";
 import { askConfirm } from "../lib/confirm";
 import { visibilityLabel } from "./propertyVisibility";
 
-/** Settings of a column: name, type, type options, hide, delete. */
+/** Settings of a column: name, description, type, type options, wrap, hide, delete. */
 export function PropertyMenu({
   prop,
   properties,
@@ -44,6 +45,8 @@ export function PropertyMenu({
   onChangeType,
   onChangeConfig,
   onHide,
+  wrapped,
+  onWrap,
   onDelete,
 }: {
   prop: DatabaseProperty;
@@ -54,9 +57,14 @@ export function PropertyMenu({
   onChangeType: (type: PropertyType) => void;
   onChangeConfig: (config: PropertyConfig) => void;
   onHide?: () => void;
+  /** Present (a table's column): whether the column's values go on several lines in this view. */
+  wrapped?: boolean;
+  onWrap?: (wrap: boolean) => void;
   onDelete: () => void;
 }) {
   const [name, setName] = useState(prop.name);
+  // The description's box is open when there is one, or once the ⓘ beside the name is clicked.
+  const [describing, setDescribing] = useState(!!prop.config.description);
   const [buttonEditor, setButtonEditor] = useState(false);
   const commitName = () => name.trim() && name.trim() !== prop.name && onRename(name.trim());
   const isNumeric = prop.type === "number" || prop.type === "currency" || prop.type === "percent" || prop.type === "formula";
@@ -65,15 +73,29 @@ export function PropertyMenu({
 
   return (
     <div className="space-y-2 p-1">
-      <input
-        autoFocus
-        aria-label={t("property.name")}
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        onBlur={commitName}
-        onKeyDown={(e) => e.key === "Enter" && commitName()}
-        className={field}
-      />
+      <div className="relative">
+        <input
+          autoFocus
+          aria-label={t("property.name")}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onBlur={commitName}
+          onKeyDown={(e) => e.key === "Enter" && commitName()}
+          className={`${field} pr-7`}
+        />
+        <button
+          type="button"
+          title={t("property.addDescription")}
+          aria-label={t("property.addDescription")}
+          aria-expanded={describing}
+          onClick={() => setDescribing((d) => !d)}
+          className={`absolute right-1 top-1/2 -translate-y-1/2 rounded p-0.5 hover:bg-neutral-100 dark:hover:bg-neutral-800 ${describing || prop.config.description ? "text-blue-600 dark:text-blue-400" : "text-neutral-400"}`}
+          data-property-description-toggle
+        >
+          <Info size={14} />
+        </button>
+      </div>
+      {describing && <DescriptionEditor prop={prop} onChange={onChangeConfig} field={field} />}
       <label className="block">
         <span className="mb-0.5 block text-xs text-neutral-500">{t("property.type")}</span>
         <select
@@ -202,6 +224,16 @@ export function PropertyMenu({
       )}
 
       <div className="border-t border-neutral-200 pt-1 dark:border-neutral-700">
+        {onWrap && (
+          <button
+            onClick={() => onWrap(!wrapped)}
+            aria-pressed={!!wrapped}
+            className="flex w-full items-center gap-2 rounded px-2 py-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+            data-wrap-column
+          >
+            <WrapText size={14} /> {wrapped ? t("property.unwrap") : t("property.wrap")}
+          </button>
+        )}
         {onHide && (
           <button onClick={onHide} className="flex w-full items-center gap-2 rounded px-2 py-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-800">
             <EyeOff size={14} /> {t("property.hideInView")}
@@ -217,6 +249,38 @@ export function PropertyMenu({
         )}
       </div>
     </div>
+  );
+}
+
+/** The description of a column, saved when the box is left (empty: no description). */
+function DescriptionEditor({ prop, onChange, field }: { prop: DatabaseProperty; onChange: (config: PropertyConfig) => void; field: string }) {
+  const [text, setText] = useState(prop.config.description ?? "");
+  const save = () => {
+    const description = text.trim();
+    if (description === (prop.config.description ?? "")) return;
+    const { description: _old, ...rest } = prop.config;
+    onChange(description ? { ...rest, description } : rest);
+  };
+  return (
+    <textarea
+      aria-label={t("property.description")}
+      placeholder={t("property.descriptionPlaceholder")}
+      value={text}
+      maxLength={PROPERTY_DESCRIPTION_MAX}
+      rows={2}
+      autoFocus={!prop.config.description}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={save}
+      onKeyDown={(e) => {
+        // Enter saves, Shift+Enter goes to the next line.
+        if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+          e.preventDefault();
+          save();
+        }
+      }}
+      className={`${field} resize-y text-xs`}
+      data-property-description
+    />
   );
 }
 

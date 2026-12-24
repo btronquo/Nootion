@@ -101,6 +101,9 @@ export function defaultStatusOptions(): SelectOption[] {
   ];
 }
 
+/** Longest description of a column, in characters. */
+export const PROPERTY_DESCRIPTION_MAX = 1000;
+
 export const propertyConfigSchema = z
   .object({
     /** select / multi_select / status */
@@ -142,6 +145,8 @@ export const propertyConfigSchema = z
     formulaFormat: z.enum(["number", "currency", "percent"]).optional(),
     /** button: what it does when clicked */
     button: buttonConfigSchema.optional(),
+    /** any type: a short note on what the column is for, shown when its header is hovered */
+    description: z.string().trim().max(PROPERTY_DESCRIPTION_MAX).optional(),
     /** any type: where it shows in the list of a row opened as a page (see PropertyVisibility); "always" when absent */
     pageVisibility: propertyVisibilitySchema.optional(),
     /** plugin: the plugin and which of its column types draws and edits the cells. Set at creation. */
@@ -224,6 +229,8 @@ export interface ViewColumn {
   propertyId: string;
   width?: number;
   hidden?: boolean;
+  /** Table: the values go on several lines instead of being cut at the column's width. */
+  wrap?: boolean;
 }
 
 export interface ViewConfig {
@@ -252,12 +259,16 @@ export interface ViewConfig {
   showPreview?: boolean;
   /** Gallery: how wide the cards are (default medium); there are as many in a row as fit. */
   cardSize?: "small" | "medium" | "large";
+  /** Table: the "3 hidden" button at the end of the header, to show hidden columns again (default true). */
+  showHiddenCount?: boolean;
+  /** The names beside the icons of the view's tools (filter, sort…), else the icons alone (default true). */
+  toolLabels?: boolean;
 }
 
 export const viewConfigSchema = z
   .object({
     columns: z
-      .array(z.object({ propertyId: z.string().min(1), width: z.number().int().min(60).max(1200).optional(), hidden: z.boolean().optional() }))
+      .array(z.object({ propertyId: z.string().min(1), width: z.number().int().min(60).max(1200).optional(), hidden: z.boolean().optional(), wrap: z.boolean().optional() }))
       .max(500)
       .optional(),
     calculations: z.record(z.string(), z.enum(CALC_FUNCTIONS)).optional(),
@@ -272,6 +283,8 @@ export const viewConfigSchema = z
     timelineScale: z.enum(["day", "week", "month"]).optional(),
     showPreview: z.boolean().optional(),
     cardSize: z.enum(["small", "medium", "large"]).optional(),
+    showHiddenCount: z.boolean().optional(),
+    toolLabels: z.boolean().optional(),
   })
   .passthrough();
 

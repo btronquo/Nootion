@@ -83,12 +83,17 @@ export function PropertySettings({
   prop,
   actions,
   onHide,
+  wrapped,
+  onWrap,
   onDeleted,
 }: {
   data: DatabaseData;
   prop: DatabaseProperty;
   actions: Actions;
   onHide?: () => void;
+  /** A table's column: whether its values go on several lines, and the menu item that changes it. */
+  wrapped?: boolean;
+  onWrap?: (wrap: boolean) => void;
   onDeleted: () => void;
 }) {
   return (
@@ -101,6 +106,8 @@ export function PropertySettings({
       onChangeType={(type) => actions.updateProperty.mutate({ propId: prop.id, type })}
       onChangeConfig={(config) => actions.updateProperty.mutate({ propId: prop.id, config })}
       onHide={onHide}
+      wrapped={wrapped}
+      onWrap={onWrap}
       onDelete={() => {
         actions.deleteProperty.mutate(prop.id);
         onDeleted();

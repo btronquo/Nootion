@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronDown, ChevronRight, GripVertical, Maximize2, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, EyeOff, GripVertical, Info, Maximize2, Plus, Trash2 } from "lucide-react";
 import { SkeletonLines } from "../components/Skeleton";
 import { plainClick, useOpenRow } from "../components/RowPeek";
 import {
@@ -683,6 +683,7 @@ export function TableView({
                         onChange={(value: CellValue) => actions?.updateCell.mutate({ rowId: row.id, propId: c.prop.id, value })}
                         onCreateOption={structure ? createOption(c.prop) : undefined}
                         onReorderOptions={structure ? reorderOptions(c.prop) : undefined}
+                        wrap={c.col.wrap}
                       />
                       </div>
                     </div>
@@ -701,6 +702,7 @@ export function TableView({
                       onChange={(value: CellValue) => actions?.updateCell.mutate({ rowId: row.id, propId: c.prop.id, value })}
                       onCreateOption={structure ? createOption(c.prop) : undefined}
                       onReorderOptions={structure ? reorderOptions(c.prop) : undefined}
+                      wrap={c.col.wrap}
                     />
                   )}
                   {c.prop.type === "title" && (
@@ -842,6 +844,9 @@ export function TableView({
             {visible.map((c, i) => {
               const motion = columnMotion(i, c.prop.id);
               const compact = isCompact(widthOf(c));
+              const description = c.prop.config.description;
+              // Hovering the header shows the column's name and what it is for.
+              const tip = description ? `${c.prop.name}\n${description}` : compact ? c.prop.name : undefined;
               return (
               <div
                 key={c.prop.id}
@@ -854,15 +859,17 @@ export function TableView({
                   disabled={!structure}
                   onClick={(e) => setMenu({ propId: c.prop.id, anchor: e.currentTarget })}
                   aria-label={compact ? c.prop.name : undefined}
-                  title={compact ? c.prop.name : undefined}
+                  aria-description={description || undefined}
+                  title={tip}
                   className={`flex w-full items-center gap-1.5 py-1.5 text-left enabled:hover:bg-neutral-100 dark:enabled:hover:bg-neutral-800 ${compact ? "justify-center px-0" : "px-2"}`}
                 >
                   <PropertyIcon type={c.prop.type} size={14} />
                   {!compact && (
-                    <span className="truncate" title={c.prop.name}>
+                    <span className="truncate" title={description ? undefined : c.prop.name}>
                       {c.prop.name}
                     </span>
                   )}
+                  {!compact && description && <Info size={12} className="shrink-0 text-neutral-400" aria-hidden data-property-description-mark />}
                 </button>
                 {structure && (
                   <div
@@ -878,8 +885,8 @@ export function TableView({
                 <Plus size={16} />
               </button>
             )}
-            {hidden.length > 0 && (
-              <button onClick={(e) => setShowHidden(e.currentTarget)} className="shrink-0 px-2 text-xs hover:text-neutral-800 dark:hover:text-neutral-200">
+            {hidden.length > 0 && view?.config.showHiddenCount !== false && (
+              <button data-hidden-columns onClick={(e) => setShowHidden(e.currentTarget)} className="shrink-0 px-2 text-xs hover:text-neutral-800 dark:hover:text-neutral-200">
                 {t("table.hidden", { count: hidden.length })}
               </button>
             )}
@@ -973,6 +980,8 @@ export function TableView({
                     setMenu(null);
                   }
             }
+            wrapped={!!columns.find((c) => c.prop.id === menuProp.id)?.col.wrap}
+            onWrap={(wrap) => setColumn(menuProp.id, { wrap: wrap || undefined })}
             onDeleted={() => setMenu(null)}
           />
         </Popover>
@@ -1030,6 +1039,22 @@ export function TableView({
               {structure && <span className="ml-auto text-xs text-blue-600">{t("common.show")}</span>}
             </button>
           ))}
+          {structure && view && (
+            // The button itself can go: the hidden columns stay in the Properties menu of the view bar.
+            <div className="mt-1 border-t border-neutral-200 pt-1 dark:border-neutral-700">
+              <button
+                onClick={() => {
+                  actions!.updateView.mutate({ viewId: view.id, config: { ...view.config, showHiddenCount: false } });
+                  setShowHidden(null);
+                }}
+                title={t("table.hideHiddenCountHelp")}
+                className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                data-hide-hidden-count
+              >
+                <EyeOff size={14} /> {t("table.hideHiddenCount")}
+              </button>
+            </div>
+          )}
         </Popover>
       )}
     </div>
