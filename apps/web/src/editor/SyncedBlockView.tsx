@@ -11,6 +11,7 @@ import { Copy, ExternalLink, Plus, RefreshCw, Unlink } from "lucide-react";
 import { atLeast, t, type ClientPluginInfo, type PageSummary, type SyncedBlockInfo, type SyncedBlockSummary, type UserDirectoryEntry, type GroupSummary } from "@nootion/shared";
 import { api, ApiError } from "../lib/api";
 import { PAGE_DB_PREFIX } from "../lib/offline";
+import { collabUrl, useAppOutdated, watchOutdated } from "../lib/collab";
 import { useSession } from "../lib/session";
 import { keys, searchRowsToMention, useRefreshPages } from "../lib/queries";
 import { pageTitle } from "../lib/tree";
@@ -168,10 +169,6 @@ function SyncedContent({
   );
 }
 
-function collabUrl(): string {
-  return `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/collab`;
-}
-
 /** The synced block's own editor, on the hidden page holding its content: live, kept offline, as any page. */
 function SyncedEditor({ id, editable, ancestors, plugins }: { id: string; editable: boolean; ancestors: string[]; plugins: ClientPluginInfo[] }) {
   const [collab, setCollab] = useState<{ doc: Y.Doc; provider: HocuspocusProvider } | null>(null);
@@ -179,8 +176,10 @@ function SyncedEditor({ id, editable, ancestors, plugins }: { id: string; editab
     const doc = new Y.Doc();
     const local = new IndexeddbPersistence(PAGE_DB_PREFIX + id, doc);
     const provider = new HocuspocusProvider({ url: collabUrl(), name: id, document: doc, token: "session" });
+    const unwatch = watchOutdated(provider);
     setCollab({ doc, provider });
     return () => {
+      unwatch();
       provider.destroy();
       void local.destroy();
       doc.destroy();
@@ -257,9 +256,11 @@ function InnerEditor({
     [doc, provider],
   );
   editorRef.current = editor;
+  // The server was updated since this app was loaded (the page says so): no more edits until it is reloaded.
+  const outdated = useAppOutdated();
   useEffect(() => {
-    editor?.setEditable(editable);
-  }, [editor, editable]);
+    editor?.setEditable(editable && !outdated);
+  }, [editor, editable, outdated]);
   // "Synced in 3 pages" follows: someone may have pasted it elsewhere.
   useEffect(() => {
     const refresh = () => void qc.invalidateQueries({ queryKey: syncedKey(id) });

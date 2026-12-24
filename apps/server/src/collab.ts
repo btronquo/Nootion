@@ -3,7 +3,7 @@ import { Hocuspocus, type WebSocketLike } from "@hocuspocus/server";
 import type {} from "@fastify/websocket";
 import { eq } from "drizzle-orm";
 import * as Y from "yjs";
-import { atLeast, drawingText } from "@nootion/shared";
+import { atLeast, CONTENT_VERSION, contentVersionOf, drawingText, OUTDATED_APP_CLOSE_CODE } from "@nootion/shared";
 import type { Db } from "./db/index.js";
 import { pages } from "./db/schema.js";
 import { findSessionUser, SESSION_COOKIE } from "./auth/sessions.js";
@@ -223,6 +223,12 @@ export async function registerCollabRoute(app: FastifyInstance, collab: Collab) 
     if (isGuest(user) && !guestsAllowed(app.db)) user = null;
     if ((origin && !allowed.includes(origin)) || !user) {
       socket.close(4401, "unauthorized");
+      return;
+    }
+    // An app older than this server would delete the blocks it doesn't know from the page, for everyone: it is told
+    // to reload instead (see CONTENT_VERSION).
+    if (contentVersionOf((req.query as { cv?: unknown } | undefined)?.cv) < CONTENT_VERSION) {
+      socket.close(OUTDATED_APP_CLOSE_CODE, "outdated");
       return;
     }
     const headers = new Headers();

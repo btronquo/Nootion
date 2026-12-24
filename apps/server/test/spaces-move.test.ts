@@ -7,7 +7,7 @@ import { eq } from "drizzle-orm";
 import { attachments, pages, syncLinks, workspaceMembers, workspaces } from "../src/db/schema.js";
 import { uploadsDir } from "../src/attachments.js";
 import { applyChanges, changesSince, type SyncChange } from "../src/sync.js";
-import { Client, inviteUser, makeApp, setupAdmin } from "./helpers.js";
+import { Client, inviteUser, makeApp, setupAdmin, asDesktopApp } from "./helpers.js";
 
 let app: FastifyInstance;
 let boris: Client;
@@ -181,6 +181,8 @@ describe("the desktop app follows a move made on the server", () => {
         .values({ workspaceId: id, serverUrl: "http://server", clientId: "c", accessToken: "a", refreshToken: "r", accessExpiresAt: new Date(), peerId: "p" })
         .run();
     }
+    // The sync routes, called as the desktop app does.
+    asDesktopApp(boris);
     const pull = async (ws: string, since: number) => {
       const body = (await boris.get(`/api/sync/${ws}/changes?since=${since}&peer=p`)).json() as { seq: number; changes: SyncChange[] };
       await applyChanges(local.db, local.collab, ws, "server", body.changes, { followMoves: true });

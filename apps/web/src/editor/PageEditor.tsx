@@ -7,6 +7,7 @@ import { HocuspocusProvider } from "@hocuspocus/provider";
 import * as Y from "yjs";
 import { IndexeddbPersistence } from "y-indexeddb";
 import { PAGE_DB_PREFIX } from "../lib/offline";
+import { collabUrl, useAppOutdated, watchOutdated } from "../lib/collab";
 import { useOnline } from "../lib/api";
 import { NodeSelection } from "@tiptap/pm/state";
 import { useQueryClient } from "@tanstack/react-query";
@@ -61,10 +62,6 @@ export function colorFor(id: string): string {
   return COLORS[h % COLORS.length];
 }
 
-function collabUrl(): string {
-  return `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/collab`;
-}
-
 interface Peer {
   clientId: number;
   name: string;
@@ -94,8 +91,10 @@ export function PageEditor({
     const doc = new Y.Doc();
     const local = new IndexeddbPersistence(PAGE_DB_PREFIX + page.id, doc);
     const provider = new HocuspocusProvider({ url: collabUrl(), name: page.id, document: doc, token: "session" });
+    const unwatch = watchOutdated(provider);
     setCollab({ doc, provider, local });
     return () => {
+      unwatch();
       provider.destroy();
       void local.destroy();
       doc.destroy();
@@ -281,7 +280,9 @@ function CollabEditor({
   // Offline, a page never opened on this device can't be edited: typing into an empty copy would duplicate its content
   // once merged with the server's.
   const online = useOnline();
-  const editable = canEdit && (online || synced || hasLocal !== false);
+  // The server was updated since this app was loaded: editing would delete the blocks this version doesn't know.
+  const outdated = useAppOutdated();
+  const editable = canEdit && !outdated && (online || synced || hasLocal !== false);
   // Nothing to show yet (the server hasn't answered, and this device doesn't have the page): its lines to come.
   const waiting = !synced && hasLocal !== true && connected;
   useEffect(() => {
@@ -333,7 +334,14 @@ function CollabEditor({
             {p.name.slice(0, 1).toUpperCase()}
           </span>
         ))}
-        {!connected ? (
+        {outdated ? (
+          <span className="flex items-center gap-2 text-amber-600">
+            {t("editor.appOutdated")}
+            <button type="button" className="rounded px-1.5 font-medium underline hover:no-underline" onClick={() => location.reload()}>
+              {t("editor.reload")}
+            </button>
+          </span>
+        ) : !connected ? (
           <span className="text-amber-600" title={hasLocal || synced ? t("editor.offlineHelp") : undefined}>
             {hasLocal || synced ? t("editor.offline") : t("editor.offlineNotSaved")}
           </span>

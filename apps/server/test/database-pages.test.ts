@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { workspaceMembers, workspaces } from "../src/db/schema.js";
 import { applyChanges, changesSince, type SyncChange } from "../src/sync.js";
-import { Client, makeApp, setupAdmin } from "./helpers.js";
+import { Client, makeApp, setupAdmin, asDesktopApp } from "./helpers.js";
 
 let app: FastifyInstance;
 let boris: Client;
@@ -67,6 +67,8 @@ describe("database pages", () => {
     const d = await newDatabase(shared, "Courses");
     await boris.patch(`/api/pages/${d.id}`, { description: "Pour la semaine" });
 
+    // The sync routes, called as the desktop app does.
+    asDesktopApp(boris);
     const res = await boris.get(`/api/sync/${shared}/changes?since=0&peer=local-peer-0001`);
     await applyChanges(local.db, local.collab, shared, "server", (res.json() as { changes: SyncChange[] }).changes);
     expect((await detail(d.id, onLocal)).description).toBe("Pour la semaine");

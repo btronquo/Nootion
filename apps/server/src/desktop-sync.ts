@@ -11,7 +11,7 @@ import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import type { Collab } from "./collab.js";
 import type { Config } from "./config.js";
 import type { Db } from "./db/index.js";
-import { isLocale, t as translate } from "@nootion/shared";
+import { CONTENT_VERSION, CONTENT_VERSION_HEADER, contentVersionOf, isLocale, t as translate } from "@nootion/shared";
 import { syncChanges, syncLinks, users, workspaceMembers, workspaces } from "./db/schema.js";
 import { withLocale } from "./i18n.js";
 import { decryptSecret, encryptSecret, secretKey } from "./secrets.js";
@@ -52,7 +52,7 @@ interface Tokens {
 
 export class SyncError extends Error {
   constructor(
-    readonly code: "invalid_url" | "unreachable" | "not_nootion" | "link_expired" | "server_refused" | "no_space",
+    readonly code: "invalid_url" | "unreachable" | "not_nootion" | "link_expired" | "server_refused" | "no_space" | "app_outdated" | "server_outdated",
     message: string,
   ) {
     super(message);
@@ -116,12 +116,23 @@ export function createDesktopSync(opts: { db: Db; collab: Collab; config: Config
     const send = (l: typeof syncLinks.$inferSelect) =>
       call(`${l.serverUrl}${path}`, {
         ...init,
-        headers: { ...(init.headers ?? {}), authorization: `Bearer ${tokenOf(l)}`, ...(init.body ? { "content-type": type } : {}) },
+        headers: {
+          ...(init.headers ?? {}),
+          authorization: `Bearer ${tokenOf(l)}`,
+          [CONTENT_VERSION_HEADER]: String(CONTENT_VERSION),
+          ...(init.body ? { "content-type": type } : {}),
+        },
       });
     let res = await send(link);
     if (res.status === 401) {
       link = await refresh(link);
       res = await send(link);
+    }
+    // Each side would delete from the pages the blocks it doesn't know (see CONTENT_VERSION): both have to know the same.
+    if (path.startsWith("/api/sync/")) {
+      if (res.status === 426) throw new SyncError("app_outdated", "The server is newer than this app: update the app to sync.");
+      if (contentVersionOf(res.headers.get(CONTENT_VERSION_HEADER)) < CONTENT_VERSION)
+        throw new SyncError("server_outdated", "The server is older than this app: update the server to sync.");
     }
     return { link, res };
   }

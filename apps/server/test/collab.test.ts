@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { CONTENT_VERSION, OUTDATED_APP_CLOSE_CODE } from "@nootion/shared";
 import type { FastifyInstance } from "fastify";
 import WebSocket from "ws";
 import * as Y from "yjs";
@@ -42,7 +43,7 @@ function connect(c: Client, pageId: string, origin?: string) {
     }
   }
   const doc = new Y.Doc();
-  const websocketProvider = new HocuspocusProviderWebsocket({ url: `ws://${base}/collab`, WebSocketPolyfill: CookieWebSocket });
+  const websocketProvider = new HocuspocusProviderWebsocket({ url: `ws://${base}/collab?cv=${CONTENT_VERSION}`, WebSocketPolyfill: CookieWebSocket });
   let failed = false;
   const provider = new HocuspocusProvider({ websocketProvider, name: pageId, document: doc, token: "session", onAuthenticationFailed: () => (failed = true) });
   provider.attach();
@@ -66,6 +67,26 @@ const textOf = (doc: Y.Doc) => doc.getXmlFragment("default").toString();
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 describe("real-time editing", { timeout: 15000 }, () => {
+  it("refuses an app older than the server, which would delete the blocks it doesn't know", async () => {
+    const ws = await boris.personalWorkspace();
+    await boris.createPage(ws, "Notes");
+    const closed = (url: string) =>
+      new Promise<number>((resolve) => {
+        const socket = new WebSocket(url, { headers: { cookie: boris.cookie } });
+        socket.on("error", () => {});
+        socket.on("close", (code) => resolve(code));
+        setTimeout(() => {
+          resolve(0);
+          socket.close();
+        }, 1500);
+      });
+    // Apps before the version was sent, and older versions.
+    expect(await closed(`ws://${base}/collab`)).toBe(OUTDATED_APP_CLOSE_CODE);
+    expect(await closed(`ws://${base}/collab?cv=${CONTENT_VERSION - 1}`)).toBe(OUTDATED_APP_CLOSE_CODE);
+    // Today's app stays connected.
+    expect(await closed(`ws://${base}/collab?cv=${CONTENT_VERSION}`)).toBe(0);
+  });
+
   it("syncs two editors and saves the content", async () => {
     const ws = await boris.personalWorkspace();
     const page = await boris.createPage(ws, "Notes");
