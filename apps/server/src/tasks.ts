@@ -201,7 +201,20 @@ const MAX_DONE = 100;
  * Every to-do of the pages the user can read, outside the trash and templates: those still to do, and those checked
  * in the last days. Filters: a space, only those mentioning the user, only those with a date.
  */
-export function listTasks(db: Db, userId: string, filters: { workspaceId?: string; mine?: boolean; dated?: boolean } = {}, now = new Date()): TasksResponse {
+/**
+ * A to-do meant to be done, rather than a checklist written in a page (a recipe's ingredients, a packing list): it has
+ * a date, repeats, or mentions the person (or one of their groups).
+ */
+export function isPlanned(task: { date: string | null; repeat: string | null }, mentionsMe: boolean): boolean {
+  return !!task.date || !!task.repeat || mentionsMe;
+}
+
+export function listTasks(
+  db: Db,
+  userId: string,
+  filters: { workspaceId?: string; mine?: boolean; dated?: boolean; planned?: boolean } = {},
+  now = new Date(),
+): TasksResponse {
   // Pages changed since the last reading first: the list is always up to date.
   while (refreshPageTasks(db, 500) === 500);
 
@@ -248,7 +261,9 @@ export function listTasks(db: Db, userId: string, filters: { workspaceId?: strin
   };
 
   const seen = new Set<string>();
-  const toEntries = (rows: typeof open) => {
+  // To-dos left out only because they aren't planned (no date, no mention of the person, no repeat), still to do.
+  let hidden = 0;
+  const toEntries = (rows: typeof open, countHidden = false) => {
     const keysOf = new Map<string, Map<number, string>>();
     const keys = (pageId: string) => {
       let m = keysOf.get(pageId);
@@ -272,6 +287,10 @@ export function listTasks(db: Db, userId: string, filters: { workspaceId?: strin
       if (filters.dated && !r.task.date) continue;
       const role = roleOf(r.task.pageId);
       if (!atLeast(role, "viewer")) continue;
+      if (filters.planned && !isPlanned(r.task, mentionsMe)) {
+        if (countHidden) hidden++;
+        continue;
+      }
       out.push({
         pageId: r.task.pageId,
         pageTitle: r.title,
@@ -293,10 +312,10 @@ export function listTasks(db: Db, userId: string, filters: { workspaceId?: strin
     return out;
   };
 
-  const tasks = toEntries(open).sort((a, b) => b.updatedAt - a.updatedAt || a.pageId.localeCompare(b.pageId) || a.position - b.position);
+  const tasks = toEntries(open, true).sort((a, b) => b.updatedAt - a.updatedAt || a.pageId.localeCompare(b.pageId) || a.position - b.position);
   const recent = toEntries(done).sort((a, b) => (b.checkedAt ?? "").localeCompare(a.checkedAt ?? ""));
   const strip = ({ updatedAt: _u, position: _p, ...e }: TaskEntry & { updatedAt: number; position: number }): TaskEntry => e;
-  return { tasks: tasks.slice(0, MAX_TASKS).map(strip), done: recent.slice(0, MAX_DONE).map(strip), truncated: tasks.length > MAX_TASKS };
+  return { tasks: tasks.slice(0, MAX_TASKS).map(strip), done: recent.slice(0, MAX_DONE).map(strip), truncated: tasks.length > MAX_TASKS, hidden };
 }
 
 /** The to-do elements of a page's Yjs document, in the order findTasks gives them. */

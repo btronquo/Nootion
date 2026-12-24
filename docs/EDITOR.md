@@ -118,6 +118,11 @@ API import) are kept as equations.
 your spaces and in the pages shared with you. To-dos are the checkboxes of the editor (type `[]` or choose *To-do
 list* in the "/" menu); database rows keep their own filtered views.
 
+Only the **planned** to-dos are listed at first: the ones with a date, a repeat or your `@name` (or one of your
+groups'). The other checkboxes of your pages (a recipe's ingredients, a packing list, a checklist imported from
+other tools) stay out of the way; a line says how many are left out. Tick **Every checkbox**, at the right of the
+filters, to list them all: the choice is remembered on this device, for the list and for the home widget.
+
 - **By page** (the default) shows the to-dos page by page, the pages changed last first, in the order of each page.
 - **By date** sorts them by the first date written in their line (`@friday`, `@2026-12-01`): *Overdue* (in red),
   *Today*, *Next 7 days*, *Later* and *No date*. Each to-do then says which page it is in.

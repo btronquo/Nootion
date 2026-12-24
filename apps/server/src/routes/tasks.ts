@@ -17,6 +17,7 @@ export const taskRoutes: FastifyPluginAsync = async (app) => {
       workspaceId: q.workspaceId || undefined,
       mine: q.mine === "1" || q.mine === "true",
       dated: q.dated === "1" || q.dated === "true",
+      planned: q.planned === "1" || q.planned === "true",
     });
   });
 

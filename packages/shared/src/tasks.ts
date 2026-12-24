@@ -34,6 +34,11 @@ export interface TasksResponse {
   done: TaskEntry[];
   /** There were more to-dos than listed. */
   truncated: boolean;
+  /**
+   * Asked for the planned ones only (`planned=1`): how many to-dos still to do were left out because they have no date,
+   * no repeat and no mention of the person (the checkboxes of a recipe or a packing list, say).
+   */
+  hidden: number;
 }
 
 /** How many days "Done lately" goes back. */

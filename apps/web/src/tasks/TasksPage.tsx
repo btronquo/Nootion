@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { AtSign, CalendarDays, ChevronRight, FileText, Repeat } from "lucide-react";
+import { AtSign, CalendarDays, ChevronRight, FileText, ListChecks, Repeat } from "lucide-react";
 import { dayString, parseTaskRepeat, t, taskDateGroup, TASK_DATE_GROUPS, type TaskEntry, type TaskDateGroup } from "@nootion/shared";
 import { formatMentionDate } from "../lib/reminders";
 import { pageIcon } from "../lib/icons";
@@ -8,7 +8,7 @@ import { pageTitle } from "../lib/tree";
 import { useWorkspaces } from "../lib/queries";
 import { Select } from "../components/ui";
 import { taskRepeatLabel } from "../editor/taskRepeat";
-import { taskHref, useCheckTask, useTasks } from "./queries";
+import { taskHref, useCheckTask, useShowAllTasks, useTasks } from "./queries";
 
 type GroupBy = "page" | "date";
 const GROUP_KEY = "nootion.tasks.groupBy";
@@ -106,8 +106,9 @@ export function TasksPage() {
   const [workspaceId, setWorkspaceId] = useState("");
   const [mine, setMine] = useState(false);
   const [dated, setDated] = useState(false);
+  const [showAll, setShowAll] = useShowAllTasks();
   const workspaces = useWorkspaces();
-  const query = useTasks({ workspaceId: workspaceId || undefined, mine, dated });
+  const query = useTasks({ workspaceId: workspaceId || undefined, mine, dated, planned: !showAll });
   const today = dayString(new Date());
   const tasks = useMemo(() => query.data?.tasks ?? [], [query.data]);
   const done = query.data?.done ?? [];
@@ -170,7 +171,25 @@ export function TasksPage() {
         <Toggle on={dated} onChange={setDated}>
           <CalendarDays size={14} /> {t("tasks.dated")}
         </Toggle>
+        <label className="ml-auto flex cursor-pointer items-center gap-1.5 text-sm text-neutral-600 dark:text-neutral-300" title={t("tasks.allHelp")}>
+          <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} data-tasks-all />
+          {t("tasks.all")}
+        </label>
       </div>
+
+      {!showAll && (query.data?.hidden ?? 0) > 0 && (
+        <p className="mb-4 flex flex-wrap items-center gap-x-2 text-sm text-neutral-500" data-tasks-hidden>
+          <ListChecks size={14} className="shrink-0" />
+          {t("tasks.hidden", { count: query.data!.hidden })}
+          <button
+            type="button"
+            className="text-neutral-700 underline hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-neutral-100"
+            onClick={() => setShowAll(true)}
+          >
+            {t("tasks.showHidden")}
+          </button>
+        </p>
+      )}
 
       {query.data?.truncated && <p className="mb-4 text-sm text-amber-700 dark:text-amber-400">{t("tasks.truncated", { count: tasks.length })}</p>}
       {query.isSuccess && tasks.length === 0 && (
@@ -178,7 +197,7 @@ export function TasksPage() {
           className="mb-8 rounded-lg border border-dashed border-neutral-300 px-4 py-6 text-center text-sm text-neutral-500 dark:border-neutral-700"
           data-tasks-empty
         >
-          {filtered ? t("tasks.emptyFiltered") : t("tasks.empty")}
+          {filtered ? t("tasks.emptyFiltered") : showAll ? t("tasks.empty") : t("tasks.emptyPlanned")}
         </p>
       )}
 

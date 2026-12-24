@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { dayString, type TaskEntry, type TasksResponse } from "@nootion/shared";
 import { api } from "../lib/api";
@@ -6,6 +7,33 @@ export interface TaskFilters {
   workspaceId?: string;
   mine?: boolean;
   dated?: boolean;
+  /** Only the to-dos meant to be done: dated, repeating or mentioning the person (see useShowAllTasks). */
+  planned?: boolean;
+}
+
+const ALL_KEY = "nootion.tasks.all";
+
+/**
+ * Whether Tasks lists every checkbox of the pages, or only the planned to-dos (the default): a recipe's ingredients or
+ * a packing list aren't things to do. Kept from one visit to the next, and shared by the page and the home widget.
+ */
+export function useShowAllTasks(): [boolean, (on: boolean) => void] {
+  const [on, setOn] = useState(() => {
+    try {
+      return localStorage.getItem(ALL_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const change = (next: boolean) => {
+    setOn(next);
+    try {
+      localStorage.setItem(ALL_KEY, next ? "1" : "0");
+    } catch {
+      // Private browsing: only for now.
+    }
+  };
+  return [on, change];
 }
 
 export const tasksKey = ["tasks"] as const;
@@ -16,6 +44,7 @@ export function useTasks(filters: TaskFilters = {}, opts: { enabled?: boolean } 
   if (filters.workspaceId) params.set("workspaceId", filters.workspaceId);
   if (filters.mine) params.set("mine", "1");
   if (filters.dated) params.set("dated", "1");
+  if (filters.planned) params.set("planned", "1");
   const query = params.toString();
   return useQuery({
     queryKey: [...tasksKey, query],
