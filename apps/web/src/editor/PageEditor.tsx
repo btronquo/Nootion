@@ -24,6 +24,7 @@ import { createSuggestionExtension } from "./suggestion";
 import { mentionItems, slashItems, type CommandContext } from "./commands";
 import { insertFiles } from "./upload";
 import { usePlugins } from "../plugins/registry";
+import { schemaKey, useContentGuard, type ContentGuard } from "./contentGuard";
 import type { ClientPluginInfo } from "@nootion/shared";
 import { t } from "@nootion/shared";
 import { MobileToolbar } from "./MobileToolbar";
@@ -104,7 +105,7 @@ export function PageEditor({
   if (plugins.isError) return <p className="text-sm text-red-600">{t("editor.pluginsFailed")}</p>;
   if (!collab || !plugins.data) return null;
   return (
-    <CollabEditor
+    <GuardedEditor
       key={page.id}
       page={page}
       canEdit={canEdit}
@@ -118,6 +119,15 @@ export function PageEditor({
   );
 }
 
+/**
+ * The editor, built again with a new schema when the page holds blocks it doesn't have (a plugin installed since the
+ * app was loaded…): see useContentGuard. Also when the list of plugins changes, as their blocks are in the schema.
+ */
+function GuardedEditor(props: Omit<Parameters<typeof CollabEditor>[0], "guard" | "onContentError">) {
+  const { guard, onContentError } = useContentGuard(props.doc);
+  return <CollabEditor key={`${guard.generation}:${schemaKey(props.plugins)}`} {...props} guard={guard} onContentError={onContentError} />;
+}
+
 function CollabEditor({
   page,
   canEdit,
@@ -127,6 +137,8 @@ function CollabEditor({
   provider,
   local,
   plugins,
+  guard,
+  onContentError,
 }: {
   page: PageDetail;
   canEdit: boolean;
@@ -136,6 +148,8 @@ function CollabEditor({
   provider: HocuspocusProvider;
   local: IndexeddbPersistence;
   plugins: ClientPluginInfo[];
+  guard: ContentGuard;
+  onContentError: (props: { editor: Editor }) => void;
 }) {
   const { user } = useSession();
   const qc = useQueryClient();
@@ -231,8 +245,17 @@ function CollabEditor({
   const editor = useEditor(
     {
       editable: canEdit,
+      // Shared content the schema lacks stops the sync instead of being deleted from the page (see useContentGuard).
+      enableContentCheck: !guard.lenient,
+      onContentError,
       extensions: [
-        ...baseExtensions({ collaborative: true, plugins, pageId: page.id, navigate: (path) => navigateRef.current(path) }),
+        ...baseExtensions({
+          collaborative: true,
+          plugins,
+          pageId: page.id,
+          navigate: (path) => navigateRef.current(path),
+          missingPluginBlocks: guard.missing,
+        }),
         Collaboration.configure({ document: doc }),
         CollaborationCaret.configure({ provider, user: { name: user?.name ?? "?", color: colorFor(user?.id ?? "") } }),
         createSuggestionExtension("slashCommands", "/", slashItems(ctx), t("editor.noCommand")),
@@ -281,7 +304,8 @@ function CollabEditor({
   // once merged with the server's.
   const online = useOnline();
   // The server was updated since this app was loaded: editing would delete the blocks this version doesn't know.
-  const outdated = useAppOutdated();
+  // Or the page holds blocks this version doesn't know: it stays as it is, read-only.
+  const outdated = useAppOutdated() || guard.unknown;
   const editable = canEdit && !outdated && (online || synced || hasLocal !== false);
   // Nothing to show yet (the server hasn't answered, and this device doesn't have the page): its lines to come.
   const waiting = !synced && hasLocal !== true && connected;

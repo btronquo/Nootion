@@ -1949,6 +1949,7 @@ export const es: Catalogue = {
   "pdf.zoomOut": "Reducir",
   "plugins.blockCrashed": "El bloque «{block}» falló: {error}",
   "plugins.blockDisabled": "Bloque «{block}»: el plugin «{plugin}» está desactivado.",
+  "plugins.blockMissing": "Bloque «{block}»: el plugin «{plugin}» no está instalado. Su contenido se conserva.",
   "plugins.broken": "Plugin ilegible en {dir}: {error}",
   "plugins.builtin": "integrado",
   "plugins.cellCrashed": "El plugin no pudo dibujar esta celda.",

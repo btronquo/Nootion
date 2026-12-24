@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- Opening a page never deletes blocks the app doesn't know any more. A window opened before a plugin was installed (or
+  updated) removed that plugin's blocks from the page for everyone as soon as it showed it; it now fetches the plugins
+  again and shows them. Blocks of a plugin that was uninstalled are kept as placeholders instead of being deleted, and
+  blocks from a newer version of Nootion leave the page read-only until it is reloaded. Same in synced blocks.
+
 ## [6.3.0] - 2026-12-24
 
 ### Added
