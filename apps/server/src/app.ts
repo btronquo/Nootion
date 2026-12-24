@@ -180,7 +180,7 @@ export async function buildApp(opts: {
   configureFileStore(opts.config.dataDir, opts.config.files ?? null);
   const collab = createCollab(opts.db);
   app.decorate("collab", collab);
-  collab.storeHooks.onStored = (pageId, json) => void syncMentions(app, pageId, json).catch((err) => app.log.warn({ err }, "Couldn't send mentions"));
+  collab.storeHooks.onStored = (pageId, json, editedBy) => void syncMentions(app, pageId, json, editedBy).catch((err) => app.log.warn({ err }, "Couldn't send mentions"));
   // Public forms made before their steps had a fingerprint: they approve the steps their button has now.
   app.addHook("onReady", async () => void fingerprintOlderPublicForms(collab, opts.db));
   app.addHook("onClose", async () => {

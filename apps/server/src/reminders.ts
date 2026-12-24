@@ -55,9 +55,10 @@ export function findReminders(content: ProseMirrorNode | null | undefined): Foun
 
 /**
  * Brings the reminders of a page in line with its content: new dates get one, changed dates start again,
- * removed ones go. Pages used as templates have none.
+ * removed ones go. Pages used as templates have none. `editedBy`: who changed the page in live editing since it was
+ * last saved; a reminder is only set for one of them (nobody sets one for someone else).
  */
-export function syncReminders(db: Db, pageId: string, content: ProseMirrorNode | null | undefined) {
+export function syncReminders(db: Db, pageId: string, content: ProseMirrorNode | null | undefined, editedBy?: ReadonlySet<string>) {
   const page = db.select({ template: pages.template }).from(pages).where(eq(pages.id, pageId)).get();
   const found = page && !page.template ? findReminders(content) : [];
   const existing = new Map(
@@ -76,6 +77,8 @@ export function syncReminders(db: Db, pageId: string, content: ProseMirrorNode |
       if (seen.has(f.mentionId)) continue;
       seen.add(f.mentionId);
       const old = existing.get(f.mentionId);
+      const trusted = !editedBy || editedBy.has(f.userId);
+      if (!trusted && (!old || old.userId !== f.userId)) continue;
       if (!old) {
         tx.insert(reminders)
           .values({ id: randomUUID(), pageId, ...f })
