@@ -235,7 +235,7 @@ describe("databases", () => {
     const bulk = (body: object, c = boris) => c.post(`/api/databases/${d.id}/rows/update`, body);
     const values = async (rowId: string) => (await getDb(boris, d.id)).rows.find((r) => r.id === rowId)!.values;
 
-    let res = await bulk({ ids: [r1.id, r2.id], propertyId: done.id, value: true });
+    const res = await bulk({ ids: [r1.id, r2.id], propertyId: done.id, value: true });
     expect(res.statusCode, res.body).toBe(200);
     expect(res.json().updated).toBe(2);
     expect((await values(r1.id))[done.id]).toBe(true);
