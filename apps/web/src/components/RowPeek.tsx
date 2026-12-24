@@ -162,7 +162,8 @@ function PeekPanel({ id, onClose }: { id: string; onClose: () => void }) {
           </span>
         )}
       </header>
-      <div className="nt-smooth-scroll min-h-0 flex-1 overflow-y-auto">
+      {/* Has no page header to stay under, though it opens inside the content that has one. */}
+      <div className="nt-smooth-scroll min-h-0 flex-1 overflow-y-auto [--page-header-h:0px]">
         {page.isLoading ? (
           <div className="nt-skeleton space-y-3 px-10 pt-10" role="status" aria-label={t("common.loading")}>
             <div className="nt-skeleton-bar h-8 w-2/3 rounded" />

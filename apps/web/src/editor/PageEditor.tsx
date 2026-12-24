@@ -40,6 +40,7 @@ import { CommentHighlights, selectionAnchor, setCommentHighlights } from "../com
 import type { DraftAnchor } from "../comments/CommentsPanel";
 import { SkeletonLines } from "../components/Skeleton";
 import { markNewPage } from "../lib/newPage";
+import { belowPageHeader } from "../lib/stickyHeader";
 
 /** What the editor needs to show comments: the threads, the open one, and what to do on a click or a new comment. */
 export interface EditorComments {
@@ -246,6 +247,9 @@ function CollabEditor({
       ],
       editorProps: {
         attributes: { class: "nootion-content", "aria-label": t("editor.content") },
+        // The page's header stays over the top of the content: keep the caret out from under it.
+        scrollThreshold: belowPageHeader(0),
+        scrollMargin: belowPageHeader(5),
         handlePaste: (view, event) => {
           const files = Array.from(event.clipboardData?.files ?? []);
           if (!files.length || !canEdit) return false;
@@ -476,7 +480,7 @@ function TableMenu({ editor }: { editor: Editor }) {
   if (!inTable) return null;
   const b = "rounded px-2 py-1 hover:bg-neutral-100 dark:hover:bg-neutral-800";
   return (
-    <div className="sticky top-0 z-10 mb-2 flex flex-wrap max-md:top-[52px] gap-1 rounded-lg border border-neutral-200 bg-white p-1 text-xs shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
+    <div className="sticky top-[var(--page-header-h,0px)] z-10 mb-2 flex flex-wrap gap-1 rounded-lg border border-neutral-200 bg-white p-1 text-xs shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
       <button className={b} onClick={() => editor.chain().focus().addRowAfter().run()}>
         + {t("editor.row")}
       </button>

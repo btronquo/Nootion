@@ -26,6 +26,7 @@ import {
   ListCollapse,
 } from "lucide-react";
 import { localGraphPath, useLocalGraph } from "../lib/localGraph";
+import { useStickyHeader } from "../lib/stickyHeader";
 import {
   atLeast,
   intlLocale,
@@ -121,6 +122,9 @@ function PageView({ page }: { page: PageDetail }) {
   const refresh = useRefreshPages();
   const navigate = useNavigate();
   const titleRef = useRef<HTMLTextAreaElement>(null);
+  // The header stays in view while the page scrolls, with a line under it once the content has moved.
+  const headerRef = useRef<HTMLElement>(null);
+  const scrolled = useStickyHeader(headerRef);
   const [empty, setEmpty] = useState(false);
   // Comments: the panel, the open thread, and the passage picked for a new one. "?comment=<thread>" opens a thread.
   const hasComments = page.kind !== "database";
@@ -213,7 +217,11 @@ function PageView({ page }: { page: PageDetail }) {
 
   return (
     <div>
-      <header className="print:hidden flex items-center justify-between gap-2 px-3 py-1.5 text-sm max-md:sticky max-md:top-0 max-md:z-30 max-md:border-b max-md:border-neutral-200 max-md:bg-white/95 max-md:backdrop-blur sm:gap-4 md:px-4 md:py-2 dark:max-md:border-neutral-800 dark:max-md:bg-neutral-900/95">
+      <header
+        ref={headerRef}
+        data-page-header
+        className={`print:hidden sticky top-0 z-30 flex items-center justify-between gap-2 border-b bg-white/95 px-3 py-1.5 text-sm backdrop-blur sm:gap-4 md:px-4 md:py-2 dark:bg-neutral-900/95 ${scrolled ? "border-neutral-200 dark:border-neutral-800" : "border-transparent max-md:border-neutral-200 dark:max-md:border-neutral-800"}`}
+      >
         <nav className="flex min-w-0 items-center gap-1 text-neutral-500">
           <MenuButton />
           {page.breadcrumb.map((b) => (
