@@ -497,6 +497,7 @@ function PropertiesMenu({
           actions={actions}
           onHide={editing.type === "title" ? undefined : () => (setHidden(editing.id, true), setPanel("list"))}
           onDeleted={() => setPanel("list")}
+          onDuplicated={(copy) => setPanel({ propId: copy.id })}
         />
       </Popover>
     );

@@ -163,6 +163,14 @@ export function useDatabaseActions(id: string, owner?: ViewOwner | null) {
     onError: (err) => alert(err instanceof Error ? err.message : String(err)),
   });
 
+  // A copy of a column with its values, from the server, which then sends the rows again.
+  const duplicateProperty = useMutation({
+    mutationFn: ({ propId, name }: { propId: string; name: string }) =>
+      api<{ property: DatabaseProperty }>(`/databases/${id}/properties/${propId}/duplicate`, { method: "POST", body: { name } }),
+    onSettled: refresh,
+    onError: (err) => alert(err instanceof Error ? err.message : String(err)),
+  });
+
   const updateProperty = useMutation({
     mutationFn: ({ propId, ...body }: { propId: string; name?: string; type?: PropertyType; config?: PropertyConfig; position?: number }) =>
       api<{ property: DatabaseProperty }>(`/databases/${id}/properties/${propId}`, { method: "PATCH", body }),
@@ -208,7 +216,7 @@ export function useDatabaseActions(id: string, owner?: ViewOwner | null) {
     onError: (err) => alert(err instanceof Error ? err.message : String(err)),
   });
 
-  return { setStructure, updateCell, addRow, insertRow, duplicateRow, moveRow, setRowIcon, deleteRows, addProperty, updateProperty, deleteProperty, updateView, createView, deleteView, refresh };
+  return { setStructure, updateCell, addRow, insertRow, duplicateRow, moveRow, setRowIcon, deleteRows, addProperty, duplicateProperty, updateProperty, deleteProperty, updateView, createView, deleteView, refresh };
 }
 
 const VIEW_KEY = "nootion-view-";

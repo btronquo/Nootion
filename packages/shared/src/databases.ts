@@ -261,6 +261,8 @@ export interface ViewConfig {
   cardSize?: "small" | "medium" | "large";
   /** Table: the "3 hidden" button at the end of the header, to show hidden columns again (default true). */
   showHiddenCount?: boolean;
+  /** Table: the columns up to this one (included) stay in view when scrolling sideways. */
+  frozenUntil?: string | null;
   /** The names beside the icons of the view's tools (filter, sort…), else the icons alone (default true). */
   toolLabels?: boolean;
 }
@@ -285,6 +287,7 @@ export const viewConfigSchema = z
     cardSize: z.enum(["small", "medium", "large"]).optional(),
     showHiddenCount: z.boolean().optional(),
     toolLabels: z.boolean().optional(),
+    frozenUntil: z.string().min(1).max(64).nullable().optional(),
   })
   .passthrough();
 
@@ -376,6 +379,11 @@ export const updatePropertyInput = z.object({
   type: z.enum(PROPERTY_TYPES).optional(),
   config: propertyConfigSchema.optional(),
   position: z.number().int().min(0).optional(),
+});
+
+/** A copy of a column: the copy's name (the client picks one that is free). */
+export const duplicatePropertyInput = z.object({
+  name: z.string().trim().min(1).max(100),
 });
 
 export const rowInput = z.object({

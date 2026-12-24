@@ -85,7 +85,11 @@ export function PropertySettings({
   onHide,
   wrapped,
   onWrap,
+  frozen,
+  onFreeze,
+  onInsert,
   onDeleted,
+  onDuplicated,
 }: {
   data: DatabaseData;
   prop: DatabaseProperty;
@@ -94,7 +98,14 @@ export function PropertySettings({
   /** A table's column: whether its values go on several lines, and the menu item that changes it. */
   wrapped?: boolean;
   onWrap?: (wrap: boolean) => void;
+  /** A table's column: whether the columns up to it stay in view, and the item that changes it. */
+  frozen?: boolean;
+  onFreeze?: (freeze: boolean) => void;
+  /** A table's column: adds a column beside it. */
+  onInsert?: (side: "left" | "right") => void;
   onDeleted: () => void;
+  /** Present: the column can be copied, with its values; called with the copy once made. */
+  onDuplicated?: (copy: DatabaseProperty) => void;
 }) {
   return (
     <PropertyMenu
@@ -108,6 +119,19 @@ export function PropertySettings({
       onHide={onHide}
       wrapped={wrapped}
       onWrap={onWrap}
+      frozen={frozen}
+      onFreeze={onFreeze}
+      onInsert={onInsert}
+      onDuplicate={
+        onDuplicated &&
+        (() =>
+          void actions.duplicateProperty
+            .mutateAsync({ propId: prop.id, name: uniqueName(data, t("property.copyName", { name: prop.name }).slice(0, 100)) })
+            .then(
+              ({ property }) => onDuplicated(property),
+              () => undefined,
+            ))
+      }
       onDelete={() => {
         actions.deleteProperty.mutate(prop.id);
         onDeleted();

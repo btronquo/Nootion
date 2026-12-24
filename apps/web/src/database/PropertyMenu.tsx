@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { ArrowRightLeft, ChevronDown, ChevronUp, EyeOff, GripVertical, Info, Plus, Trash2, WrapText, X } from "lucide-react";
+import { ArrowLeftToLine, ArrowRightLeft, ArrowRightToLine, ChevronDown, ChevronUp, Copy, EyeOff, GripVertical, Info, Pin, PinOff, Plus, Trash2, WrapText, X } from "lucide-react";
 import {
   buttonConfigSchema,
   emptyButtonConfig,
@@ -47,6 +47,10 @@ export function PropertyMenu({
   onHide,
   wrapped,
   onWrap,
+  frozen,
+  onFreeze,
+  onInsert,
+  onDuplicate,
   onDelete,
 }: {
   prop: DatabaseProperty;
@@ -60,6 +64,13 @@ export function PropertyMenu({
   /** Present (a table's column): whether the column's values go on several lines in this view. */
   wrapped?: boolean;
   onWrap?: (wrap: boolean) => void;
+  /** Present (a table's column): whether the columns up to this one stay in view, and the item that changes it. */
+  frozen?: boolean;
+  onFreeze?: (freeze: boolean) => void;
+  /** Present: adds a column beside this one. */
+  onInsert?: (side: "left" | "right") => void;
+  /** Present: copies the column, with its values. */
+  onDuplicate?: () => void;
   onDelete: () => void;
 }) {
   const [name, setName] = useState(prop.name);
@@ -234,9 +245,46 @@ export function PropertyMenu({
             <WrapText size={14} /> {wrapped ? t("property.unwrap") : t("property.wrap")}
           </button>
         )}
+        {onFreeze && (
+          <button
+            onClick={() => onFreeze(!frozen)}
+            aria-pressed={!!frozen}
+            className="flex w-full items-center gap-2 rounded px-2 py-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+            data-freeze-column
+          >
+            {frozen ? <PinOff size={14} /> : <Pin size={14} />} {frozen ? t("property.unfreeze") : t("property.freeze")}
+          </button>
+        )}
         {onHide && (
           <button onClick={onHide} className="flex w-full items-center gap-2 rounded px-2 py-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-800">
             <EyeOff size={14} /> {t("property.hideInView")}
+          </button>
+        )}
+        {onInsert && (
+          <>
+            <button
+              onClick={() => onInsert("left")}
+              className="flex w-full items-center gap-2 rounded px-2 py-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              data-insert-column="left"
+            >
+              <ArrowLeftToLine size={14} /> {t("property.insertLeft")}
+            </button>
+            <button
+              onClick={() => onInsert("right")}
+              className="flex w-full items-center gap-2 rounded px-2 py-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              data-insert-column="right"
+            >
+              <ArrowRightToLine size={14} /> {t("property.insertRight")}
+            </button>
+          </>
+        )}
+        {onDuplicate && prop.type !== "title" && (
+          <button
+            onClick={onDuplicate}
+            className="flex w-full items-center gap-2 rounded px-2 py-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+            data-duplicate-column
+          >
+            <Copy size={14} /> {t("property.duplicate")}
           </button>
         )}
         {prop.type !== "title" && (
