@@ -167,6 +167,21 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
     }
   };
 
+  /**
+   * A copied row (duplicate, row template) keeps its two-way links only to databases the user may edit: the linked rows
+   * get the copy in their cell too, a change they couldn't make themselves.
+   */
+  const dropUnreachableTwins = (userId: string, properties: DatabaseProperty[], props: Record<string, CellValue>) => {
+    let changed = false;
+    for (const p of properties) {
+      if (p.type !== "relation" || !p.config.twinPropertyId || !p.config.databaseId || !(p.id in props)) continue;
+      if (atLeast(getPageRole(db, userId, p.config.databaseId), "editor")) continue;
+      delete props[p.id];
+      changed = true;
+    }
+    return changed;
+  };
+
   /** A row as the client shows it, with the relation titles it references. */
   const rowResponse = (userId: string, databaseId: string, rowId: string) => {
     const properties = listProperties(db, databaseId);
@@ -563,6 +578,7 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
       if (template) {
         const copy = tx.select({ props: pages.props, title: pages.title }).from(pages).where(eq(pages.id, id)).get()!;
         const props = { ...(copy.props ?? {}) } as Record<string, CellValue>;
+        dropUnreachableTwins(user.id, properties, props);
         for (const [k, v] of Object.entries(values)) {
           if (v === null) delete props[k];
           else props[k] = v;
@@ -759,10 +775,8 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
       // The copy gets a number of its own.
       // Sub-items stay with their parent: the copy has none.
       const ids = properties.filter((p) => (p.type === "unique_id" || p.config.role === "children") && p.id in props);
-      if (ids.length) {
-        for (const p of ids) delete props[p.id];
-        tx.update(pages).set({ props }).where(eq(pages.id, id)).run();
-      }
+      for (const p of ids) delete props[p.id];
+      if (dropUnreachableTwins(user.id, properties, props) || ids.length) tx.update(pages).set({ props }).where(eq(pages.id, id)).run();
       // Two-way relations: the linked rows point to the copy too.
       for (const p of properties) if (p.type === "relation" && Array.isArray(props[p.id]) && (props[p.id] as string[]).length) syncTwin(tx, p, id, [], props[p.id] as string[]);
       placeRow(tx, database.id, id, req.params.rowId);
