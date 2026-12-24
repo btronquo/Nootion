@@ -5,6 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- Blocks under a block of text (#139): Tab puts any block under the block of text above it, Shift+Tab takes it back
+  out, to write notes as an outline. The parent looks like ordinary text and takes its children along when it is moved,
+  copied or deleted; turning a child into another kind of block (code, a heading, a list) keeps it under its parent.
+  Pages imported from other tools keep their indented blocks.
+
+### Changed
+
+- An app left open while the server was updated (a browser tab, the desktop or Android app) can no longer edit pages:
+  it asks to be reloaded. Its older editor would have deleted the kinds of blocks it doesn't know yet. The desktop app
+  and the server it syncs with now have to be up to date both: an older one is refused, with a message saying which.
+
 ### Fixed
 
 - Android app: a server on the local network (a NAS at 192.168.1.20:3000, for instance) timed out on Android 17,

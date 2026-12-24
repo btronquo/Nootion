@@ -56,6 +56,28 @@ without leaving it. They stay faded until that page has them; if it can't take t
 database), they stay where they were and a message says why. Items of a list arrive in a list like theirs. Undo
 (Ctrl+Z) brings them back here, and leaves the copy in the other page.
 
+## Blocks under a block of text
+
+Any block can go under the block of text above it, to write notes as an outline where what belongs to what shows at a
+glance. Press **Tab** in a block to put it under the one above it, and **Shift+Tab** to take it back out. The children
+are drawn indented under their parent, which looks like ordinary text: no bullet, no box.
+
+- A parent takes its children along: drag its handle (⋮⋮), move it with Ctrl+Shift+↑ / ↓, copy, cut, duplicate or delete
+  it, and they all go with it. Its menu turns the parent itself into another kind of block, or colours it.
+- Children can be anything: text, headings, code, images, files, toggles, other parents. Turning a child into another
+  kind of block, or typing ```` ``` ```` to make it code, keeps it where it is.
+- Children can have children of their own. Tab works on several selected blocks at once.
+- Shift+Tab puts a child right after its parent; the children that were below it go under it, so nothing changes place
+  on the page.
+- Backspace at the start of a parent joins its text to the line above, and its children go under that line. Enter at the
+  start of a parent adds a line above it.
+- In lists and tables, Tab keeps its own meaning (indent an item, next cell). On a phone, the indent buttons of the bar
+  above the keyboard do the same.
+- In Markdown (export), the children follow their parent, as Markdown has no indented paragraphs. Pages imported from
+  other tools keep the blocks that were indented under a block of text under it.
+
+![Notes in outline: children under a heading and under a paragraph, code among them](screenshots/nested-blocks.png)
+
 ## Links
 
 Links are written in the colour of the text around them, with a soft line under the letters that darkens on hover, so

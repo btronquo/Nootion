@@ -2,6 +2,7 @@ import { Extension, type ChainedCommands, type Editor } from "@tiptap/core";
 import type { Node } from "@tiptap/pm/model";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { hasAttr } from "./blockAttrs";
+import { isChild } from "./blockSelection";
 
 /** A block of the page, where it starts. */
 export interface Block {
@@ -127,7 +128,10 @@ export function moveBlock(editor: Editor, b: Block, dir: -1 | 1): boolean {
   const $pos = editor.state.doc.resolve(b.pos);
   const index = $pos.index();
   const parent = $pos.parent;
-  const other = dir === -1 ? (index > 0 ? parent.child(index - 1) : null) : index < parent.childCount - 1 ? parent.child(index + 1) : null;
+  // A parent's own first block stays first: its children move among themselves.
+  const first = parent.type.name === "nestedBlock" ? 1 : 0;
+  if (index < first) return false;
+  const other = dir === -1 ? (index > first ? parent.child(index - 1) : null) : index < parent.childCount - 1 ? parent.child(index + 1) : null;
   if (!other) return false;
   return editor
     .chain()
@@ -147,14 +151,14 @@ export function moveBlock(editor: Editor, b: Block, dir: -1 | 1): boolean {
     .run();
 }
 
-/** The block the selection is in (or the selected block): the top-level one, or the list item in a list. */
+/** The block the selection is in (or the selected block): the top-level one, the list item in a list, a parent's child. */
 export function blockAtSelection(editor: Editor): Block | null {
   const sel = editor.state.selection;
   if (sel instanceof NodeSelection) return { node: sel.node, pos: sel.from };
   const $from = sel.$from;
   for (let d = $from.depth; d > 0; d--) {
     const n = $from.node(d);
-    if (n.type.name === "listItem" || n.type.name === "taskItem" || d === 1) return { node: n, pos: $from.before(d) };
+    if (n.type.name === "listItem" || n.type.name === "taskItem" || d === 1 || isChild($from, d)) return { node: n, pos: $from.before(d) };
   }
   return null;
 }

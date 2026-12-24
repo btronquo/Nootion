@@ -25,6 +25,10 @@ type Mark = { type: string; attrs?: Record<string, unknown> };
 const text = (s: string, marks: Mark[] = []): ProseMirrorNode => (marks.length ? { type: "text", text: s, marks } : { type: "text", text: s });
 const paragraph = (content: ProseMirrorNode[] = []): ProseMirrorNode => (content.length ? { type: "paragraph", content } : { type: "paragraph" });
 
+/** A block with the blocks indented under it: one nested block, the block first (see the editor's nestedBlock). */
+const nest = (block: ProseMirrorNode, children: ProseMirrorNode[]): ProseMirrorNode[] =>
+  children.length ? [{ type: "nestedBlock", content: [block, ...children] }] : [block];
+
 /** Notion's rich text as inline nodes: marks, links, and mentions of pages turned into links to the imported pages. */
 export function richText(items: RichText[] | undefined, ctx: Pick<ConvertContext, "pageFor" | "note">): ProseMirrorNode[] {
   const out: ProseMirrorNode[] = [];
@@ -138,18 +142,16 @@ async function convertBlock(block: BlockTree, ctx: ConvertContext): Promise<Pros
   const children = () => convertBlocks(block.children ?? [], ctx);
 
   switch (block.type) {
-    case "paragraph": {
-      const nested = await children();
-      // Indented paragraphs: Nootion has no indentation, the children follow the paragraph.
-      return [paragraph(inline()), ...nested];
-    }
+    case "paragraph":
+      // Blocks indented under the paragraph stay under it.
+      return nest(paragraph(inline()), await children());
     case "heading_1":
     case "heading_2":
     case "heading_3": {
       const level = Number(block.type.slice(-1));
       const heading: ProseMirrorNode = { type: "heading", attrs: { level }, ...(inline().length ? { content: inline() } : {}) };
       if (data.is_toggleable) return [toggle(inline(), await children(), level)];
-      return [heading, ...(await children())];
+      return nest(heading, await children());
     }
     case "bulleted_list_item":
     case "numbered_list_item": {

@@ -35,7 +35,18 @@ export function useDesktopSync(poll = false) {
   });
 }
 
-const ERROR_CODES = ["invalid_url", "unreachable", "not_nootion", "link_expired", "server_refused", "no_space", "access_denied", "cancelled"] as const;
+const ERROR_CODES = [
+  "invalid_url",
+  "unreachable",
+  "not_nootion",
+  "link_expired",
+  "server_refused",
+  "no_space",
+  "access_denied",
+  "cancelled",
+  "app_outdated",
+  "server_outdated",
+] as const;
 
 /** A sync error code from the server, in words. Unexpected errors keep their message. */
 export function syncErrorText(code: string): string {

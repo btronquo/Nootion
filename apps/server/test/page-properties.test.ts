@@ -3,7 +3,7 @@ import type { FastifyInstance } from "fastify";
 import { isEmptyCell, propertiesDisplayOf, splitRowProperties, type DatabaseData, type DatabaseProperty } from "@nootion/shared";
 import { workspaceMembers, workspaces } from "../src/db/schema.js";
 import { applyChanges, changesSince, type SyncChange } from "../src/sync.js";
-import { Client, inviteUser, makeApp, setupAdmin } from "./helpers.js";
+import { Client, inviteUser, makeApp, setupAdmin, asDesktopApp } from "./helpers.js";
 
 let app: FastifyInstance;
 let boris: Client;
@@ -123,6 +123,8 @@ describe("how the properties of a page show", () => {
     const row = await addRow(boris, d.id);
     await boris.patch(`/api/pages/${row}`, { propertiesDisplay: "collapsed" });
 
+    // The sync routes, called as the desktop app does.
+    asDesktopApp(boris);
     const res = await boris.get(`/api/sync/${shared}/changes?since=0&peer=local-peer-0001`);
     await applyChanges(local.db, local.collab, shared, "server", (res.json() as { changes: SyncChange[] }).changes);
     expect((await onLocal.get(`/api/pages/${row}`)).json().page.propertiesDisplay).toBe("collapsed");

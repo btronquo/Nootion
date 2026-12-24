@@ -3,11 +3,11 @@ import type { FastifyInstance } from "fastify";
 import WebSocket from "ws";
 import * as Y from "yjs";
 import { HocuspocusProvider, HocuspocusProviderWebsocket } from "@hocuspocus/provider";
-import type { DatabaseData, TasksResponse } from "@nootion/shared";
+import { CONTENT_VERSION, type DatabaseData, type TasksResponse } from "@nootion/shared";
 import { workspaceMembers, workspaces } from "../src/db/schema.js";
 import { applyChanges, changesSince, type SyncChange } from "../src/sync.js";
 import { readContent } from "../src/collab.js";
-import { Client, inviteUser, makeApp, setupAdmin } from "./helpers.js";
+import { Client, inviteUser, makeApp, setupAdmin, asDesktopApp } from "./helpers.js";
 
 let app: FastifyInstance;
 let boris: Client;
@@ -183,7 +183,7 @@ describe("live editing of a locked page", { timeout: 15000 }, () => {
       }
     }
     const doc = new Y.Doc();
-    const websocketProvider = new HocuspocusProviderWebsocket({ url: `ws://${base}/collab`, WebSocketPolyfill: CookieWebSocket });
+    const websocketProvider = new HocuspocusProviderWebsocket({ url: `ws://${base}/collab?cv=${CONTENT_VERSION}`, WebSocketPolyfill: CookieWebSocket });
     const provider = new HocuspocusProvider({ websocketProvider, name: pageId, document: doc, token: "session" });
     provider.attach();
     providers.push(provider);
@@ -242,6 +242,8 @@ describe("the desktop sync", () => {
     const page = await boris.createPage(shared, "Règlement");
     await lock(boris, page);
 
+    // The sync routes, called as the desktop app does.
+    asDesktopApp(boris);
     const pull = async (since: number) => {
       const res = await boris.get(`/api/sync/${shared}/changes?since=${since}&peer=local-peer-0001`);
       const body = res.json() as { seq: number; changes: SyncChange[] };

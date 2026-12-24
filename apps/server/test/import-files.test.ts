@@ -278,6 +278,22 @@ describe("converters", () => {
     expect(columns).toMatchObject({ type: "columns", content: [{ type: "column" }, { type: "column" }] });
   });
 
+  it("keeps blocks indented under a block of text under it", () => {
+    const { doc } = parseHtml('<p>Parent</p>\n<div class="indented"><p>Child</p><div class="indented"><p>Grandchild</p></div></div><p>After</p>');
+    expect(doc.content).toEqual([
+      {
+        type: "nestedBlock",
+        content: [
+          { type: "paragraph", content: [{ type: "text", text: "Parent" }] },
+          { type: "nestedBlock", content: [{ type: "paragraph", content: [{ type: "text", text: "Child" }] }, { type: "paragraph", content: [{ type: "text", text: "Grandchild" }] }] },
+        ],
+      },
+      { type: "paragraph", content: [{ type: "text", text: "After" }] },
+    ]);
+    // With nothing to go under, they stay as they are.
+    expect(parseHtml('<div class="indented"><p>Alone</p></div>').doc.content).toEqual([{ type: "paragraph", content: [{ type: "text", text: "Alone" }] }]);
+  });
+
   it("names pages after their files and keeps paths inside the archive", () => {
     expect(cleanName("Ma page 0123456789abcdef0123456789abcdef.md", true)).toBe("Ma page");
     expect(safeEntryPath("a/../../b")).toBeNull();
