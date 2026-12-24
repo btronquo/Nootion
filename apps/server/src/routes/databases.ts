@@ -7,6 +7,7 @@ import {
   duplicatePropertyInput,
   COMPUTED_TYPES,
   rowInput,
+  bulkUpdateRowsInput,
   moveRowInput,
   updatePropertyInput,
   updateViewInput,
@@ -644,6 +645,49 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
     };
   });
 
+  /**
+   * Writes checked cell values to a row (and its title), with what follows: two-way relations, sub-items and the
+   * rows waiting on its dates. Returns the row before and after, for the automations.
+   */
+  const writeRow = (
+    userId: string,
+    databaseId: string,
+    rowId: string,
+    properties: DatabaseProperty[],
+    values: Record<string, CellValue>,
+    title: string | undefined,
+    inputTitle?: string,
+  ) => {
+    const snapshot = rowSnapshot(db, databaseId, rowId);
+    db.transaction((tx) => {
+      const current = tx.select({ props: pages.props }).from(pages).where(eq(pages.id, rowId)).get()!;
+      const before = { ...(current.props ?? {}) } as Record<string, CellValue>;
+      const props = { ...before };
+      for (const [k, v] of Object.entries(values)) {
+        if (v === null) delete props[k];
+        else props[k] = v;
+      }
+      const newTitle = title ?? inputTitle;
+      tx.update(pages)
+        .set({
+          props,
+          updatedAt: new Date(),
+          updatedBy: userId,
+          ...(newTitle !== undefined ? { title: newTitle } : {}),
+        })
+        .where(eq(pages.id, rowId))
+        .run();
+      for (const p of properties) {
+        if (p.type === "relation" && p.id in values)
+          syncTwin(tx, p, rowId, (before[p.id] as string[] | null) ?? [], (props[p.id] as string[] | null) ?? []);
+      }
+      afterRoleLinks(tx, properties, rowId, values, before);
+      // Rows waiting on this one follow its dates, when the database asks for it.
+      shiftDependents(tx, databaseId, properties, rowId, before, props);
+    });
+    return { before: snapshot, after: rowSnapshot(db, databaseId, rowId) };
+  };
+
   app.patch<{ Params: { id: string; rowId: string } }>("/:id/rows/:rowId", async (req) => {
     const user = requireUser(req);
     const input = parseBody(rowInput, req.body);
@@ -655,36 +699,45 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
     checkRelationAccess(user.id, properties, input.values);
     const { values, title } = validateValues(db, properties, req.params.rowId, input.values);
     checkRoleLinks(db, req.params.id, properties, req.params.rowId, values);
-    const snapshot = rowSnapshot(db, req.params.id, req.params.rowId);
-    db.transaction((tx) => {
-      const current = tx.select({ props: pages.props }).from(pages).where(eq(pages.id, req.params.rowId)).get()!;
-      const before = { ...(current.props ?? {}) } as Record<string, CellValue>;
-      const props = { ...before };
-      for (const [k, v] of Object.entries(values)) {
-        if (v === null) delete props[k];
-        else props[k] = v;
-      }
-      const newTitle = title ?? input.title;
-      tx.update(pages)
-        .set({
-          props,
-          updatedAt: new Date(),
-          updatedBy: user.id,
-          ...(newTitle !== undefined ? { title: newTitle } : {}),
-        })
-        .where(eq(pages.id, req.params.rowId))
-        .run();
-      for (const p of properties) {
-        if (p.type === "relation" && p.id in values)
-          syncTwin(tx, p, req.params.rowId, (before[p.id] as string[] | null) ?? [], (props[p.id] as string[] | null) ?? []);
-      }
-      afterRoleLinks(tx, properties, req.params.rowId, values, before);
-      // Rows waiting on this one follow its dates, when the database asks for it.
-      shiftDependents(tx, req.params.id, properties, req.params.rowId, before, props);
-    });
-    const after = rowSnapshot(db, req.params.id, req.params.rowId);
-    if (snapshot && after && !fromAutomation(req)) await app.automations.rowChanged({ databaseId: req.params.id, rowId: req.params.rowId, before: snapshot, after });
+    const { before, after } = writeRow(user.id, req.params.id, req.params.rowId, properties, values, title, input.title);
+    if (before && after && !fromAutomation(req)) await app.automations.rowChanged({ databaseId: req.params.id, rowId: req.params.rowId, before, after });
     return rowResponse(user.id, req.params.id, req.params.rowId);
+  });
+
+  // The same value in one column of several rows (the rows selected in a view). Every row is checked before any is
+  // changed: one the user can't edit, or locked, changes none.
+  app.post<{ Params: { id: string } }>("/:id/rows/update", async (req) => {
+    const user = requireUser(req);
+    const input = parseBody(bulkUpdateRowsInput, req.body);
+    const ids = [...new Set(input.ids)];
+    for (const id of ids) assertUnlocked(requireRow(db, user.id, req.params.id, id, "editor").page);
+    const properties = listProperties(db, req.params.id);
+    const prop = findProperty(properties, input.propertyId);
+    if (!prop) throw new HttpError(400, "unknown_property", t("error.unknownProperty"));
+    // Titles stay each row's own; files belong to the row they were uploaded to (they can only be cleared).
+    if (prop.type === "title" || (prop.type === "file" && input.value != null)) throw new HttpError(400, "invalid_value", t("error.invalidValue", { name: prop.name }));
+    if (input.mode !== "set" && prop.type !== "multi_select") throw new HttpError(400, "invalid_value", t("error.invalidValue", { name: prop.name }));
+    const raw = prop.type === "multi_select" && typeof input.value === "string" ? [input.value] : (input.value ?? null);
+    const given = valuesByIds(properties, { [prop.id]: raw })[prop.id];
+    checkRelationAccess(user.id, properties, { [prop.id]: given });
+    // Each row's new value: the one given, or (multi-select) its own options with the given ones added or removed.
+    const planned = ids.map((rowId) => {
+      let value = given;
+      if (input.mode !== "set") {
+        const props = (db.select({ props: pages.props }).from(pages).where(eq(pages.id, rowId)).get()?.props ?? {}) as Record<string, CellValue>;
+        const own = Array.isArray(props[prop.id]) ? (props[prop.id] as string[]) : [];
+        const picked = Array.isArray(given) ? (given as string[]) : [];
+        value = input.mode === "add" ? [...own, ...picked.filter((o) => !own.includes(o))] : own.filter((o) => !picked.includes(o));
+      }
+      const { values, title } = validateValues(db, properties, rowId, { [prop.id]: value });
+      checkRoleLinks(db, req.params.id, properties, rowId, values);
+      return { rowId, values, title };
+    });
+    const changes = planned.map((p) => ({ rowId: p.rowId, ...writeRow(user.id, req.params.id, p.rowId, properties, p.values, p.title) }));
+    if (!fromAutomation(req)) {
+      for (const c of changes) if (c.before && c.after) await app.automations.rowChanged({ databaseId: req.params.id, rowId: c.rowId, before: c.before, after: c.after });
+    }
+    return { ok: true, updated: changes.length };
   });
 
   // Copies a row (cells, content, subpages, files) right after it, as Notion does.

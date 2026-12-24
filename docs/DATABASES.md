@@ -156,6 +156,21 @@ every cell passed over takes that cell's value. Only that cell is copied, not th
   copied.
 - The rows are those shown, in the view's order: with a filter, rows hidden by it are not filled.
 
+## Acting on several rows
+
+Rows can be ticked in the table, board, gallery and list layouts: the box shows when the pointer is over a row or a
+card (on a phone, a long press on a card ticks it). While some are ticked, a click on a card ticks or unticks it
+instead of opening it, and a bar above the view offers:
+
+- **Edit**: pick a column, then the value every ticked row gets. Checkbox columns are ticked or unticked; select and
+  status columns take one option; multi-select columns can **add** options to the ones each row has, **remove** some,
+  or **replace** them all. **Clear** empties the column on every ticked row.
+- **Select all**: ticks every row the view shows, so only the rows its filters and search leave.
+- **Delete** moves the rows to the trash, and the cross (or **Escape**) unticks them all.
+
+Every row is checked before any is changed: if one of them can't be edited (a locked row, or a row someone doesn't
+have the right to change), none is. Automations run for each row changed.
+
 ## Searching a view
 
 The **magnifier** in a view's toolbar opens a search box: the rows of the view are filtered as you type, on top of the

@@ -395,6 +395,18 @@ export const rowInput = z.object({
   after: z.string().min(1).max(64).nullable().optional(),
 });
 
+/**
+ * One column set to the same value on several rows at once. Multi-select columns can also add options to the
+ * ones each row has, or remove some. A null value (or an empty list) clears the column.
+ */
+export const bulkUpdateRowsInput = z.object({
+  ids: z.array(z.string().min(1).max(64)).min(1).max(1000),
+  propertyId: z.string().min(1).max(200),
+  value: z.unknown(),
+  mode: z.enum(["set", "add", "remove"]).default("set"),
+});
+export type BulkUpdateMode = z.infer<typeof bulkUpdateRowsInput>["mode"];
+
 /** Puts a row right after another one (null: first), in the database's manual order. */
 export const moveRowInput = z.object({
   after: z.string().min(1).max(64).nullable(),

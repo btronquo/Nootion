@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronDown, ChevronRight, EyeOff, GripVertical, Info, Maximize2, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, EyeOff, GripVertical, Info, Maximize2, Plus } from "lucide-react";
 import { SkeletonLines } from "../components/Skeleton";
 import { plainClick, useOpenRow } from "../components/RowPeek";
 import {
@@ -55,7 +55,7 @@ import { RowMenu } from "./RowMenu";
 import type { MenuAnchor } from "../components/PageMenu";
 import { countGroupRows, limitGroups, ShowMoreRows, useShownRows } from "./progressive";
 import { useFoldedRows } from "./subItems";
-import { askConfirm } from "../lib/confirm";
+import { SelectionBar, useRowSelection, type RowSelection } from "./selection";
 import { createGridNavStore, gridMove, GridNavContext } from "./gridNav";
 import { clampOffset, dropIndex, shiftOf, slotOffset } from "./columnDrag";
 import { canFill, copyValue, fillRange, sameValue } from "./fillDrag";
@@ -112,6 +112,8 @@ export function DatabaseViews(props: ViewProps) {
   const [searched, rememberSearch] = useRememberedSearch(data.id + (data.linked ? `-${data.linked.blockId}` : ""));
   const [search, setSearch] = useState<{ query: string; known: Set<string> }>(() => ({ query: searched, known: new Set(searched ? data.rows.map((r) => r.id) : []) }));
   useEffect(() => rememberSearch(search.query), [rememberSearch, search.query]);
+  // Rows ticked in the table, the board, the gallery or the list; another view starts with none.
+  const selection = useRowSelection(`${data.id}|${view?.id}`);
   const onSearch = (query: string) =>
     setSearch((s) => ({ query, known: s.query.trim() || !query.trim() ? s.known : new Set(data.rows.map((r) => r.id)) }));
   const rows = useMemo(() => {
@@ -139,17 +141,22 @@ export function DatabaseViews(props: ViewProps) {
           {t("view.searchEmpty", { query: search.query.trim() })}
         </p>
       )}
+      {editable && actions && (
+        <div className={selection.selected.size ? "pt-1" : ""}>
+          <SelectionBar data={data} actions={actions} rows={rows} selection={selection} />
+        </div>
+      )}
       {view?.type === "board" ? (
         <div className="pt-2">
-          <BoardView {...props} view={view} ctx={ctx} rows={rows} editable={editable} />
+          <BoardView {...props} view={view} ctx={ctx} rows={rows} editable={editable} selection={editable ? selection : undefined} />
         </div>
       ) : view?.type === "list" ? (
         <div className="pt-1">
-          <ListView {...props} view={view} ctx={ctx} rows={rows} editable={editable} />
+          <ListView {...props} view={view} ctx={ctx} rows={rows} editable={editable} selection={editable ? selection : undefined} />
         </div>
       ) : view?.type === "gallery" ? (
         <div className="pt-3">
-          <GalleryView {...props} view={view} ctx={ctx} rows={rows} editable={editable} />
+          <GalleryView {...props} view={view} ctx={ctx} rows={rows} editable={editable} selection={editable ? selection : undefined} />
         </div>
       ) : view?.type === "timeline" ? (
         <div className="pt-2">
@@ -160,7 +167,7 @@ export function DatabaseViews(props: ViewProps) {
           <CalendarView {...props} view={view} ctx={ctx} rows={rows} editable={editable} />
         </div>
       ) : (
-        <TableView {...props} view={view} ctx={ctx} rows={rows} />
+        <TableView {...props} view={view} ctx={ctx} rows={rows} selection={selection} />
       )}
     </div>
   );
@@ -191,7 +198,8 @@ export function TableView({
   view,
   ctx,
   rows,
-}: ViewProps & { view: DatabaseViewInfo | undefined; ctx: ViewContext; rows: DatabaseRow[] }) {
+  selection,
+}: ViewProps & { view: DatabaseViewInfo | undefined; ctx: ViewContext; rows: DatabaseRow[]; selection: RowSelection }) {
   const editable = !!actions && (data.role === "editor" || data.role === "full");
   const structure = editable && !data.locked;
   const openRow = useOpenRow();
@@ -212,7 +220,7 @@ export function TableView({
   const [dropped, setDropped] = useState<{ order: string[]; of: typeof columns } | null>(null);
   const visible = byOrder(columns.filter((c) => !c.col.hidden), dropped?.of === columns ? dropped.order : null);
   const hidden = columns.filter((c) => c.col.hidden);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const { selected, setSelected } = selection;
   const [menu, setMenu] = useState<{ propId: string; anchor: HTMLElement } | null>(null);
   const [adding, setAdding] = useState<HTMLElement | null>(null);
   // "Insert left / right" of a column's menu: the type of the new column is picked next to that column.
@@ -833,21 +841,6 @@ export function TableView({
 
   return (
     <div className="text-sm">
-      {editable && selected.size > 0 && (
-        <div className="mb-1 flex items-center gap-2 text-neutral-600 dark:text-neutral-300">
-          <span>{t("table.selected", { count: selected.size })}</span>
-          <button
-            onClick={async () => {
-              if (!(await askConfirm(t("table.confirmTrash", { count: selected.size }), { danger: true }))) return;
-              actions!.deleteRows.mutate([...selected]);
-              setSelected(new Set());
-            }}
-            className="flex items-center gap-1 rounded px-2 py-0.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
-          >
-            <Trash2 size={14} /> {t("common.delete")}
-          </button>
-        </div>
-      )}
       {/* The rows' + and ⋮⋮ buttons sit in the margin on the left, as in Notion. */}
       <div ref={scrollRef} className={`thin-scroll overflow-x-auto ${actions ? "-ml-12 pl-12" : ""} ${compact ? "" : "pb-2"}`}>
         <GridNavContext.Provider value={nav}>
