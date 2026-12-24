@@ -224,6 +224,62 @@ describe("databases", () => {
     expect((await boris.delete(`/api/databases/${d.id}/properties/${d.properties[0].id}`)).statusCode).toBe(400);
   });
 
+  it("sets one column on several rows at once", async () => {
+    const d = await createDb(boris);
+    const done = await addProp(boris, d.id, "Archivé", "checkbox");
+    const status = await addProp(boris, d.id, "Statut", "select", { options: [{ id: "todo", name: "À faire", color: "gray" }, { id: "ok", name: "Terminé", color: "green" }] });
+    const tags = await addProp(boris, d.id, "Tags", "multi_select", { options: [{ id: "a", name: "A", color: "red" }, { id: "b", name: "B", color: "blue" }, { id: "c", name: "C", color: "green" }] });
+    const r1 = (await boris.post(`/api/databases/${d.id}/rows`, { values: { [tags.id]: ["a"] } })).json().row;
+    const r2 = (await boris.post(`/api/databases/${d.id}/rows`, { values: { [tags.id]: ["b", "c"] } })).json().row;
+    const r3 = (await boris.post(`/api/databases/${d.id}/rows`, { values: { [status.id]: "todo" } })).json().row;
+    const bulk = (body: object, c = boris) => c.post(`/api/databases/${d.id}/rows/update`, body);
+    const values = async (rowId: string) => (await getDb(boris, d.id)).rows.find((r) => r.id === rowId)!.values;
+
+    let res = await bulk({ ids: [r1.id, r2.id], propertyId: done.id, value: true });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json().updated).toBe(2);
+    expect((await values(r1.id))[done.id]).toBe(true);
+    expect((await values(r2.id))[done.id]).toBe(true);
+    expect((await values(r3.id))[done.id]).toBeFalsy();
+
+    // An option by its id or, as scripts write it, by its name.
+    expect((await bulk({ ids: [r1.id, r2.id, r3.id], propertyId: status.id, value: "Terminé" })).statusCode).toBe(200);
+    for (const r of [r1, r2, r3]) expect((await values(r.id))[status.id]).toBe("ok");
+    expect((await bulk({ ids: [r1.id], propertyId: status.id, value: "inconnu" })).statusCode).toBe(400);
+
+    // Multi-select: add to each row's options, remove some, or replace them all.
+    expect((await bulk({ ids: [r1.id, r2.id], propertyId: tags.id, value: ["b"], mode: "add" })).statusCode).toBe(200);
+    expect((await values(r1.id))[tags.id]).toEqual(["a", "b"]);
+    expect((await values(r2.id))[tags.id]).toEqual(["b", "c"]);
+    expect((await bulk({ ids: [r1.id, r2.id], propertyId: tags.id, value: ["b"], mode: "remove" })).statusCode).toBe(200);
+    expect((await values(r1.id))[tags.id]).toEqual(["a"]);
+    expect((await values(r2.id))[tags.id]).toEqual(["c"]);
+    expect((await bulk({ ids: [r1.id, r2.id], propertyId: tags.id, value: ["c"] })).statusCode).toBe(200);
+    expect((await values(r1.id))[tags.id]).toEqual(["c"]);
+    expect((await bulk({ ids: [r1.id], propertyId: status.id, value: "ok", mode: "add" })).statusCode).toBe(400);
+
+    // Clearing a column.
+    expect((await bulk({ ids: [r1.id, r2.id, r3.id], propertyId: status.id, value: null })).statusCode).toBe(200);
+    for (const r of [r1, r2, r3]) expect((await values(r.id))[status.id] ?? null).toBeNull();
+
+    // Titles stay each row's own.
+    expect((await bulk({ ids: [r1.id], propertyId: d.properties[0].id, value: "Même titre" })).statusCode).toBe(400);
+  });
+
+  it("changes no row when one of the selected rows can't be changed", async () => {
+    const d = await createDb(boris);
+    const done = await addProp(boris, d.id, "Archivé", "checkbox");
+    const r1 = (await boris.post(`/api/databases/${d.id}/rows`, {})).json().row;
+    const other = await createDb(boris, "Autre");
+    const foreign = (await boris.post(`/api/databases/${other.id}/rows`, {})).json().row;
+    expect((await boris.post(`/api/databases/${d.id}/rows/update`, { ids: [r1.id, foreign.id], propertyId: done.id, value: true })).statusCode).toBe(404);
+    expect((await getDb(boris, d.id)).rows.find((r) => r.id === r1.id)!.values[done.id]).toBeFalsy();
+    // Someone who can only read the database changes nothing.
+    await boris.put(`/api/pages/${d.id}/shares`, { userId: await alice.id(), role: "viewer" });
+    expect((await alice.post(`/api/databases/${d.id}/rows/update`, { ids: [r1.id], propertyId: done.id, value: true })).statusCode).toBe(404);
+    expect((await getDb(boris, d.id)).rows.find((r) => r.id === r1.id)!.values[done.id]).toBeFalsy();
+  });
+
   it("moves rows to the trash", async () => {
     const d = await createDb(boris);
     const r1 = (await boris.post(`/api/databases/${d.id}/rows`, {})).json().row;

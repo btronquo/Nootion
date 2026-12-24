@@ -161,6 +161,7 @@ const ACTIONS: Record<string, AgentAction> = {
   "POST /api/databases/:id/rows": "row.create",
   "PATCH /api/databases/:id/rows/:rowId": "row.update",
   "POST /api/databases/:id/rows/delete": "row.trash",
+  "POST /api/databases/:id/rows/update": "row.update",
 };
 
 /** What a successful request made with a token changed, or null when it only read. */
