@@ -117,6 +117,7 @@ export function Cell(props: CellProps) {
               }
             : undefined
         }
+        data-checkbox-cell
         className={`flex h-full items-center ${panel ? "" : "px-2"} ${grid ? FOCUS : ""}`}
       >
         <input
