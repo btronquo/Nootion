@@ -30,6 +30,7 @@ import { SelectionPanels } from "./selectionPanel";
 import { PluginSelectionButtons } from "../plugins/SelectionMenus";
 import { PagePanels } from "../plugins/PagePanels";
 import { TextColorButton } from "./TextColorMenu";
+import { CalloutIconMenu } from "./CalloutIconMenu";
 import { BlockHandle } from "./BlockHandle";
 import { BlockShortcuts } from "./blockActions";
 import { BlockSelection, BlockSelectionKeys, blockRange } from "./blockSelection";
@@ -362,6 +363,7 @@ function CollabEditor({
           personName={(id) => qc.getQueryData<UserDirectoryEntry[]>(keys.users)?.find((u) => u.id === id)?.name}
         />
       )}
+      {editor && editable && <CalloutIconMenu editor={editor} />}
       {waiting && <SkeletonLines count={5} className="pt-1" />}
       {/* Shown once its content is there, fading in (the animation plays again when it stops being hidden). */}
       <EditorContent editor={editor} className={waiting ? "hidden" : "nt-fade"} />

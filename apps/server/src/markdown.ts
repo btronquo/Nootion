@@ -1,5 +1,5 @@
 import type { ProseMirrorNode } from "./collab.js";
-import { calendarSources, drawingStrokes, drawingToSvg, t as translate } from "@nootion/shared";
+import { calendarSources, drawingStrokes, drawingToSvg, isEmojiIcon, t as translate } from "@nootion/shared";
 
 /** How links of an exported page point to the other files of the export. */
 export interface MarkdownLinks {
@@ -110,11 +110,14 @@ function block(n: ProseMirrorNode, links: MarkdownLinks): string {
         .split("\n")
         .map((l) => (l ? `> ${l}` : ">"))
         .join("\n");
-    case "callout":
-      return `${n.attrs?.emoji === "" ? "" : `${n.attrs?.emoji ?? "💡"} `}${children()}`
+    case "callout": {
+      // An uploaded image or a built-in icon can't be written as text: the default emoji keeps it a callout.
+      const icon = n.attrs?.emoji as string | undefined;
+      return `${icon === "" ? "" : `${isEmojiIcon(icon) ? icon : "💡"} `}${children()}`
         .split("\n")
         .map((l) => (l ? `> ${l}` : ">"))
         .join("\n");
+    }
     case "details": {
       // HTML <details>, which most Markdown readers show as a toggle.
       const [summary, body] = n.content ?? [];

@@ -863,6 +863,21 @@ body.nt-marquee-active .drag-handle {
   content: attr(data-emoji);
   @apply absolute top-4 left-4 text-xl leading-7;
 }
+/* An uploaded image, or a built-in icon in the color of the text (softer), in the same 28px square as the emoji. */
+.nootion-content .callout[data-icon]::before {
+  content: "";
+  @apply h-7 w-7;
+  background: var(--callout-icon) center / 1.375rem 1.375rem no-repeat;
+}
+.nootion-content .callout[data-icon="library"]::before {
+  background: currentColor;
+  opacity: 0.7;
+  mask: var(--callout-icon) center / 1.25rem 1.25rem no-repeat;
+}
+/* Who can edit changes the icon with a click on it. */
+.nootion-content[contenteditable="true"] .callout:not([data-emoji=""])::before {
+  @apply cursor-pointer;
+}
 .nootion-content .callout > :first-child {
   @apply mt-0;
 }
