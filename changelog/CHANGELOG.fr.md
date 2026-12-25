@@ -3,6 +3,26 @@
 Traduction des notes de version de [CHANGELOG.md](../CHANGELOG.md), affichée dans la fenêtre « Quoi de neuf dans Nootion » après
 une mise à jour. Une version absente de ce fichier s'affiche en anglais.
 
+## [6.3.1] - 2026-12-25
+
+### Fixed
+
+- Ouvrir une page ne supprime plus jamais les blocs que l'appli ne connaît pas. Une fenêtre ouverte avant l'installation
+  (ou la mise à jour) d'un plugin supprimait ses blocs de la page, pour tout le monde, dès qu'elle l'affichait ; elle
+  recharge maintenant les plugins et les affiche. Les blocs d'un plugin désinstallé sont gardés en attente au lieu
+  d'être supprimés, et les blocs d'une version plus récente de Nootion laissent la page en lecture seule jusqu'à son
+  rechargement. De même dans les blocs synchronisés.
+- Glisser un bloc mis en évidence, un bloc de citation ou un bloc dépliable par la poignée de sa première ligne déplace
+  le bloc entier. Cette ligne sortait seule du bloc, en texte simple : le bloc mis en évidence disparaissait alors, et le
+  titre d'un bloc dépliable laissait derrière lui un bloc dépliable sans titre.
+- Sortir le seul bloc d'une colonne supprime la colonne qu'il laisse vide ; s'il ne reste qu'une colonne, ses blocs
+  prennent la place des colonnes, comme Retour arrière dans une colonne vide le faisait déjà.
+- La recherche du menu **Transformer en** trouve aussi chaque type de bloc par son nom anglais et d'autres mots, comme
+  le menu « / » (« callout » trouve le bloc mis en évidence), et ignore les accents.
+- Téléphones : les cartes de la vue tableau peuvent être sélectionnées (#143). Un appui long coche une carte, puis un
+  toucher coche ou décoche les autres au lieu de les ouvrir, et la barre de sélection (modifier, tout sélectionner,
+  supprimer) s'affiche au-dessus.
+
 ## [6.3.0] - 2026-12-24
 
 ### Added

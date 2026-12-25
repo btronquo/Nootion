@@ -3,7 +3,23 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and version numbers follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [6.3.1] - 2026-12-25
+
+### Fixed
+
+- Opening a page never deletes blocks the app doesn't know any more. A window opened before a plugin was installed (or
+  updated) removed that plugin's blocks from the page for everyone as soon as it showed it; it now fetches the plugins
+  again and shows them. Blocks of a plugin that was uninstalled are kept as placeholders instead of being deleted, and
+  blocks from a newer version of Nootion leave the page read-only until it is reloaded. Same in synced blocks.
+- Dragging a callout, a quote or a toggle by the handle beside its first line moves the whole block. That line used to
+  leave the block alone, as plain text: the callout then disappeared, and a toggle's title left an untitled toggle
+  behind it.
+- Dragging the only block out of a column removes the column it leaves empty; with a single column left, its blocks
+  take the columns' place, as Backspace in an empty column already did.
+- The search of the block menu's **Turn into** finds each kind of block by its English name and other words too, as the
+  "/" menu does ("callout" finds the highlighted block), and ignores accents.
+- Phones: the cards of a table view can be selected (#143). A long press ticks a card, taps then tick or untick others
+  instead of opening them, and the selection bar (edit, select all, delete) shows above them.
 
 ## [6.3.0] - 2026-12-24
 

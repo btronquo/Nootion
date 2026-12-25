@@ -3,6 +3,26 @@
 Traduzione delle note di versione di [CHANGELOG.md](../CHANGELOG.md), mostrata nella finestra «Novità di Nootion» dopo un
 aggiornamento. Una versione assente da questo file viene mostrata in inglese.
 
+## [6.3.1] - 2026-12-25
+
+### Fixed
+
+- Aprire una pagina non elimina più i blocchi che l'app non conosce. Una finestra aperta prima di installare (o
+  aggiornare) un plugin ne rimuoveva i blocchi dalla pagina per tutti appena la mostrava; ora ricarica i plugin e li
+  mostra. I blocchi di un plugin disinstallato vengono conservati come segnaposto invece di essere eliminati, e i
+  blocchi di una versione più recente di Nootion lasciano la pagina in sola lettura finché non viene ricaricata. Lo
+  stesso nei blocchi sincronizzati.
+- Trascinare un blocco evidenziato, un blocco citazione o un elenco a scomparsa dalla maniglia della sua prima riga
+  sposta l'intero blocco. Quella riga usciva da sola dal blocco, come testo semplice: il blocco evidenziato allora
+  spariva, e il titolo di un elenco a scomparsa lasciava dietro di sé un elenco a scomparsa senza titolo.
+- Spostare fuori l'unico blocco di una colonna elimina la colonna rimasta vuota; se resta una sola colonna, i suoi
+  blocchi prendono il posto delle colonne, come già faceva Backspace in una colonna vuota.
+- La ricerca del menu **Trasforma in** trova ogni tipo di blocco anche con il suo nome inglese e altre parole, come il
+  menu «/» («callout» trova il blocco evidenziato), e ignora gli accenti.
+- Telefoni: le schede della vista tabella si possono selezionare (#143). Una pressione prolungata spunta una scheda, poi
+  un tocco spunta o toglie la spunta alle altre invece di aprirle, e la barra di selezione (modifica, seleziona tutto,
+  elimina) appare sopra.
+
 ## [6.3.0] - 2026-12-24
 
 ### Added

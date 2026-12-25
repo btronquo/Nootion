@@ -835,6 +835,7 @@ export function TableView({
         editable={editable}
         rowHref={rowHref}
         fileUrl={fileUrl}
+        selection={editable ? selection : undefined}
       />
     );
   }

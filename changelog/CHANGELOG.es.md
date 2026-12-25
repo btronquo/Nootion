@@ -3,6 +3,26 @@
 Traducción de las notas de versión de [CHANGELOG.md](../CHANGELOG.md), mostrada en la ventana «Novedades de Nootion» tras una
 actualización. Una versión que falta aquí se muestra en inglés.
 
+## [6.3.1] - 2026-12-25
+
+### Fixed
+
+- Abrir una página ya nunca borra los bloques que la aplicación no conoce. Una ventana abierta antes de instalar (o
+  actualizar) un plugin borraba sus bloques de la página para todos en cuanto la mostraba; ahora vuelve a cargar los
+  plugins y los muestra. Los bloques de un plugin desinstalado se conservan como marcadores en lugar de borrarse, y los
+  bloques de una versión más reciente de Nootion dejan la página en solo lectura hasta que se recarga. Lo mismo en los
+  bloques sincronizados.
+- Arrastrar un bloque destacado, un bloque de cita o un desplegable por el asa de su primera línea mueve el bloque
+  entero. Esa línea salía sola del bloque, como texto simple: el bloque destacado desaparecía entonces, y el título de un
+  desplegable dejaba atrás un desplegable sin título.
+- Sacar el único bloque de una columna elimina la columna que deja vacía; si solo queda una columna, sus bloques ocupan
+  el lugar de las columnas, como ya hacía Retroceso en una columna vacía.
+- La búsqueda del menú **Convertir en** encuentra también cada tipo de bloque por su nombre en inglés y otras palabras,
+  como el menú «/» («callout» encuentra el bloque destacado), e ignora los acentos.
+- Teléfonos: las tarjetas de la vista de tabla se pueden seleccionar (#143). Una pulsación larga marca una tarjeta,
+  después un toque marca o desmarca otras en lugar de abrirlas, y la barra de selección (editar, seleccionar todo,
+  borrar) aparece encima.
+
 ## [6.3.0] - 2026-12-24
 
 ### Added

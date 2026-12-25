@@ -3,6 +3,26 @@
 Übersetzung der Versionshinweise aus [CHANGELOG.md](../CHANGELOG.md), angezeigt im Fenster „Neu in Nootion“ nach einem
 Update. Eine Version, die hier fehlt, wird auf Englisch angezeigt.
 
+## [6.3.1] - 2026-12-25
+
+### Fixed
+
+- Das Öffnen einer Seite löscht nie mehr Blöcke, die die App nicht kennt. Ein Fenster, das vor der Installation (oder
+  dem Update) eines Plugins geöffnet wurde, entfernte dessen Blöcke für alle von der Seite, sobald es sie anzeigte; es
+  lädt die Plugins jetzt neu und zeigt sie an. Blöcke eines deinstallierten Plugins bleiben als Platzhalter erhalten,
+  statt gelöscht zu werden, und Blöcke aus einer neueren Nootion-Version lassen die Seite schreibgeschützt, bis sie neu
+  geladen wird. Ebenso in synchronisierten Blöcken.
+- Ein hervorgehobener Block, ein Zitatblock oder ein aufklappbarer Block, der am Griff seiner ersten Zeile gezogen wird,
+  wird als Ganzes verschoben. Diese Zeile verließ den Block bisher allein, als einfacher Text: Der hervorgehobene Block
+  verschwand dann, und der Titel eines aufklappbaren Blocks ließ einen aufklappbaren Block ohne Titel zurück.
+- Wird der einzige Block aus einer Spalte gezogen, verschwindet die leere Spalte; bleibt nur eine Spalte übrig, nehmen
+  ihre Blöcke den Platz der Spalten ein, wie es die Rücktaste in einer leeren Spalte schon tat.
+- Die Suche im Blockmenü **Umwandeln in** findet jede Blockart auch über ihren englischen Namen und andere Wörter, wie
+  das Menü „/“ („callout“ findet den hervorgehobenen Block), und ignoriert Akzente.
+- Smartphones: Die Karten der Tabellenansicht lassen sich auswählen (#143). Langes Drücken markiert eine Karte, danach
+  markiert oder entmarkiert ein Tippen weitere, statt sie zu öffnen, und die Auswahlleiste (bearbeiten, alle auswählen,
+  löschen) erscheint darüber.
+
 ## [6.3.0] - 2026-12-24
 
 ### Added
