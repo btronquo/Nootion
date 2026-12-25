@@ -15,7 +15,7 @@ import type { EditorView } from "@tiptap/pm/view";
  * handle sits, the handle used to jump to the whole columns block.
  *
  * And for a block in a callout: left of its text, over the callout's emoji and in the margin where its handle sits,
- * the handle went to the whole callout (the callout's first line is the callout itself: see calloutFirstLine).
+ * the handle went to the whole callout (the callout's first line is the callout itself: see firstLineIsBlock).
  *
  * It also places the handle again when the page scrolls.
  */
@@ -167,11 +167,21 @@ function calloutBlockBeside(view: EditorView, x: number, y: number): DOMRect | n
 }
 
 /**
- * The first line of a callout is the callout itself, as in Notion: its handle moves the whole callout. Dragged on its
- * own, that line left the callout and landed as plain text, the callout emptied behind it. The blocks after it keep
- * their own handle, to be moved out of it or within it.
+ * The first line of a callout or a quote is the block itself, as in Notion: its handle moves the whole block. Dragged
+ * on its own, that line left the block and landed as plain text, the callout or quote emptied behind it. The blocks
+ * after it keep their own handle, to be moved out of it or within it.
  */
-export const calloutFirstLine: DragHandleRule = {
-  id: "calloutFirstLine",
-  evaluate: ({ parent, isFirst }) => (isFirst && parent?.type.name === "callout" ? 1000 : 0),
+export const firstLineIsBlock: DragHandleRule = {
+  id: "firstLineIsBlock",
+  evaluate: ({ parent, isFirst }) => (isFirst && (parent?.type.name === "callout" || parent?.type.name === "blockquote") ? 1000 : 0),
+};
+
+/**
+ * The title of a toggle is the toggle: its handle moves the whole toggle, with what it holds. Dragged on its own, the
+ * title left an untitled toggle behind and made a new one around itself. Its content (the box under the title) isn't a
+ * block of its own either; the blocks in it keep their handle.
+ */
+export const toggleTitleIsBlock: DragHandleRule = {
+  id: "toggleTitleIsBlock",
+  evaluate: ({ node }) => (node.type.name === "detailsSummary" || node.type.name === "detailsContent" ? 1000 : 0),
 };
