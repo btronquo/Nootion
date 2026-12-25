@@ -51,6 +51,7 @@ import { TaskRepeatDialog } from "./TaskRepeatDialog";
 import { canTurnIntoSynced, copySyncedBlock, turnIntoSynced, unsyncBlock } from "./syncedBlock";
 import { blockRange, blocksIn, deleteRange, duplicateRange, extendTo, moveRange, selectBlocks, type BlockRange } from "./blockSelection";
 import { NESTED } from "./nestedBlock";
+import { calloutFirstLine } from "./handleTargets";
 
 /**
  * The handles shown left of the block under the mouse, as in Notion: "+" adds a block below it (the "/" menu opens),
@@ -188,11 +189,12 @@ export function BlockHandle({
 
 /**
  * The handle of a block inside another one (a list item, a block of a callout). A parent's first block is the parent
- * itself: its handle moves the parent with its children (nestedBlock.ts).
+ * itself: its handle moves the parent with its children (nestedBlock.ts). So is a callout's first line: its handle
+ * moves the whole callout (handleTargets.ts).
  */
 const NESTED_HANDLES: NestedOptions = {
   edgeDetection: "left",
-  rules: [{ id: "nestedBlockParent", evaluate: ({ parent, isFirst }) => (isFirst && parent?.type.name === NESTED ? 1000 : 0) }],
+  rules: [{ id: "nestedBlockParent", evaluate: ({ parent, isFirst }) => (isFirst && parent?.type.name === NESTED ? 1000 : 0) }, calloutFirstLine],
 };
 
 /** The block a menu entry changes the kind, color or link of: a parent's own first block, the block itself otherwise. */
@@ -270,6 +272,8 @@ interface Action {
   keys?: string;
   danger?: boolean;
   checked?: boolean;
+  /** Other words that find it in the search. */
+  keywords?: string;
   /** Opens a submenu. */
   sub?: Sub;
   /** A heading above the item, in a submenu. */
@@ -277,18 +281,26 @@ interface Action {
   run: () => void;
 }
 
-const KINDS: { kind: TurnInto; label: () => string; icon: ReactNode }[] = [
-  { kind: "paragraph", label: () => t("command.text"), icon: <Text size={16} /> },
-  { kind: "h1", label: () => t("command.h1"), icon: <Heading1 size={16} /> },
-  { kind: "h2", label: () => t("command.h2"), icon: <Heading2 size={16} /> },
-  { kind: "h3", label: () => t("command.h3"), icon: <Heading3 size={16} /> },
-  { kind: "bulletList", label: () => t("command.bullets"), icon: <List size={16} /> },
-  { kind: "orderedList", label: () => t("command.numbers"), icon: <ListOrdered size={16} /> },
-  { kind: "taskList", label: () => t("command.todo"), icon: <CheckSquare size={16} /> },
-  { kind: "blockquote", label: () => t("command.quote"), icon: <Quote size={16} /> },
-  { kind: "callout", label: () => t("command.callout"), icon: <Lightbulb size={16} /> },
-  { kind: "codeBlock", label: () => t("command.code"), icon: <Code size={16} /> },
+/** `keywords`: other words that find it in the menu's search, as in the "/" menu (its English name among them). */
+const KINDS: { kind: TurnInto; label: () => string; icon: ReactNode; keywords: string }[] = [
+  { kind: "paragraph", label: () => t("command.text"), icon: <Text size={16} />, keywords: "text paragraph" },
+  { kind: "h1", label: () => t("command.h1"), icon: <Heading1 size={16} />, keywords: "heading 1 h1 title" },
+  { kind: "h2", label: () => t("command.h2"), icon: <Heading2 size={16} />, keywords: "heading 2 h2 title" },
+  { kind: "h3", label: () => t("command.h3"), icon: <Heading3 size={16} />, keywords: "heading 3 h3 title" },
+  { kind: "bulletList", label: () => t("command.bullets"), icon: <List size={16} />, keywords: "bullet list ul" },
+  { kind: "orderedList", label: () => t("command.numbers"), icon: <ListOrdered size={16} />, keywords: "numbered list ordered ol" },
+  { kind: "taskList", label: () => t("command.todo"), icon: <CheckSquare size={16} />, keywords: "to-do list todo task checkbox" },
+  { kind: "blockquote", label: () => t("command.quote"), icon: <Quote size={16} />, keywords: "quote blockquote" },
+  { kind: "callout", label: () => t("command.callout"), icon: <Lightbulb size={16} />, keywords: "callout note info" },
+  { kind: "codeBlock", label: () => t("command.code"), icon: <Code size={16} />, keywords: "code" },
 ];
+
+/** Lowercase, without accents, for the menu's search. */
+const norm = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase();
 
 /** The sample of a color in its menu: an "A" in the text color, or on the background color. */
 function Swatch({ color }: { color: BlockColor | null }) {
@@ -360,6 +372,7 @@ function BlockMenu({
           id: `into-${k.kind}`,
           label: k.label(),
           icon: k.icon,
+          keywords: k.keywords,
           checked: kind === k.kind,
           run: act(() => turnInto(editor, own, k.kind)),
         }))
@@ -562,7 +575,7 @@ function BlockMenu({
 
   // Typing searches every action, those of the submenus included.
   const shown = useMemo(() => {
-    const q = query.trim().toLocaleLowerCase();
+    const q = norm(query.trim());
     if (!q) return sub === "turn" ? kinds : sub === "color" ? colors : sub === "repeat" ? repeats : actions;
     const prefixed = (list: Action[], prefix: string) => list.map((a) => ({ ...a, section: undefined, label: `${prefix} : ${a.label}` }));
     return [
@@ -572,8 +585,9 @@ function BlockMenu({
       ...prefixed(colors.slice(OPTION_COLORS.length + 1), t("block.background")),
       ...prefixed(repeats, t("task.repeat")),
     ].filter((a) => {
-      // Every word, in any order: "blue back" finds "Background: Blue".
-      const label = a.label.toLocaleLowerCase();
+      // Every word, in any order: "blue back" finds "Background: Blue". "callout" finds the highlighted block, and
+      // "evidence" finds "mis en évidence".
+      const label = norm(`${a.label} ${a.keywords ?? ""}`);
       return q.split(/\s+/).every((w) => label.includes(w));
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
