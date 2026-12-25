@@ -1,4 +1,5 @@
 import { Extension } from "@tiptap/core";
+import type { DragHandleRule } from "@tiptap/extension-drag-handle";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 
@@ -14,7 +15,7 @@ import type { EditorView } from "@tiptap/pm/view";
  * handle sits, the handle used to jump to the whole columns block.
  *
  * And for a block in a callout: left of its text, over the callout's emoji and in the margin where its handle sits,
- * the handle went to the whole callout.
+ * the handle went to the whole callout (the callout's first line is the callout itself: see calloutFirstLine).
  *
  * It also places the handle again when the page scrolls.
  */
@@ -164,3 +165,13 @@ function calloutBlockBeside(view: EditorView, x: number, y: number): DOMRect | n
   }
   return best;
 }
+
+/**
+ * The first line of a callout is the callout itself, as in Notion: its handle moves the whole callout. Dragged on its
+ * own, that line left the callout and landed as plain text, the callout emptied behind it. The blocks after it keep
+ * their own handle, to be moved out of it or within it.
+ */
+export const calloutFirstLine: DragHandleRule = {
+  id: "calloutFirstLine",
+  evaluate: ({ parent, isFirst }) => (isFirst && parent?.type.name === "callout" ? 1000 : 0),
+};
