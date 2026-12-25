@@ -51,7 +51,7 @@ import { TaskRepeatDialog } from "./TaskRepeatDialog";
 import { canTurnIntoSynced, copySyncedBlock, turnIntoSynced, unsyncBlock } from "./syncedBlock";
 import { blockRange, blocksIn, deleteRange, duplicateRange, extendTo, moveRange, selectBlocks, type BlockRange } from "./blockSelection";
 import { NESTED } from "./nestedBlock";
-import { calloutFirstLine } from "./handleTargets";
+import { firstLineIsBlock, toggleTitleIsBlock } from "./handleTargets";
 
 /**
  * The handles shown left of the block under the mouse, as in Notion: "+" adds a block below it (the "/" menu opens),
@@ -189,12 +189,16 @@ export function BlockHandle({
 
 /**
  * The handle of a block inside another one (a list item, a block of a callout). A parent's first block is the parent
- * itself: its handle moves the parent with its children (nestedBlock.ts). So is a callout's first line: its handle
- * moves the whole callout (handleTargets.ts).
+ * itself: its handle moves the parent with its children (nestedBlock.ts). So are a callout's or a quote's first line,
+ * and a toggle's title: their handle moves the whole block (handleTargets.ts).
  */
 const NESTED_HANDLES: NestedOptions = {
   edgeDetection: "left",
-  rules: [{ id: "nestedBlockParent", evaluate: ({ parent, isFirst }) => (isFirst && parent?.type.name === NESTED ? 1000 : 0) }, calloutFirstLine],
+  rules: [
+    { id: "nestedBlockParent", evaluate: ({ parent, isFirst }) => (isFirst && parent?.type.name === NESTED ? 1000 : 0) },
+    firstLineIsBlock,
+    toggleTitleIsBlock,
+  ],
 };
 
 /** The block a menu entry changes the kind, color or link of: a parent's own first block, the block itself otherwise. */
