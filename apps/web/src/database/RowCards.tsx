@@ -9,10 +9,12 @@ import { pageIcon } from "../lib/icons";
 import { countGroupRows, limitGroups, ShowMoreRows, useShownRows } from "./progressive";
 import { useOpenRow } from "../components/RowPeek";
 import { markNewPage } from "../lib/newPage";
+import { SelectBox, useCardSelect, type RowSelection } from "./selection";
 
 /**
  * Table view on phones: one card per row with its filled-in properties. A tap opens the row,
- * where every property can be edited; a new row opens at once.
+ * where every property can be edited; a new row opens at once. A long press ticks a card, and taps then tick or untick
+ * others, as in the other views.
  */
 export function RowCards({
   data,
@@ -26,6 +28,7 @@ export function RowCards({
   editable,
   rowHref,
   fileUrl,
+  selection,
 }: {
   data: DatabaseData;
   actions?: ReturnType<typeof useDatabaseActions>;
@@ -38,8 +41,11 @@ export function RowCards({
   editable: boolean;
   rowHref: (row: DatabaseRow) => string;
   fileUrl?: (id: string) => string;
+  /** Rows that can be ticked (absent: read-only). */
+  selection?: RowSelection;
 }) {
   const openRow = useOpenRow();
+  const pick = useCardSelect(selection);
   // Cards come a batch at a time, so that a phone stays smooth with thousands of rows.
   const { limit, more } = useShownRows(`${data.id}|${view?.id}|${groupProp?.id}`, 50);
   const shown = columns.filter((c) => c.prop.type !== "title" && c.prop.id !== groupProp?.id);
@@ -57,14 +63,19 @@ export function RowCards({
   const card = (row: DatabaseRow) => (
     <div key={row.id} role="listitem">
       <article
+        {...pick.bind(row.id)}
         onClick={(e) => {
           // Links inside the card (relations, files) keep their own behaviour.
-          if (!(e.target as HTMLElement).closest("a")) openRow(rowHref(row));
+          if (!(e.target as HTMLElement).closest("a") && !pick.click(row.id, e)) openRow(rowHref(row));
         }}
         aria-label={row.title || t("common.untitled")}
-        className="cursor-pointer rounded-lg border border-neutral-200 bg-white px-3 py-2 active:bg-neutral-50 dark:border-neutral-800 dark:bg-neutral-900 dark:active:bg-neutral-800"
+        aria-selected={selection ? selection.selected.has(row.id) : undefined}
+        className={`group relative cursor-pointer rounded-lg border bg-white px-3 py-2 select-none [-webkit-touch-callout:none] active:bg-neutral-50 dark:bg-neutral-900 dark:active:bg-neutral-800 ${
+          selection?.selected.has(row.id) ? "border-blue-500 ring-1 ring-blue-500" : "border-neutral-200 dark:border-neutral-800"
+        }`}
       >
-        <div className="font-medium">
+        {selection && <SelectBox row={row} selection={selection} className="absolute right-3 top-2.5 h-4 w-4" />}
+        <div className={`font-medium ${selection ? "pr-6" : ""}`}>
           {row.icon && <span className="mr-1">{pageIcon(row.icon)}</span>}
           {row.title ? row.title : <span className="text-neutral-400">{pageTitle("")}</span>}
         </div>
