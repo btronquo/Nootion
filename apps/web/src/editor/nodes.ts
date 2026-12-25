@@ -14,6 +14,7 @@ import { AudioBlockView } from "./AudioBlockView";
 import { FileBlockView } from "../pdf/PdfBlockView";
 import { TableOfContentsView } from "./TableOfContentsView";
 import { columnsTemplate, validWidth } from "./columnResize";
+import { closeEmptiedColumns, removeColumn } from "./emptyColumns";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { DatabaseRowsView, FavoritesListView, RecentPagesView, UpcomingEventsView } from "./HomeWidgets";
 import { TasksListView } from "../tasks/TasksWidget";
@@ -117,7 +118,8 @@ export const Callout = Node.create({
               const box = el.getBoundingClientRect();
               const left = box.left + CALLOUT_ICON_BOX.left;
               const top = box.top + CALLOUT_ICON_BOX.top;
-              const inside = event.clientX >= left && event.clientX <= left + CALLOUT_ICON_BOX.size && event.clientY >= top && event.clientY <= top + CALLOUT_ICON_BOX.size;
+              const inside =
+                event.clientX >= left && event.clientX <= left + CALLOUT_ICON_BOX.size && event.clientY >= top && event.clientY <= top + CALLOUT_ICON_BOX.size;
               if (!inside) return false;
               const pos = view.posAtDOM(el, 0) - 1;
               if (view.state.doc.nodeAt(pos)?.type.name !== "callout") return false;
@@ -154,7 +156,11 @@ export const FileAttachment = Node.create<{ preview: boolean }>({
       size: { default: 0 },
       mimeType: { default: "" },
       // A PDF shows its pages in the page, until someone who can edit it hides them.
-      preview: { default: true, parseHTML: (el) => el.dataset.preview !== "false", renderHTML: (attrs) => (attrs.preview === false ? { "data-preview": "false" } : {}) },
+      preview: {
+        default: true,
+        parseHTML: (el) => el.dataset.preview !== "false",
+        renderHTML: (attrs) => (attrs.preview === false ? { "data-preview": "false" } : {}),
+      },
     };
   },
   addNodeView() {
@@ -169,7 +175,14 @@ export const FileAttachment = Node.create<{ preview: boolean }>({
     const href = typeof url === "string" && /^(\/api\/(attachments|public)\/|https?:\/\/)/i.test(url) ? `${url}?download` : undefined;
     return [
       "a",
-      { "data-file": "", class: "file-attachment", href, target: "_blank", rel: "noopener", ...(HTMLAttributes["data-preview"] ? { "data-preview": "false" } : {}) },
+      {
+        "data-file": "",
+        class: "file-attachment",
+        href,
+        target: "_blank",
+        rel: "noopener",
+        ...(HTMLAttributes["data-preview"] ? { "data-preview": "false" } : {}),
+      },
       `📎 ${name} · ${formatSize(size)}`,
     ];
   },
@@ -318,7 +331,11 @@ export const DatabaseBlock = Node.create<{ publicToken: string | null; pageId: s
     return [{ tag: "div[data-database]", getAttrs: (el) => ({ pageId: (el as HTMLElement).dataset.database || null }) }];
   },
   renderHTML({ node, HTMLAttributes }) {
-    return ["div", mergeAttributes(HTMLAttributes, { "data-database": node.attrs.pageId ?? "" }), node.attrs.linked ? t("linkedView.name") : t("common.database")];
+    return [
+      "div",
+      mergeAttributes(HTMLAttributes, { "data-database": node.attrs.pageId ?? "" }),
+      node.attrs.linked ? t("linkedView.name") : t("common.database"),
+    ];
   },
   addNodeView() {
     // The table handles its own clicks and keys.
@@ -671,6 +688,9 @@ export const Columns = Node.create({
         },
     };
   },
+  addProseMirrorPlugins() {
+    return [closeEmptiedColumns];
+  },
   addKeyboardShortcuts() {
     return {
       // Backspace in an empty column removes it; with a single column left, its blocks take the place of the columns.
@@ -681,20 +701,15 @@ export const Columns = Node.create({
         const column = $from.node(-1);
         if (column.type.name !== "column" || $from.index(-1) !== 0) return false;
         if (column.childCount > 1 || column.firstChild!.content.size > 0 || column.firstChild!.type.name !== "paragraph") return false;
-        const columns = $from.node(-2);
         const columnsPos = $from.before(-2);
         const index = $from.index(-2);
-        const tr = editor.state.tr;
-        if (columns.childCount <= 2) {
-          const rest = columns.child(index === 0 ? 1 : 0);
-          tr.replaceWith(columnsPos, columnsPos + columns.nodeSize, rest.content);
-          tr.setSelection(TextSelection.near(tr.doc.resolve(columnsPos + 1)));
-        } else {
-          const from = $from.before(-1);
-          tr.delete(from, from + column.nodeSize);
-          // The cursor goes to the end of the previous column, or the start of the next one.
-          tr.setSelection(TextSelection.near(tr.doc.resolve(index > 0 ? from - 1 : from + 1), index > 0 ? -1 : 1));
-        }
+        const single = $from.node(-2).childCount <= 2;
+        const from = $from.before(-1);
+        const tr = removeColumn(editor.state.tr, columnsPos, index);
+        // The cursor goes to the start of what took the columns' place, or else to the end of the previous column, or
+        // the start of the next one.
+        if (single) tr.setSelection(TextSelection.near(tr.doc.resolve(columnsPos + 1)));
+        else tr.setSelection(TextSelection.near(tr.doc.resolve(index > 0 ? from - 1 : from + 1), index > 0 ? -1 : 1));
         editor.view.dispatch(tr.scrollIntoView());
         return true;
       },
