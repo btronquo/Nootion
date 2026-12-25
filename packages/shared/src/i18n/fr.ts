@@ -1951,6 +1951,7 @@ export const fr: Messages = {
   "pdf.zoomOut": "Réduire",
   "plugins.blockCrashed": "Le bloc « {block} » a planté : {error}",
   "plugins.blockDisabled": "Bloc « {block} » : le plugin « {plugin} » est désactivé.",
+  "plugins.blockMissing": "Bloc « {block} » : le plugin « {plugin} » n'est pas installé. Son contenu est conservé.",
   "plugins.broken": "Plugin illisible dans {dir} : {error}",
   "plugins.builtin": "inclus",
   "plugins.cellCrashed": "Le plugin n'a pas pu afficher cette cellule.",

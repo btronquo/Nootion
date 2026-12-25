@@ -25,6 +25,7 @@ import {
   Audio,
 } from "./nodes";
 import { pluginNodes } from "../plugins/nodes";
+import type { MissingPluginBlock } from "./contentGuard";
 import { BlockAttributes } from "./blockAttrs";
 import { HandleTargets } from "./handleTargets";
 import { ColumnResize } from "./columnResize";
@@ -51,6 +52,8 @@ export function baseExtensions(opts: {
   navigate?: (path: string) => void;
   /** Inside a synced block: the synced blocks it is in (see SyncedBlock). */
   syncedAncestors?: string[];
+  /** Blocks of plugins that aren't installed, found in the page: kept as placeholders (see useContentGuard). */
+  missingPluginBlocks?: MissingPluginBlock[];
 }): AnyExtension[] {
   return [
     StarterKit.configure({
@@ -100,7 +103,7 @@ export function baseExtensions(opts: {
     SyncedBlock.configure({ pageId: opts.publicToken ? null : (opts.pageId ?? null), ancestors: opts.syncedAncestors ?? [] }),
     ...WIDGETS.map((w) => w.configure({ publicToken: opts.publicToken ?? null, pageId: opts.publicToken ? null : (opts.pageId ?? null) })),
     WidgetCommands,
-    ...pluginNodes(opts.plugins, opts.publicToken ? null : (opts.pageId ?? null)),
+    ...pluginNodes(opts.plugins, opts.publicToken ? null : (opts.pageId ?? null), opts.missingPluginBlocks),
     BlockAttributes,
     HandleTargets,
     ColumnResize,

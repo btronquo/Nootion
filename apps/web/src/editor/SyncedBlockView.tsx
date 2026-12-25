@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { EditorContent, NodeViewWrapper, useEditor, type NodeViewProps } from "@tiptap/react";
+import { EditorContent, NodeViewWrapper, useEditor, type Editor, type NodeViewProps } from "@tiptap/react";
 import Collaboration from "@tiptap/extension-collaboration";
 import CollaborationCaret from "@tiptap/extension-collaboration-caret";
 import { HocuspocusProvider } from "@hocuspocus/provider";
@@ -18,6 +18,7 @@ import { pageTitle } from "../lib/tree";
 import { pageIcon } from "../lib/icons";
 import { useIsTouch } from "../lib/mobile";
 import { usePlugins } from "../plugins/registry";
+import { schemaKey, useContentGuard, type ContentGuard } from "./contentGuard";
 import { Popover } from "../database/Popover";
 import { baseExtensions } from "./extensions";
 import { createSuggestionExtension } from "./suggestion";
@@ -186,7 +187,13 @@ function SyncedEditor({ id, editable, ancestors, plugins }: { id: string; editab
     };
   }, [id]);
   if (!collab) return null;
-  return <InnerEditor key={id} id={id} editable={editable} ancestors={ancestors} plugins={plugins} doc={collab.doc} provider={collab.provider} />;
+  return <GuardedEditor key={id} id={id} editable={editable} ancestors={ancestors} plugins={plugins} doc={collab.doc} provider={collab.provider} />;
+}
+
+/** Built again with a new schema when the content holds blocks it doesn't have (see useContentGuard). */
+function GuardedEditor(props: Omit<Parameters<typeof InnerEditor>[0], "guard" | "onContentError">) {
+  const { guard, onContentError } = useContentGuard(props.doc);
+  return <InnerEditor key={`${guard.generation}:${schemaKey(props.plugins)}`} {...props} guard={guard} onContentError={onContentError} />;
 }
 
 /** Blocks of the "/" menu left out inside a synced block: they would make pages under its hidden page. */
@@ -199,6 +206,8 @@ function InnerEditor({
   plugins,
   doc,
   provider,
+  guard,
+  onContentError,
 }: {
   id: string;
   editable: boolean;
@@ -206,6 +215,8 @@ function InnerEditor({
   plugins: ClientPluginInfo[];
   doc: Y.Doc;
   provider: HocuspocusProvider;
+  guard: ContentGuard;
+  onContentError: (props: { editor: Editor }) => void;
 }) {
   const { user } = useSession();
   const qc = useQueryClient();
@@ -235,8 +246,18 @@ function InnerEditor({
   const editor = useEditor(
     {
       editable,
+      // Shared content the schema lacks stops the sync instead of being deleted (see useContentGuard).
+      enableContentCheck: !guard.lenient,
+      onContentError,
       extensions: [
-        ...baseExtensions({ collaborative: true, plugins, pageId: id, navigate: (path) => navigateRef.current(path), syncedAncestors: ancestors }),
+        ...baseExtensions({
+          collaborative: true,
+          plugins,
+          pageId: id,
+          navigate: (path) => navigateRef.current(path),
+          syncedAncestors: ancestors,
+          missingPluginBlocks: guard.missing,
+        }),
         Collaboration.configure({ document: doc }),
         CollaborationCaret.configure({ provider, user: { name: user?.name ?? "?", color: colorFor(user?.id ?? "") } }),
         createSuggestionExtension("slashCommands", "/", slashItems(ctx, NOT_INSIDE), t("editor.noCommand")),
@@ -257,7 +278,8 @@ function InnerEditor({
   );
   editorRef.current = editor;
   // The server was updated since this app was loaded (the page says so): no more edits until it is reloaded.
-  const outdated = useAppOutdated();
+  // Or it holds blocks this version doesn't know: it stays as it is, read-only.
+  const outdated = useAppOutdated() || guard.unknown;
   useEffect(() => {
     editor?.setEditable(editable && !outdated);
   }, [editor, editable, outdated]);

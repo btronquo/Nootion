@@ -1934,6 +1934,7 @@ export const en = {
   "pdf.zoomOut": "Zoom out",
   "plugins.blockCrashed": "The “{block}” block crashed: {error}",
   "plugins.blockDisabled": "“{block}” block: the “{plugin}” plugin is turned off.",
+  "plugins.blockMissing": "“{block}” block: the “{plugin}” plugin isn't installed. Its content is kept.",
   "plugins.broken": "Unreadable plugin in {dir}: {error}",
   "plugins.builtin": "built in",
   "plugins.cellCrashed": "The plugin couldn't draw this cell.",
