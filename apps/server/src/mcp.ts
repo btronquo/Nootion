@@ -177,16 +177,26 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
     "list_pages",
     {
       title: "List pages",
-      description: "Every page and database of a space, as a tree (parentId null at the root). Database rows are not listed: use query_database.",
+      description:
+        "Every page and database of a space, as a tree (parentId null at the root), with fullWidth and locked when set. Database rows are not listed: use query_database.",
       inputSchema: { spaceId: id("space") },
       annotations: read,
     },
     async ({ spaceId }) => {
-      const { pages } = await call<{ pages: { id: string; parentId: string | null; kind: string; title: string; icon: string | null }[] }>(
-        "GET",
-        `/workspaces/${encodeURIComponent(spaceId)}/pages`,
+      const { pages } = await call<{
+        pages: { id: string; parentId: string | null; kind: string; title: string; icon: string | null; fullWidth: boolean; locked: boolean }[];
+      }>("GET", `/workspaces/${encodeURIComponent(spaceId)}/pages`);
+      return json(
+        pages.map((p) => ({
+          id: p.id,
+          parentId: p.parentId,
+          kind: p.kind,
+          title: p.title,
+          ...(p.icon ? { icon: p.icon } : {}),
+          ...(p.fullWidth ? { fullWidth: true } : {}),
+          ...(p.locked ? { locked: true } : {}),
+        })),
       );
-      return json(pages.map((p) => ({ id: p.id, parentId: p.parentId, kind: p.kind, title: p.title, ...(p.icon ? { icon: p.icon } : {}) })));
     },
   );
 
@@ -295,16 +305,18 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
         parentId: z.string().nullable().optional().describe("The parent page's id; none for the root of the space."),
         title: z.string().max(500),
         icon: z.string().max(16).optional().describe("An emoji."),
+        fullWidth: z.boolean().optional().describe("Use the whole window width; by default, as you chose in My account › Appearance."),
         markdown: markdown.optional(),
       },
       annotations: write,
     },
-    async ({ spaceId, parentId, title, icon, markdown: md }) => {
+    async ({ spaceId, parentId, title, icon, fullWidth, markdown: md }) => {
       const { page } = await call<{ page: { id: string } }>("POST", "/pages", {
         workspaceId: spaceId,
         parentId: parentId ?? null,
         title,
         ...(icon ? { icon } : {}),
+        ...(fullWidth !== undefined ? { fullWidth } : {}),
         ...(md ? { markdown: md } : {}),
       });
       return json({ id: page.id, created: true });
@@ -333,13 +345,21 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
   tool(
     "update_page",
     {
-      title: "Rename a page",
-      description: "Changes a page's title or icon.",
-      inputSchema: { pageId: id("page"), title: z.string().max(500).optional(), icon: z.string().max(16).nullable().optional() },
+      title: "Change a page",
+      description: "Changes a page's title, icon or settings: full width, font, and a database's description. Settings not given stay as they are.",
+      inputSchema: {
+        pageId: id("page"),
+        title: z.string().max(500).optional(),
+        icon: z.string().max(16).nullable().optional(),
+        fullWidth: z.boolean().optional().describe("Use the whole window width instead of a centered column."),
+        font: z.string().max(100).nullable().optional().describe("sans, serif, mono, or a custom font of the server; null follows the server's default."),
+        description: z.string().max(2000).optional().describe("Databases only: the few lines shown under the title."),
+      },
       annotations: { ...write, idempotentHint: true },
     },
-    async ({ pageId, title, icon }) => {
-      await call("PATCH", `/pages/${encodeURIComponent(pageId)}`, { ...(title !== undefined ? { title } : {}), ...(icon !== undefined ? { icon } : {}) });
+    async ({ pageId, ...changes }) => {
+      const body = Object.fromEntries(Object.entries(changes).filter(([, v]) => v !== undefined));
+      await call("PATCH", `/pages/${encodeURIComponent(pageId)}`, body);
       return json({ ok: true });
     },
   );
