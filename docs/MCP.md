@@ -51,6 +51,7 @@ Agents that only know OAuth connect as Claude does above.
 
 | Tool | What it does |
 | --- | --- |
+| `whoami` | The user it acts as (id, name, role) and what the connection may reach: its user id fills a person column or the author filter of `search`. |
 | `search` | Searches titles, content, values of database rows and attached files (PDFs, scans); filters: space, kind, database, author, edited since. |
 | `list_spaces`, `list_pages` | The spaces it can reach, and the tree of pages and databases of one. |
 | `read_page` | A page as Markdown, with its place in the tree; for a database row, its cell values too. |
