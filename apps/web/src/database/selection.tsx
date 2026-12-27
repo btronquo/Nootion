@@ -5,6 +5,7 @@ import type { useDatabaseActions } from "./hooks";
 import { Popover } from "./Popover";
 import { PropertyIcon } from "./icons";
 import { OptionChip } from "./OptionPicker";
+import { PersonPicker, RelatedRowsPicker } from "./Cell";
 import { askConfirm } from "../lib/confirm";
 
 /** The rows ticked in a view, shared by the table, the board, the gallery and the list. */
@@ -126,7 +127,7 @@ export function useCardSelect(selection: RowSelection | undefined) {
 }
 
 /** Types whose value can be set on all the selected rows at once. */
-const BULK_TYPES: readonly PropertyType[] = ["checkbox", "select", "status", "multi_select"];
+const BULK_TYPES: readonly PropertyType[] = ["checkbox", "select", "status", "multi_select", "relation", "person"];
 export const canBulkEdit = (p: DatabaseProperty) => BULK_TYPES.includes(p.type);
 
 type Actions = ReturnType<typeof useDatabaseActions>;
@@ -267,7 +268,7 @@ export function BulkEdit({
           {clear}
         </>
       )}
-      {prop.type === "multi_select" && (
+      {(prop.type === "multi_select" || prop.type === "relation" || prop.type === "person") && (
         <>
           <div role="radiogroup" className="mx-1 mb-1 flex rounded bg-neutral-100 p-0.5 text-xs dark:bg-neutral-800">
             {(["add", "remove", "set"] as const).map((m) => (
@@ -282,23 +283,27 @@ export function BulkEdit({
               </button>
             ))}
           </div>
-          <div className="max-h-60 overflow-y-auto">
-            {options.map((o) => {
-              const on = picked.includes(o.id);
-              return (
-                <button
-                  key={o.id}
-                  role="checkbox"
-                  aria-checked={on}
-                  onClick={() => setPicked((p) => (on ? p.filter((x) => x !== o.id) : [...p, o.id]))}
-                  className={item}
-                >
-                  <span className="flex w-4 justify-center text-blue-600">{on && <Check size={14} />}</span>
-                  <OptionChip option={o} />
-                </button>
-              );
-            })}
-          </div>
+          {prop.type === "relation" && <RelatedRowsPicker databaseId={prop.config.databaseId ?? ""} selected={picked} onChange={setPicked} />}
+          {prop.type === "person" && <PersonPicker selected={picked} onChange={setPicked} />}
+          {prop.type === "multi_select" && (
+            <div className="max-h-60 overflow-y-auto">
+              {options.map((o) => {
+                const on = picked.includes(o.id);
+                return (
+                  <button
+                    key={o.id}
+                    role="checkbox"
+                    aria-checked={on}
+                    onClick={() => setPicked((p) => (on ? p.filter((x) => x !== o.id) : [...p, o.id]))}
+                    className={item}
+                  >
+                    <span className="flex w-4 justify-center text-blue-600">{on && <Check size={14} />}</span>
+                    <OptionChip option={o} />
+                  </button>
+                );
+              })}
+            </div>
+          )}
           <button
             disabled={!picked.length && mode !== "set"}
             onClick={() => onApply(prop.id, picked.length ? picked : null, mode)}

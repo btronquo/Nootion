@@ -2461,7 +2461,7 @@ export const en = {
   "selection.edit": "Edit",
   "selection.editTitle": "Change a property on the selected rows",
   "selection.pickProperty": "Property to change",
-  "selection.noProperty": "No property of a type that can be changed here (checkbox, select, status, multi-select).",
+  "selection.noProperty": "No property of a type that can be changed here (checkbox, select, status, multi-select, relation, person).",
   "selection.checked": "Checked",
   "selection.unchecked": "Unchecked",
   "selection.clearValue": "Clear",

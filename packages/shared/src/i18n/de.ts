@@ -2485,7 +2485,7 @@ export const de: Catalogue = {
   "selection.edit": "Bearbeiten",
   "selection.editTitle": "Eine Eigenschaft der ausgewählten Zeilen ändern",
   "selection.pickProperty": "Zu ändernde Eigenschaft",
-  "selection.noProperty": "Keine Eigenschaft eines hier änderbaren Typs (Kontrollkästchen, Auswahl, Status, Mehrfachauswahl).",
+  "selection.noProperty": "Keine Eigenschaft eines hier änderbaren Typs (Kontrollkästchen, Auswahl, Status, Mehrfachauswahl, Relation, Person).",
   "selection.checked": "Angehakt",
   "selection.unchecked": "Nicht angehakt",
   "selection.clearValue": "Leeren",

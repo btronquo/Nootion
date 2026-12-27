@@ -744,11 +744,13 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
     if (!prop) throw new HttpError(400, "unknown_property", t("error.unknownProperty"));
     // Titles stay each row's own; files belong to the row they were uploaded to (they can only be cleared).
     if (prop.type === "title" || (prop.type === "file" && input.value != null)) throw new HttpError(400, "invalid_value", t("error.invalidValue", { name: prop.name }));
-    if (input.mode !== "set" && prop.type !== "multi_select") throw new HttpError(400, "invalid_value", t("error.invalidValue", { name: prop.name }));
-    const raw = prop.type === "multi_select" && typeof input.value === "string" ? [input.value] : (input.value ?? null);
+    // Lists (options, rows of a relation, people) can also have values added to or removed from each row's own.
+    const list = prop.type === "multi_select" || prop.type === "relation" || prop.type === "person";
+    if (input.mode !== "set" && !list) throw new HttpError(400, "invalid_value", t("error.invalidValue", { name: prop.name }));
+    const raw = list && typeof input.value === "string" ? [input.value] : (input.value ?? null);
     const given = valuesByIds(properties, { [prop.id]: raw })[prop.id];
     checkRelationAccess(user.id, properties, { [prop.id]: given });
-    // Each row's new value: the one given, or (multi-select) its own options with the given ones added or removed.
+    // Each row's new value: the one given, or (a list) its own values with the given ones added or removed.
     const planned = ids.map((rowId) => {
       let value = given;
       if (input.mode !== "set") {
