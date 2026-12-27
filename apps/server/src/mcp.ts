@@ -7,10 +7,11 @@ import type { CallToolResult, ToolAnnotations } from "@modelcontextprotocol/sdk/
 import { OPTION_COLORS, SEARCH_KINDS, uniqueIdText, type CellValue, type DatabaseProperty, type RelatedRow, type WorkspaceSummary } from "@nootion/shared";
 import { findTokenUser, type TokenScope } from "./api-tokens.js";
 
-const VERSION = "1.2.0";
+const VERSION = "1.3.0";
 
 const INSTRUCTIONS = `Nootion is a self-hosted notes and databases app, like Notion. Content is organised in spaces; a space holds a tree of pages.
 A page can be a plain page, a database (a table whose rows are pages with cell values) or a database row.
+whoami tells who you act as: your user id fills a person column or the author filter of search.
 Find things with search or list_pages, read pages as Markdown with read_page, and query databases with query_database.
 Columns and select options are named by their names. Changes show at once to people who have the page open, and each version you write is kept in the page's history, marked with your name.
 Prefer append_to_page to add to a page; replace_page_content rewrites all of it.`;
@@ -152,7 +153,7 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
         space_id: z.string().optional().describe("Only in this space (see list_spaces)."),
         kind: z.enum(SEARCH_KINDS).optional().describe("Only pages, databases, database rows or attached files."),
         database_id: z.string().optional().describe("Only rows of this database."),
-        author_id: z.string().optional().describe("Only pages created (files: added) by this person."),
+        author_id: z.string().optional().describe("Only pages created (files: added) by this person: a user id (yours: see whoami)."),
         edited_since: z
           .string()
           .regex(/^(\d{1,4}d|\d{4}-\d{2}-\d{2})$/)
@@ -167,6 +168,27 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
       const filters = { workspaceId: space_id, kind, databaseId: database_id, authorId: author_id, editedSince: edited_since };
       for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value);
       return json((await call<{ results: unknown[] }>("GET", `/search?${params}`)).results);
+    },
+  );
+
+  tool(
+    "whoami",
+    {
+      title: "Who am I",
+      description:
+        "The user this connection acts as (pages it writes are marked with their name): id, name, e-mail and role, and what the connection may do: the spaces it reaches and whether it is read-only.",
+      inputSchema: {},
+      annotations: read,
+    },
+    async () => {
+      const { user } = await call<{ user: { id: string; name: string; email: string; role: string } }>("GET", "/auth/me");
+      return json({
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        connection: { name: scope.name, spaceIds: scope.workspaceIds, readOnly: scope.readOnly },
+      });
     },
   );
 

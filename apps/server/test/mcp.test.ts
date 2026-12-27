@@ -49,6 +49,16 @@ describe("MCP server", () => {
     expect(bad.headers.get("www-authenticate")).toContain('error="invalid_token"');
   });
 
+  it("tells who the connection acts as (#147)", async () => {
+    const client = await connect(await token([personal], true));
+    const me = (await boris.get("/api/auth/me")).json().user;
+    const who = (await call(client, "whoami")).json();
+    expect(who).toMatchObject({ id: me.id, name: "Boris", role: "admin", connection: { name: "Claude", spaceIds: [personal], readOnly: true } });
+    const page = (await boris.post("/api/pages", { workspaceId: personal, parentId: null, title: "Mine" })).json().page;
+    const found = (await call(client, "search", { author_id: who.id })).json();
+    expect(found.map((r: { id: string }) => r.id)).toContain(page.id);
+  });
+
   it("gives read-only tokens the reading tools only", async () => {
     const client = await connect(await token([personal], true));
     const names = (await client.listTools()).tools.map((t) => t.name);
