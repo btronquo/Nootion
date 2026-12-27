@@ -92,6 +92,12 @@ interface QueryAnswer {
   people: Record<string, string>;
   related: Record<string, RelatedRow>;
 }
+interface RowAnswer {
+  properties: DatabaseProperty[];
+  row: { id: string; title: string; values: Record<string, CellValue> };
+  people: Record<string, string>;
+  related: Record<string, RelatedRow>;
+}
 
 const id = (what: string) => z.string().min(1).describe(`The ${what}'s id.`);
 const markdown = z.string().max(2_000_000).describe("Content in Markdown: headings, lists, to-dos (- [ ]), quotes, code, tables, links, images.");
@@ -214,10 +220,10 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
         updatedAt: page.updatedAt,
       };
       if (page.kind === "row" && page.parentId) {
-        const db = await call<QueryAnswer>("POST", `/databases/${encodeURIComponent(page.parentId)}/query`, { limit: 1000 });
-        const row = db.rows.find((r) => r.id === page.id);
+        // The row on its own: a query only returns a page of rows, and this one may be past it.
+        const r = await call<RowAnswer>("GET", `/databases/${encodeURIComponent(page.parentId)}/rows/${pid}`);
         head.databaseId = page.parentId;
-        if (row) head.values = readable(db.properties, row.values, db.people, db.related);
+        head.values = readable(r.properties, r.row.values, r.people, r.related);
       }
       return text(`${JSON.stringify(head, null, 1)}\n\n${content.markdown}`);
     },
