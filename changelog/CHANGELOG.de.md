@@ -3,6 +3,35 @@
 Übersetzung der Versionshinweise aus [CHANGELOG.md](../CHANGELOG.md), angezeigt im Fenster „Neu in Nootion“ nach einem
 Update. Eine Version, die hier fehlt, wird auf Englisch angezeigt.
 
+## [6.4.0] - 2026-12-27
+
+### Added
+
+- Datenbanken: Die Aktion **Bearbeiten** der Auswahlleiste ändert auch Relations- und Personenspalten in allen
+  ausgewählten Zeilen: verknüpfte Zeilen oder Personen zu denen jeder Zeile hinzufügen, welche entfernen, sie ersetzen
+  oder leeren; eine beidseitige Relation folgt auf der anderen Seite (#150).
+- Mein Konto › Darstellung › **Neue Seiten in voller Breite anlegen**: Seiten, Datenbanken, Datenbankzeilen,
+  Posteingangsnotizen und Tagesnotizen, die Sie anlegen, starten in voller Breite, statt Volle Breite Seite für Seite
+  einzuschalten (#146). Jede Seite lässt sich weiterhin über ihr Menü umstellen.
+- Per MCP verbundene Assistenten: Das Werkzeug `whoami` sagt, in wessen Namen die Verbindung handelt (ID, Name, Rolle)
+  und was sie erreicht, um sich in eine Personenspalte einzutragen oder eine Suche nach Autor zu filtern (#147).
+  `update_page` ändert auch die volle Breite, die Schrift und die Beschreibung einer Datenbank, und die
+  Schreibwerkzeuge nehmen das JSON des Editors (`content`) für das, was Markdown nicht ausdrücken kann; `read_page`
+  liefert es mit `format: "json"`.
+- API: Die Seitenliste eines Bereichs nennt zu jeder Seite `fullWidth`, `locked`, `font` und `description`, und eine
+  neue Datenbankzeile nimmt neben `markdown` auch `content` (das JSON des Editors).
+
+### Fixed
+
+- Desktop-App unter macOS: Der Bereich auf diesem Computer öffnet sich beim Start, statt
+  `{"error":"not_found","message":"Not found"}` anzuzeigen (#151).
+- Markdown, das über die API und die MCP-Werkzeuge geschickt wird, behält Hervorhebungsblöcke (`> [!note]` oder ein
+  Zitat, das mit einem Emoji beginnt), `<details>`-Aufklappblöcke, `==Markierungen==` und `<u>Unterstreichungen</u>`,
+  wie es der Import von Dateien schon tat: Eine als Markdown exportierte und zurückgeschickte Seite behält ihr
+  Layout (#145).
+- MCP: `read_page` zeigt die Werte jeder Datenbankzeile; in einer Datenbank mit mehr als 1000 Zeilen sahen die Zeilen
+  nach den ersten tausend wie gewöhnliche Seiten aus (#148).
+
 ## [6.3.1] - 2026-12-25
 
 ### Fixed

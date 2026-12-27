@@ -3,6 +3,34 @@
 Traduction des notes de version de [CHANGELOG.md](../CHANGELOG.md), affichée dans la fenêtre « Quoi de neuf dans Nootion » après
 une mise à jour. Une version absente de ce fichier s'affiche en anglais.
 
+## [6.4.0] - 2026-12-27
+
+### Added
+
+- Bases de données : l'action **Modifier** de la barre de sélection change aussi les colonnes de relation et de personne
+  sur toutes les lignes sélectionnées : ajouter des lignes liées ou des personnes à celles de chaque ligne, en retirer,
+  les remplacer ou les vider ; une relation dans les deux sens suit de l'autre côté (#150).
+- Mon compte › Apparence › **Créer les pages en pleine largeur** : les pages, bases de données, lignes de base, notes de
+  la boîte de réception et notes du jour que vous créez démarrent en pleine largeur, au lieu d'activer Pleine largeur
+  page après page (#146). Chaque page reste réglable dans son menu.
+- Assistants connectés en MCP : un outil `whoami` indique au nom de quel utilisateur agit la connexion (id, nom, rôle)
+  et ce qu'elle peut atteindre, pour se mettre dans une colonne Personne ou filtrer une recherche par auteur (#147).
+  `update_page` change aussi la pleine largeur, la police et la description d'une base, et les outils d'écriture
+  acceptent le JSON de l'éditeur (`content`) pour ce que le Markdown ne sait pas dire ; `read_page` le donne avec
+  `format: "json"`.
+- API : la liste des pages d'un espace donne pour chaque page `fullWidth`, `locked`, `font` et `description`, et une
+  nouvelle ligne de base accepte `content` (le JSON de l'éditeur) en plus de `markdown`.
+
+### Fixed
+
+- Appli de bureau sur macOS : l'espace sur cet ordinateur s'ouvre au lancement au lieu d'afficher
+  `{"error":"not_found","message":"Not found"}` (#151).
+- Le Markdown envoyé par l'API et les outils MCP garde les blocs mis en évidence (`> [!note]`, ou une citation qui
+  commence par un emoji), les blocs dépliables `<details>`, le `==surlignage==` et le `<u>soulignement</u>`, comme
+  l'import de fichiers le faisait déjà : une page exportée en Markdown puis renvoyée garde sa mise en page (#145).
+- MCP : `read_page` montre les valeurs de n'importe quelle ligne de base ; dans une base de plus de 1000 lignes, celles
+  au-delà du millier ressemblaient à des pages ordinaires (#148).
+
 ## [6.3.1] - 2026-12-25
 
 ### Fixed
