@@ -130,11 +130,23 @@ export function purgeOrphanViews(db: Db, now = Date.now()): number {
 }
 
 /** Creates the page holding the database, its title column and a first table view. */
-export function createDatabase(db: Db, input: { workspaceId: string; parentId: string | null; title: string; position: number; userId: string }) {
+export function createDatabase(
+  db: Db,
+  input: { workspaceId: string; parentId: string | null; title: string; position: number; userId: string; fullWidth?: boolean },
+) {
   return db.transaction((tx) => {
     const id = randomUUID();
     tx.insert(pages)
-      .values({ id, kind: "database", workspaceId: input.workspaceId, parentId: input.parentId, title: input.title, position: input.position, createdBy: input.userId })
+      .values({
+        id,
+        kind: "database",
+        workspaceId: input.workspaceId,
+        parentId: input.parentId,
+        title: input.title,
+        fullWidth: input.fullWidth ?? false,
+        position: input.position,
+        createdBy: input.userId,
+      })
       .run();
     tx.insert(databaseProperties).values({ id: randomUUID(), databaseId: id, name: t("database.defaultTitle"), type: "title", position: 0 }).run();
     tx.insert(databaseProperties).values({ id: randomUUID(), databaseId: id, name: t("database.defaultTags"), type: "multi_select", config: { options: [] }, position: 1 }).run();

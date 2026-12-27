@@ -7,10 +7,11 @@ import type { CallToolResult, ToolAnnotations } from "@modelcontextprotocol/sdk/
 import { OPTION_COLORS, SEARCH_KINDS, uniqueIdText, type CellValue, type DatabaseProperty, type RelatedRow, type WorkspaceSummary } from "@nootion/shared";
 import { findTokenUser, type TokenScope } from "./api-tokens.js";
 
-const VERSION = "1.2.0";
+const VERSION = "1.3.0";
 
 const INSTRUCTIONS = `Nootion is a self-hosted notes and databases app, like Notion. Content is organised in spaces; a space holds a tree of pages.
 A page can be a plain page, a database (a table whose rows are pages with cell values) or a database row.
+whoami tells who you act as: your user id fills a person column or the author filter of search.
 Find things with search or list_pages, read pages as Markdown with read_page, and query databases with query_database.
 Columns and select options are named by their names. Changes show at once to people who have the page open, and each version you write is kept in the page's history, marked with your name.
 Prefer append_to_page to add to a page; replace_page_content rewrites all of it.`;
@@ -92,9 +93,25 @@ interface QueryAnswer {
   people: Record<string, string>;
   related: Record<string, RelatedRow>;
 }
+interface RowAnswer {
+  properties: DatabaseProperty[];
+  row: { id: string; title: string; values: Record<string, CellValue> };
+  people: Record<string, string>;
+  related: Record<string, RelatedRow>;
+}
 
 const id = (what: string) => z.string().min(1).describe(`The ${what}'s id.`);
-const markdown = z.string().max(2_000_000).describe("Content in Markdown: headings, lists, to-dos (- [ ]), quotes, code, tables, links, images.");
+const markdown = z
+  .string()
+  .max(2_000_000)
+  .describe(
+    "Content in Markdown: headings, lists, to-dos (- [ ]), quotes, code, tables, links, images, equations ($x^2$), callouts (> [!note] text, > [!warning] text, or > 💡 text), toggles (<details><summary>Title</summary> … </details>), ==highlight== and <u>underline</u>.",
+  );
+const content = z
+  .record(z.string(), z.unknown())
+  .describe(
+    'Instead of markdown, for what Markdown can\'t say (colours, columns, mentions, dates…): the editor\'s JSON, a ProseMirror document {"type": "doc", "content": [...]}. Read a page with read_page and format "json" to see how its blocks are written.',
+  );
 const cellValues = z
   .record(z.string(), z.unknown())
   .describe(
@@ -114,6 +131,13 @@ const filterSchema = z.object({
       "Text, number, option name, a date (2026-11-15, today, tomorrow, one_week_ago…), between: 2026-11-01/2026-11-30; within (relative to today): this:week, this:month, past:7:day, next:2:week…; person: a user id or me.",
     ),
 });
+
+/** The body of a content request: the Markdown, or else the editor's JSON. */
+function contentBody(md: string | undefined, doc: Record<string, unknown> | undefined) {
+  if (md !== undefined) return { markdown: md };
+  if (doc !== undefined) return { content: doc };
+  throw new ApiError("Give the content as markdown, or as content (the editor's JSON).");
+}
 
 /** The tools a token gets: reading always, writing unless it is read-only. */
 function buildServer(call: Call, scope: TokenScope): McpServer {
@@ -146,7 +170,7 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
         space_id: z.string().optional().describe("Only in this space (see list_spaces)."),
         kind: z.enum(SEARCH_KINDS).optional().describe("Only pages, databases, database rows or attached files."),
         database_id: z.string().optional().describe("Only rows of this database."),
-        author_id: z.string().optional().describe("Only pages created (files: added) by this person."),
+        author_id: z.string().optional().describe("Only pages created (files: added) by this person: a user id (yours: see whoami)."),
         edited_since: z
           .string()
           .regex(/^(\d{1,4}d|\d{4}-\d{2}-\d{2})$/)
@@ -165,6 +189,27 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
   );
 
   tool(
+    "whoami",
+    {
+      title: "Who am I",
+      description:
+        "The user this connection acts as (pages it writes are marked with their name): id, name, e-mail and role, and what the connection may do: the spaces it reaches and whether it is read-only.",
+      inputSchema: {},
+      annotations: read,
+    },
+    async () => {
+      const { user } = await call<{ user: { id: string; name: string; email: string; role: string } }>("GET", "/auth/me");
+      return json({
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        connection: { name: scope.name, spaceIds: scope.workspaceIds, readOnly: scope.readOnly },
+      });
+    },
+  );
+
+  tool(
     "list_spaces",
     { title: "List spaces", description: "The spaces this connection can reach, with your role in each.", inputSchema: {}, annotations: read },
     async () => {
@@ -177,16 +222,26 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
     "list_pages",
     {
       title: "List pages",
-      description: "Every page and database of a space, as a tree (parentId null at the root). Database rows are not listed: use query_database.",
+      description:
+        "Every page and database of a space, as a tree (parentId null at the root), with fullWidth and locked when set. Database rows are not listed: use query_database.",
       inputSchema: { spaceId: id("space") },
       annotations: read,
     },
     async ({ spaceId }) => {
-      const { pages } = await call<{ pages: { id: string; parentId: string | null; kind: string; title: string; icon: string | null }[] }>(
-        "GET",
-        `/workspaces/${encodeURIComponent(spaceId)}/pages`,
+      const { pages } = await call<{
+        pages: { id: string; parentId: string | null; kind: string; title: string; icon: string | null; fullWidth: boolean; locked: boolean }[];
+      }>("GET", `/workspaces/${encodeURIComponent(spaceId)}/pages`);
+      return json(
+        pages.map((p) => ({
+          id: p.id,
+          parentId: p.parentId,
+          kind: p.kind,
+          title: p.title,
+          ...(p.icon ? { icon: p.icon } : {}),
+          ...(p.fullWidth ? { fullWidth: true } : {}),
+          ...(p.locked ? { locked: true } : {}),
+        })),
       );
-      return json(pages.map((p) => ({ id: p.id, parentId: p.parentId, kind: p.kind, title: p.title, ...(p.icon ? { icon: p.icon } : {}) })));
     },
   );
 
@@ -195,17 +250,20 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
     {
       title: "Read a page",
       description:
-        "A page's title, place and content as Markdown. For a database row, also its cell values. For a database, use get_database and query_database.",
-      inputSchema: { pageId: id("page") },
+        "A page's title, place and content as Markdown (or as the editor's JSON). For a database row, also its cell values. For a database, use get_database and query_database.",
+      inputSchema: {
+        pageId: id("page"),
+        format: z.enum(["markdown", "json"]).optional().describe("json: the content as the editor's JSON, as the content argument of the writing tools takes it."),
+      },
       annotations: read,
     },
-    async ({ pageId }) => {
+    async ({ pageId, format }) => {
       const pid = encodeURIComponent(pageId);
       const { page } = await call<{
         page: { id: string; kind: string; title: string; parentId: string | null; breadcrumb: { title: string }[]; updatedAt: string };
       }>("GET", `/pages/${pid}`);
       if (page.kind === "database") return text(`"${page.title}" is a database: use get_database and query_database with id ${page.id}.`);
-      const content = await call<{ markdown: string }>("GET", `/pages/${pid}/content`);
+      const body = await call<{ markdown: string; content: unknown }>("GET", `/pages/${pid}/content`);
       const head: Record<string, unknown> = {
         id: page.id,
         title: page.title,
@@ -214,12 +272,12 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
         updatedAt: page.updatedAt,
       };
       if (page.kind === "row" && page.parentId) {
-        const db = await call<QueryAnswer>("POST", `/databases/${encodeURIComponent(page.parentId)}/query`, { limit: 1000 });
-        const row = db.rows.find((r) => r.id === page.id);
+        // The row on its own: a query only returns a page of rows, and this one may be past it.
+        const r = await call<RowAnswer>("GET", `/databases/${encodeURIComponent(page.parentId)}/rows/${pid}`);
         head.databaseId = page.parentId;
-        if (row) head.values = readable(db.properties, row.values, db.people, db.related);
+        head.values = readable(r.properties, r.row.values, r.people, r.related);
       }
-      return text(`${JSON.stringify(head, null, 1)}\n\n${content.markdown}`);
+      return text(`${JSON.stringify(head, null, 1)}\n\n${format === "json" ? JSON.stringify(body.content) : body.markdown}`);
     },
   );
 
@@ -295,17 +353,20 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
         parentId: z.string().nullable().optional().describe("The parent page's id; none for the root of the space."),
         title: z.string().max(500),
         icon: z.string().max(16).optional().describe("An emoji."),
+        fullWidth: z.boolean().optional().describe("Use the whole window width; by default, as you chose in My account › Appearance."),
         markdown: markdown.optional(),
+        content: content.optional(),
       },
       annotations: write,
     },
-    async ({ spaceId, parentId, title, icon, markdown: md }) => {
+    async ({ spaceId, parentId, title, icon, fullWidth, markdown: md, content: doc }) => {
       const { page } = await call<{ page: { id: string } }>("POST", "/pages", {
         workspaceId: spaceId,
         parentId: parentId ?? null,
         title,
         ...(icon ? { icon } : {}),
-        ...(md ? { markdown: md } : {}),
+        ...(fullWidth !== undefined ? { fullWidth } : {}),
+        ...(md ? { markdown: md } : doc ? { content: doc } : {}),
       });
       return json({ id: page.id, created: true });
     },
@@ -333,13 +394,21 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
   tool(
     "update_page",
     {
-      title: "Rename a page",
-      description: "Changes a page's title or icon.",
-      inputSchema: { pageId: id("page"), title: z.string().max(500).optional(), icon: z.string().max(16).nullable().optional() },
+      title: "Change a page",
+      description: "Changes a page's title, icon or settings: full width, font, and a database's description. Settings not given stay as they are.",
+      inputSchema: {
+        pageId: id("page"),
+        title: z.string().max(500).optional(),
+        icon: z.string().max(16).nullable().optional(),
+        fullWidth: z.boolean().optional().describe("Use the whole window width instead of a centered column."),
+        font: z.string().max(100).nullable().optional().describe("sans, serif, mono, or a custom font of the server; null follows the server's default."),
+        description: z.string().max(2000).optional().describe("Databases only: the few lines shown under the title."),
+      },
       annotations: { ...write, idempotentHint: true },
     },
-    async ({ pageId, title, icon }) => {
-      await call("PATCH", `/pages/${encodeURIComponent(pageId)}`, { ...(title !== undefined ? { title } : {}), ...(icon !== undefined ? { icon } : {}) });
+    async ({ pageId, ...changes }) => {
+      const body = Object.fromEntries(Object.entries(changes).filter(([, v]) => v !== undefined));
+      await call("PATCH", `/pages/${encodeURIComponent(pageId)}`, body);
       return json({ ok: true });
     },
   );
@@ -348,12 +417,12 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
     "append_to_page",
     {
       title: "Add to a page",
-      description: "Adds Markdown at the end of a page or database row.",
-      inputSchema: { pageId: id("page"), markdown },
+      description: "Adds Markdown (or the editor's JSON) at the end of a page or database row.",
+      inputSchema: { pageId: id("page"), markdown: markdown.optional(), content: content.optional() },
       annotations: write,
     },
-    async ({ pageId, markdown: md }) => {
-      await call("POST", `/pages/${encodeURIComponent(pageId)}/content`, { markdown: md });
+    async ({ pageId, markdown: md, content: doc }) => {
+      await call("POST", `/pages/${encodeURIComponent(pageId)}/content`, contentBody(md, doc));
       return json({ ok: true });
     },
   );
@@ -362,12 +431,13 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
     "replace_page_content",
     {
       title: "Rewrite a page",
-      description: "Replaces all of a page's content with this Markdown. The previous content stays in the page's history. Read the page first.",
-      inputSchema: { pageId: id("page"), markdown },
+      description:
+        "Replaces all of a page's content with this Markdown (or the editor's JSON). The previous content stays in the page's history. Read the page first.",
+      inputSchema: { pageId: id("page"), markdown: markdown.optional(), content: content.optional() },
       annotations: { ...write, destructiveHint: true, idempotentHint: true },
     },
-    async ({ pageId, markdown: md }) => {
-      await call("PUT", `/pages/${encodeURIComponent(pageId)}/content`, { markdown: md });
+    async ({ pageId, markdown: md, content: doc }) => {
+      await call("PUT", `/pages/${encodeURIComponent(pageId)}/content`, contentBody(md, doc));
       return json({ ok: true });
     },
   );
@@ -443,14 +513,14 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
     "add_database_row",
     {
       title: "Add a row",
-      description: "Adds a row to a database, with its cell values by column name and, optionally, page content in Markdown.",
-      inputSchema: { databaseId: id("database"), values: cellValues, markdown: markdown.optional() },
+      description: "Adds a row to a database, with its cell values by column name and, optionally, page content in Markdown (or the editor's JSON).",
+      inputSchema: { databaseId: id("database"), values: cellValues, markdown: markdown.optional(), content: content.optional() },
       annotations: write,
     },
-    async ({ databaseId, values, markdown: md }) => {
+    async ({ databaseId, values, markdown: md, content: doc }) => {
       const { row } = await call<{ row: { id: string } }>("POST", `/databases/${encodeURIComponent(databaseId)}/rows`, {
         values,
-        ...(md ? { markdown: md } : {}),
+        ...(md ? { markdown: md } : doc ? { content: doc } : {}),
       });
       return json({ id: row.id, created: true });
     },

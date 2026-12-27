@@ -21,7 +21,9 @@ const TICKET_TTL_MS = 60_000;
  * 2. Its window opens `GET /api/desktop/session?ticket=…`, which signs in (creating the account on the first launch)
  *    and goes to the home page.
  *
- * The token never goes through the web view or the logs; a ticket that shows up in a log has already been used.
+ * The token never goes through the web view or the logs. A ticket only works for a minute: a web view may open the
+ * same address twice (macOS' does, issue #151), so it can be used again within that minute instead of failing with
+ * "Not found" the second time. And a window that is already signed in goes to the home page, whatever its ticket.
  */
 export const desktopRoutes: FastifyPluginAsync = async (app) => {
   const desktop = app.config.desktop;
@@ -54,8 +56,13 @@ export const desktopRoutes: FastifyPluginAsync = async (app) => {
   app.get<{ Querystring: { ticket?: string } }>("/session", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (req, reply) => {
     const ticket = req.query.ticket ?? "";
     const exp = tickets.get(ticket);
-    tickets.delete(ticket);
-    if (!exp || exp < Date.now()) throw new HttpError(404, "not_found", "Not found");
+    if (!exp || exp < Date.now()) {
+      tickets.delete(ticket);
+      // Opened again later (a reload, the window restored): the session it started is still there.
+      if (req.user) return reply.redirect("/");
+      throw new HttpError(404, "not_found", "Not found");
+    }
+    if (req.user) return reply.redirect("/");
 
     // The person using this computer: the first administrator, or a new account on the first launch.
     let user = app.db.select().from(users).where(eq(users.role, "admin")).orderBy(asc(users.createdAt)).limit(1).get();

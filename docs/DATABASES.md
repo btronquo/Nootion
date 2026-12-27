@@ -164,8 +164,9 @@ In a timeline the box is beside the row's title. While some are ticked, a click 
 unticks it instead of opening it, and a bar above the view offers:
 
 - **Edit**: pick a column, then the value every ticked row gets. Checkbox columns are ticked or unticked; select and
-  status columns take one option; multi-select columns can **add** options to the ones each row has, **remove** some,
-  or **replace** them all. **Clear** empties the column on every ticked row.
+  status columns take one option; multi-select, relation and person columns can **add** options, related rows or
+  people to the ones each row has, **remove** some, or **replace** them all (a two-way relation follows on the other
+  side). **Clear** empties the column on every ticked row.
 - **Select all**: ticks every row the view shows, so only the rows its filters and search leave.
 - **Delete** moves the rows to the trash, and the cross (or **Escape**) unticks them all.
 

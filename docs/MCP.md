@@ -51,15 +51,16 @@ Agents that only know OAuth connect as Claude does above.
 
 | Tool | What it does |
 | --- | --- |
+| `whoami` | The user it acts as (id, name, role) and what the connection may reach: its user id fills a person column or the author filter of `search`. |
 | `search` | Searches titles, content, values of database rows and attached files (PDFs, scans); filters: space, kind, database, author, edited since. |
 | `list_spaces`, `list_pages` | The spaces it can reach, and the tree of pages and databases of one. |
-| `read_page` | A page as Markdown, with its place in the tree; for a database row, its cell values too. |
+| `read_page` | A page as Markdown (or the editor's JSON, with `format: "json"`), with its place in the tree; for a database row, its cell values too. |
 | `list_databases`, `get_database` | Databases, and a database's columns, select options and views. |
 | `query_database` | Rows filtered and sorted, with their values by column name. |
-| `create_page` | A new page, with its content in Markdown. |
+| `create_page` | A new page, with its content in Markdown (callouts, toggles and highlights included) or as the editor's JSON (`content`), as `append_to_page`, `replace_page_content` and `add_database_row` also take it. |
 | `capture_to_inbox` | Drops a quick note in your inbox, to file later. |
 | `append_to_page`, `replace_page_content` | Adds to a page, or rewrites it (the previous content stays in its history). |
-| `update_page`, `move_page`, `trash_page` | Renames, moves, or moves to the trash (from which you can restore it). |
+| `update_page`, `move_page`, `trash_page` | Renames or changes its settings (full width, font, a database's description), moves, or moves to the trash (from which you can restore it). |
 | `create_database` | A new database with the columns asked for. |
 | `add_database_row`, `update_database_row` | Adds a row (with its page content), or changes cells. |
 

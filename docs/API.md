@@ -63,10 +63,10 @@ Ids are UUIDs. Dates are ISO 8601.
 | `GET /api/auth/me` | The token's user. |
 | `GET /api/users` | The people you work with (`id`, `name`, `email`), for person columns and mentions: those who share a space or a page with you. Administrators get everyone. |
 | `GET /api/workspaces` | The token's spaces, with your role in each (`viewer` with a read-only token). |
-| `GET /api/workspaces/:id/pages` | Every page and database of a space (`id`, `parentId`, `kind`, `title`, `icon`, `position`…). Database rows are not listed: query their database. |
+| `GET /api/workspaces/:id/pages` | Every page and database of a space (`id`, `parentId`, `kind`, `title`, `icon`, `position`, and the settings `fullWidth`, `locked`, `font`, `description`). Database rows are not listed: query their database. |
 | `GET /api/pages/:id` | A page's details: title, icon, cover, `kind` (`page`, `database` or `row`), your role, breadcrumb. |
-| `POST /api/pages` | Creates a page: `{ "workspaceId", "parentId": null, "title", "icon"?, "markdown"? }` (or `content`, see below). A subpage gets a link at the end of its parent, unless `"linkInParent": false`. |
-| `PATCH /api/pages/:id` | Changes `title`, `icon`, `cover` (`https://…` image) and its `coverCredit`, `fullWidth`, `locked`. While a page is locked, changes to its content, title, icon or cover (and, for a database, to its columns, views and templates) answer `423 Locked`. |
+| `POST /api/pages` | Creates a page: `{ "workspaceId", "parentId": null, "title", "icon"?, "fullWidth"?, "markdown"? }` (or `content`, see below). A subpage gets a link at the end of its parent, unless `"linkInParent": false`. |
+| `PATCH /api/pages/:id` | Changes `title`, `icon`, `cover` (`https://…` image) and its `coverCredit`, `fullWidth`, `font` (`sans`, `serif`, `mono`, a custom font's id, or `null` for the server's default), `description` (databases), `locked`. While a page is locked, changes to its content, title, icon or cover (and, for a database, to its columns, views and templates) answer `423 Locked`. |
 | `POST /api/pages/:id/move` | Moves it: `{ "parentId": "…" or null, "index"?, "workspaceId"? }`. A line holding only a link to it moves with it, from the old parent to the end of the new one. With `workspaceId`, it goes to another space with all its subpages (owners and editors of both spaces only; `parentId` must then be a page of that space, or null). |
 | `DELETE /api/pages/:id` | Moves it to the trash, with its subpages. |
 | `POST /api/pages/:id/restore` | Takes it out of the trash. |
@@ -101,8 +101,11 @@ Changes show at once to people who have the page open.
 
 Markdown understood: headings (`#` to `###`), paragraphs, **bold**, *italic*, ~~strike~~, `code`, links, bulleted,
 numbered and to-do lists (`- [ ]`, `- [x]`, nested by indentation), quotes, code blocks with their language, tables,
-images (`![alt](https://…)`), dividers (`---`). Links and images must point to `http(s)://`, `mailto:` or the
-server's files (`/api/attachments/…`).
+images (`![alt](https://…)`), dividers (`---`), and what Nootion writes when it exports a page: callouts
+(`> [!note] …`, `> [!warning] …`, or a quote starting with an emoji, `> 💡 …`), toggles (`<details><summary>Title</summary>`
+then the hidden blocks, then `</details>`), highlights (`==text==`), underline (`<u>text</u>`), line breaks (`<br>`) and
+equations (`$x^2$`, `$$…$$`). Links and images must point to `http(s)://`, `mailto:` or the server's files
+(`/api/attachments/…`).
 
 The JSON form takes the editor's blocks only (toggles, callouts, columns, dates, links to pages…); read a page's
 `content` to see how they are written. A date with a reminder keeps it only if the reminder is yours. A person is
@@ -130,12 +133,12 @@ A database is a page of kind `database`; its rows are pages of kind `row`, with 
 | `GET /api/databases/:id?page=…&block=…` | The same database as shown in a linked view: `views` are those of the block `block` (its `linkId`) in the page `page`, made from the database's first view the first time. |
 | `POST /api/databases/:id/query` | Rows filtered and sorted, a page at a time (below). |
 | `POST /api/databases` | Creates one: `{ "workspaceId", "parentId": null, "title" }`. |
-| `POST /api/databases/:id/rows` | Adds a row: `{ "values": { … }, "markdown"?, "after"? }`. With `after` (a row id, or `null` for first), the row is placed right after that row instead of last. |
+| `POST /api/databases/:id/rows` | Adds a row: `{ "values": { … }, "markdown"? (or `content`), "after"? }`. With `after` (a row id, or `null` for first), the row is placed right after that row instead of last. |
 | `PATCH /api/databases/:id/rows/:rowId` | Changes cells: `{ "values": { … } }` (cells not named stay as they are; `null` empties one). |
 | `POST /api/databases/:id/rows/:rowId/duplicate` | Copies a row (cells, content, subpages, files) right after it. |
 | `POST /api/databases/:id/rows/:rowId/move` | Changes the manual order of the rows: `{ "after": rowId \| null }` (`null`: first). Views without a sort show this order. |
 | `POST /api/databases/:id/rows/delete` | Moves rows to the trash: `{ "ids": [ … ] }`. |
-| `POST /api/databases/:id/rows/update` | Sets one column on several rows: `{ "ids": [ … ], "propertyId", "value" }` (`null` empties it). Multi-select columns also take `"mode": "add"` or `"remove"`, to add options to each row's own or take some away. Nothing changes if any row can't be. |
+| `POST /api/databases/:id/rows/update` | Sets one column on several rows: `{ "ids": [ … ], "propertyId", "value" }` (`null` empties it). Multi-select, relation and person columns also take `"mode": "add"` or `"remove"`, to add options, related rows or people to each row's own or take some away (a two-way relation follows on the other side). Nothing changes if any row can't be. |
 | `POST /api/databases/:id/properties` | Adds a column: `{ "name", "type", "config" }`. `PATCH`/`DELETE …/properties/:propId` change or remove one. |
 
 ### Cell values

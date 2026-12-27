@@ -3,6 +3,33 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and version numbers follow
 [Semantic Versioning](https://semver.org/).
 
+## [6.4.0] - 2026-12-27
+
+### Added
+
+- Databases: the **Edit** action of the selection bar also changes relation and person columns on every selected row:
+  add related rows or people to each row's own, remove some, replace them or clear them; a two-way relation follows on
+  the other side (#150).
+- My account › Appearance › **Start new pages full width**: the pages, databases, database rows, inbox notes and daily
+  notes you create start full width, instead of turning Full width on page after page (#146). Each page can still change
+  it in its menu.
+- Assistants connected over MCP: a `whoami` tool tells which user the connection acts as (id, name, role) and what it
+  can reach, to put itself in a person column or filter a search by author (#147). `update_page` also changes full width,
+  the font and a database's description, and the writing tools take the editor's JSON (`content`) for what Markdown
+  can't say; `read_page` gives it with `format: "json"`.
+- API: the list of a space's pages gives each page's `fullWidth`, `locked`, `font` and `description`, and a new
+  database row takes `content` (the editor's JSON) besides `markdown`.
+
+### Fixed
+
+- Desktop app on macOS: the space on the computer opens at launch instead of showing
+  `{"error":"not_found","message":"Not found"}` (#151).
+- Markdown sent through the API and the MCP tools keeps callouts (`> [!note]`, or a quote starting with an emoji),
+  `<details>` toggles, `==highlights==` and `<u>underline</u>`, as the import from files already did: a page exported
+  as Markdown and sent back keeps its layout (#145).
+- MCP: `read_page` shows the cell values of any database row; in a database of more than 1000 rows, those past the
+  first thousand looked like ordinary pages (#148).
+
 ## [6.3.1] - 2026-12-25
 
 ### Fixed

@@ -3,6 +3,34 @@
 Traducción de las notas de versión de [CHANGELOG.md](../CHANGELOG.md), mostrada en la ventana «Novedades de Nootion» tras una
 actualización. Una versión que falta aquí se muestra en inglés.
 
+## [6.4.0] - 2026-12-27
+
+### Added
+
+- Bases de datos: la acción **Editar** de la barra de selección también cambia las columnas de relación y de persona en
+  todas las filas seleccionadas: añadir filas relacionadas o personas a las de cada fila, quitar algunas, reemplazarlas
+  o vaciarlas; una relación bidireccional se actualiza en el otro lado (#150).
+- Mi cuenta › Apariencia › **Crear las páginas a ancho completo**: las páginas, bases de datos, filas, notas de la
+  bandeja de entrada y notas diarias que creas empiezan a ancho completo, en lugar de activar Ancho completo página
+  tras página (#146). Cada página puede cambiarlo en su menú.
+- Asistentes conectados por MCP: la herramienta `whoami` indica en nombre de qué usuario actúa la conexión (id, nombre,
+  rol) y a qué puede acceder, para ponerse en una columna Persona o filtrar una búsqueda por autor (#147).
+  `update_page` también cambia el ancho completo, la fuente y la descripción de una base de datos, y las herramientas de
+  escritura aceptan el JSON del editor (`content`) para lo que Markdown no puede expresar; `read_page` lo da con
+  `format: "json"`.
+- API: la lista de páginas de un espacio da `fullWidth`, `locked`, `font` y `description` de cada página, y una fila
+  nueva acepta `content` (el JSON del editor) además de `markdown`.
+
+### Fixed
+
+- Aplicación de escritorio en macOS: el espacio en este ordenador se abre al iniciar en lugar de mostrar
+  `{"error":"not_found","message":"Not found"}` (#151).
+- El Markdown enviado por la API y las herramientas MCP conserva los bloques destacados (`> [!note]`, o una cita que
+  empieza por un emoji), los desplegables `<details>`, el `==resaltado==` y el `<u>subrayado</u>`, como ya hacía la
+  importación de archivos: una página exportada en Markdown y enviada de nuevo conserva su diseño (#145).
+- MCP: `read_page` muestra los valores de cualquier fila; en una base de datos de más de 1000 filas, las que pasaban
+  del millar parecían páginas normales (#148).
+
 ## [6.3.1] - 2026-12-25
 
 ### Fixed

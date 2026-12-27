@@ -36,9 +36,9 @@ import { HttpError, notFound, parseBody, requireUser } from "../http.js";
 import { CAN_CREATE_ROOT_PAGES, getPageRole, requirePageRole, requireWorkspaceRole } from "../permissions.js";
 import { nextPosition } from "../pages.js";
 import { copyTree } from "../templates.js";
-import { readContent, writeContent } from "../collab.js";
+import { readContent, writeContent, type ProseMirrorNode } from "../collab.js";
 import { recordAgentVersion } from "../history.js";
-import { parseMarkdown } from "../markdown-in.js";
+import { API_MARKDOWN, checkContent, parseMarkdown } from "../markdown-in.js";
 import {
   collectPeople,
   convertColumn,
@@ -224,6 +224,7 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
       ...input,
       position: nextPosition(db, input.workspaceId, input.parentId),
       userId: user.id,
+      fullWidth: user.fullWidthPages,
     });
     const { page, role } = requireDatabase(db, user.id, id, "viewer");
     // Rows added another way (synced from a device, moved in…) get their number when the database is read.
@@ -565,6 +566,18 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
     checkRelationAccess(user.id, properties, input.values);
     const { values, title } = validateValues(db, properties, null, input.values);
     checkRoleLinks(db, database.id, properties, null, values);
+    // The row's page content, given at once through the API: Markdown, or `content` as the editor's JSON. Checked
+    // before the row is made, so that bad content creates nothing.
+    const { markdown, content } = (req.body as { markdown?: unknown; content?: unknown } | null) ?? {};
+    let doc: ProseMirrorNode | null = null;
+    if (typeof markdown === "string" && markdown.trim()) doc = parseMarkdown(markdown.slice(0, 2_000_000), API_MARKDOWN);
+    else if (content !== undefined && content !== null) {
+      try {
+        doc = checkContent(content, user.id);
+      } catch (e) {
+        throw new HttpError(400, "bad_content", t("error.badContent", { reason: (e as Error).message }));
+      }
+    }
     const position = nextPosition(db, database.workspaceId, database.id);
     // Without a choice, new rows start from the database's default template.
     const templateId = input.templateId === undefined ? database.defaultTemplateId : input.templateId;
@@ -599,6 +612,7 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
           parentId: database.id,
           title: title ?? input.title ?? "",
           props: values,
+          fullWidth: user.fullWidthPages,
           position,
           createdBy: user.id,
         })
@@ -608,10 +622,8 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
     });
     if (input.after !== undefined) db.transaction((tx) => placeRow(tx, database.id, id, input.after ?? null));
     assignUniqueIds(db, database.id);
-    // The row's page content, given at once through the API.
-    const markdown = (req.body as { markdown?: unknown } | null)?.markdown;
-    if (typeof markdown === "string" && markdown.trim()) {
-      await writeContent(app.collab, db, id, parseMarkdown(markdown.slice(0, 2_000_000)));
+    if (doc) {
+      await writeContent(app.collab, db, id, doc);
       recordAgentVersion(db, id, readContent(app.collab, db, id), user.id);
     }
     if (!fromAutomation(req)) {
@@ -732,11 +744,13 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
     if (!prop) throw new HttpError(400, "unknown_property", t("error.unknownProperty"));
     // Titles stay each row's own; files belong to the row they were uploaded to (they can only be cleared).
     if (prop.type === "title" || (prop.type === "file" && input.value != null)) throw new HttpError(400, "invalid_value", t("error.invalidValue", { name: prop.name }));
-    if (input.mode !== "set" && prop.type !== "multi_select") throw new HttpError(400, "invalid_value", t("error.invalidValue", { name: prop.name }));
-    const raw = prop.type === "multi_select" && typeof input.value === "string" ? [input.value] : (input.value ?? null);
+    // Lists (options, rows of a relation, people) can also have values added to or removed from each row's own.
+    const list = prop.type === "multi_select" || prop.type === "relation" || prop.type === "person";
+    if (input.mode !== "set" && !list) throw new HttpError(400, "invalid_value", t("error.invalidValue", { name: prop.name }));
+    const raw = list && typeof input.value === "string" ? [input.value] : (input.value ?? null);
     const given = valuesByIds(properties, { [prop.id]: raw })[prop.id];
     checkRelationAccess(user.id, properties, { [prop.id]: given });
-    // Each row's new value: the one given, or (multi-select) its own options with the given ones added or removed.
+    // Each row's new value: the one given, or (a list) its own values with the given ones added or removed.
     const planned = ids.map((rowId) => {
       let value = given;
       if (input.mode !== "set") {

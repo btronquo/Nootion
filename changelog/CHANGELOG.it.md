@@ -3,6 +3,34 @@
 Traduzione delle note di versione di [CHANGELOG.md](../CHANGELOG.md), mostrata nella finestra «Novità di Nootion» dopo un
 aggiornamento. Una versione assente da questo file viene mostrata in inglese.
 
+## [6.4.0] - 2026-12-27
+
+### Added
+
+- Database: l'azione **Modifica** della barra di selezione cambia anche le colonne di relazione e di persona su tutte le
+  righe selezionate: aggiungere righe collegate o persone a quelle di ogni riga, toglierne, sostituirle o svuotarle;
+  una relazione bidirezionale si aggiorna dall'altro lato (#150).
+- Il mio account › Aspetto › **Creare le pagine a larghezza intera**: le pagine, i database, le righe, le note della
+  posta in arrivo e le note del giorno che crei partono a larghezza intera, invece di attivare Larghezza intera pagina
+  dopo pagina (#146). Ogni pagina può sempre cambiarlo dal suo menu.
+- Assistenti collegati via MCP: lo strumento `whoami` dice per conto di quale utente agisce la connessione (id, nome,
+  ruolo) e cosa può raggiungere, per inserirsi in una colonna Persona o filtrare una ricerca per autore (#147).
+  `update_page` cambia anche la larghezza intera, il carattere e la descrizione di un database, e gli strumenti di
+  scrittura accettano il JSON dell'editor (`content`) per ciò che il Markdown non sa esprimere; `read_page` lo
+  restituisce con `format: "json"`.
+- API: l'elenco delle pagine di uno spazio riporta `fullWidth`, `locked`, `font` e `description` di ogni pagina, e una
+  nuova riga accetta `content` (il JSON dell'editor) oltre a `markdown`.
+
+### Fixed
+
+- App desktop su macOS: lo spazio su questo computer si apre all'avvio invece di mostrare
+  `{"error":"not_found","message":"Not found"}` (#151).
+- Il Markdown inviato tramite l'API e gli strumenti MCP conserva i blocchi in evidenza (`> [!note]`, o una citazione che
+  inizia con un emoji), i blocchi espandibili `<details>`, l'`==evidenziato==` e il `<u>sottolineato</u>`, come già
+  faceva l'importazione dei file: una pagina esportata in Markdown e rimandata conserva il suo aspetto (#145).
+- MCP: `read_page` mostra i valori di qualsiasi riga; in un database di oltre 1000 righe, quelle dopo le prime mille
+  sembravano pagine qualsiasi (#148).
+
 ## [6.3.1] - 2026-12-25
 
 ### Fixed

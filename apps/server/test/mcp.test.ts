@@ -1,10 +1,10 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { Client as McpClient } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { eq } from "drizzle-orm";
-import { apiTokens } from "../src/db/schema.js";
+import { apiTokens, pages } from "../src/db/schema.js";
 import { Client, makeApp, setupAdmin } from "./helpers.js";
 
 let app: FastifyInstance;
@@ -49,6 +49,16 @@ describe("MCP server", () => {
     expect(bad.headers.get("www-authenticate")).toContain('error="invalid_token"');
   });
 
+  it("tells who the connection acts as (#147)", async () => {
+    const client = await connect(await token([personal], true));
+    const me = (await boris.get("/api/auth/me")).json().user;
+    const who = (await call(client, "whoami")).json();
+    expect(who).toMatchObject({ id: me.id, name: "Boris", role: "admin", connection: { name: "Claude", spaceIds: [personal], readOnly: true } });
+    const page = (await boris.post("/api/pages", { workspaceId: personal, parentId: null, title: "Mine" })).json().page;
+    const found = (await call(client, "search", { author_id: who.id })).json();
+    expect(found.map((r: { id: string }) => r.id)).toContain(page.id);
+  });
+
   it("gives read-only tokens the reading tools only", async () => {
     const client = await connect(await token([personal], true));
     const names = (await client.listTools()).tools.map((t) => t.name);
@@ -56,6 +66,17 @@ describe("MCP server", () => {
     expect(names).not.toContain("create_page");
     const full = await connect(await token([personal], false));
     expect((await full.listTools()).tools.map((t) => t.name)).toEqual(expect.arrayContaining(["create_page", "append_to_page", "add_database_row"]));
+  });
+
+  it("changes a page's settings and lists them (#146)", async () => {
+    const client = await connect(await token([personal], false));
+    const page = (await call(client, "create_page", { spaceId: personal, title: "Large", fullWidth: true })).json();
+    const other = (await call(client, "create_page", { spaceId: personal, title: "Étroite" })).json();
+    expect((await call(client, "update_page", { pageId: other.id, font: "serif", fullWidth: true })).error).toBe(false);
+    const detail = (await boris.get(`/api/pages/${other.id}`)).json().page;
+    expect(detail).toMatchObject({ title: "Étroite", font: "serif", fullWidth: true });
+    const listed = (await call(client, "list_pages", { spaceId: personal })).json();
+    expect(listed.find((p: { id: string }) => p.id === page.id)).toMatchObject({ fullWidth: true });
   });
 
   it("lists, creates, reads and writes pages within the token's spaces", async () => {
@@ -84,6 +105,21 @@ describe("MCP server", () => {
     expect(activity[0]).toMatchObject({ agent: "Claude", pageId: created.id, pageTitle: "Courses" });
   });
 
+  it("writes callouts, toggles and highlights, as Markdown or as the editor's JSON (#145)", async () => {
+    const client = await connect(await token([personal], false));
+    const page = (await call(client, "create_page", { spaceId: personal, title: "Riche", markdown: "> [!note] À lire\n\nDu ==surligné==." })).json();
+    const doc = JSON.parse((await call(client, "read_page", { pageId: page.id, format: "json" })).text.split("\n\n").slice(1).join("\n\n"));
+    expect(doc.content.map((b: { type: string }) => b.type)).toEqual(["callout", "paragraph"]);
+    const toggle = {
+      type: "doc",
+      content: [{ type: "details", content: [{ type: "detailsSummary", content: [{ type: "text", text: "Plus" }] }, { type: "detailsContent", content: [{ type: "paragraph" }] }] }],
+    };
+    expect((await call(client, "append_to_page", { pageId: page.id, content: toggle })).error).toBe(false);
+    expect((await call(client, "read_page", { pageId: page.id })).text).toContain("<summary>Plus</summary>");
+    const none = await call(client, "replace_page_content", { pageId: page.id });
+    expect(none.error).toBe(true);
+  });
+
   it("creates, fills and queries databases by column and option names", async () => {
     const client = await connect(await token([personal], false));
     const db = (
@@ -109,6 +145,26 @@ describe("MCP server", () => {
     expect(page.text).toContain('"Statut": "À faire"');
     expect(page.text).toContain("Réf. F-12");
     expect((await call(client, "get_database", { databaseId: db.id })).json()).toMatchObject({ rowCount: 2 });
+  });
+
+  it("reads the values of a row past the first thousand (#148)", async () => {
+    const client = await connect(await token([personal], false));
+    const db = (await call(client, "create_database", { spaceId: personal, title: "Pièces", columns: [{ name: "Réf", type: "text" }] })).json();
+    const ref = db.columns.find((c: { name: string }) => c.name === "Réf").id as string;
+    const { id: userId } = (await boris.get("/api/auth/me")).json().user;
+    const rows = Array.from({ length: 1001 }, (_, i) => ({
+      id: randomUUID(),
+      kind: "row" as const,
+      workspaceId: personal,
+      parentId: db.id as string,
+      title: `Pièce ${i}`,
+      props: { [ref]: `R-${i}` },
+      position: i,
+      createdBy: userId as string,
+    }));
+    for (let i = 0; i < rows.length; i += 200) app.db.insert(pages).values(rows.slice(i, i + 200)).run();
+    const last = await call(client, "read_page", { pageId: rows[1000]!.id });
+    expect(last.text).toContain('"Réf": "R-1000"');
   });
 
   it("reports API errors to the agent", async () => {

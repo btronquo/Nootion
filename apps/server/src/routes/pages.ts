@@ -66,7 +66,7 @@ import {
 } from "../collab.js";
 import { toMarkdown } from "../markdown.js";
 import { fromAutomation, rowSnapshot } from "../automations.js";
-import { checkContent, parseMarkdown } from "../markdown-in.js";
+import { API_MARKDOWN, checkContent, parseMarkdown } from "../markdown-in.js";
 import { assertUnlocked, lockedError } from "../locks.js";
 import { releaseCoverFile } from "../covers.js";
 import { canReadSynced, inlineSyncedBlocks } from "../synced-blocks.js";
@@ -106,6 +106,7 @@ export const pageRoutes: FastifyPluginAsync = async (app) => {
         parentId: input.parentId,
         title: input.title,
         icon: input.icon ?? null,
+        fullWidth: input.fullWidth ?? user.fullWidthPages,
         position: nextPosition(db, input.workspaceId, input.parentId),
         createdBy: user.id,
       })
@@ -125,7 +126,7 @@ export const pageRoutes: FastifyPluginAsync = async (app) => {
   /** Content sent through the API: `markdown`, or `content` as the editor's JSON. Null when neither is given. */
   const contentInput = (raw: unknown, userId: string, optional = false): ProseMirrorNode | null => {
     const input = parseBody(contentBody, raw ?? {});
-    if (input.markdown !== undefined) return parseMarkdown(input.markdown);
+    if (input.markdown !== undefined) return parseMarkdown(input.markdown, API_MARKDOWN);
     if (input.content !== undefined) {
       try {
         return checkContent(input.content, userId);
