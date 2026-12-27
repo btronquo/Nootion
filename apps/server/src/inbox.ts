@@ -4,7 +4,7 @@ import { t, type CaptureInput, type InboxItem } from "@nootion/shared";
 import type { Db } from "./db/index.js";
 import { pages, users, workspaceMembers, workspaces } from "./db/schema.js";
 import { linkChildPage, writeContent, type Collab } from "./collab.js";
-import { parseMarkdown } from "./markdown-in.js";
+import { API_MARKDOWN, parseMarkdown } from "./markdown-in.js";
 import { getPageRole } from "./permissions.js";
 import { nextPosition, toSummary } from "./pages.js";
 import { startsFullWidth } from "./users.js";
@@ -83,7 +83,7 @@ export async function capture(db: Db, collab: Collab, userId: string, input: Cap
     })
     .returning()
     .get();
-  if (markdown) await writeContent(collab, db, page.id, parseMarkdown(markdown));
+  if (markdown) await writeContent(collab, db, page.id, parseMarkdown(markdown, API_MARKDOWN));
   await linkChildPage(collab, db, inboxId, page);
   return toSummary(page);
 }

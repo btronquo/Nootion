@@ -36,9 +36,9 @@ import { HttpError, notFound, parseBody, requireUser } from "../http.js";
 import { CAN_CREATE_ROOT_PAGES, getPageRole, requirePageRole, requireWorkspaceRole } from "../permissions.js";
 import { nextPosition } from "../pages.js";
 import { copyTree } from "../templates.js";
-import { readContent, writeContent } from "../collab.js";
+import { readContent, writeContent, type ProseMirrorNode } from "../collab.js";
 import { recordAgentVersion } from "../history.js";
-import { parseMarkdown } from "../markdown-in.js";
+import { API_MARKDOWN, checkContent, parseMarkdown } from "../markdown-in.js";
 import {
   collectPeople,
   convertColumn,
@@ -566,6 +566,18 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
     checkRelationAccess(user.id, properties, input.values);
     const { values, title } = validateValues(db, properties, null, input.values);
     checkRoleLinks(db, database.id, properties, null, values);
+    // The row's page content, given at once through the API: Markdown, or `content` as the editor's JSON. Checked
+    // before the row is made, so that bad content creates nothing.
+    const { markdown, content } = (req.body as { markdown?: unknown; content?: unknown } | null) ?? {};
+    let doc: ProseMirrorNode | null = null;
+    if (typeof markdown === "string" && markdown.trim()) doc = parseMarkdown(markdown.slice(0, 2_000_000), API_MARKDOWN);
+    else if (content !== undefined && content !== null) {
+      try {
+        doc = checkContent(content, user.id);
+      } catch (e) {
+        throw new HttpError(400, "bad_content", t("error.badContent", { reason: (e as Error).message }));
+      }
+    }
     const position = nextPosition(db, database.workspaceId, database.id);
     // Without a choice, new rows start from the database's default template.
     const templateId = input.templateId === undefined ? database.defaultTemplateId : input.templateId;
@@ -610,10 +622,8 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
     });
     if (input.after !== undefined) db.transaction((tx) => placeRow(tx, database.id, id, input.after ?? null));
     assignUniqueIds(db, database.id);
-    // The row's page content, given at once through the API.
-    const markdown = (req.body as { markdown?: unknown } | null)?.markdown;
-    if (typeof markdown === "string" && markdown.trim()) {
-      await writeContent(app.collab, db, id, parseMarkdown(markdown.slice(0, 2_000_000)));
+    if (doc) {
+      await writeContent(app.collab, db, id, doc);
       recordAgentVersion(db, id, readContent(app.collab, db, id), user.id);
     }
     if (!fromAutomation(req)) {

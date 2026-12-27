@@ -101,8 +101,11 @@ Changes show at once to people who have the page open.
 
 Markdown understood: headings (`#` to `###`), paragraphs, **bold**, *italic*, ~~strike~~, `code`, links, bulleted,
 numbered and to-do lists (`- [ ]`, `- [x]`, nested by indentation), quotes, code blocks with their language, tables,
-images (`![alt](https://…)`), dividers (`---`). Links and images must point to `http(s)://`, `mailto:` or the
-server's files (`/api/attachments/…`).
+images (`![alt](https://…)`), dividers (`---`), and what Nootion writes when it exports a page: callouts
+(`> [!note] …`, `> [!warning] …`, or a quote starting with an emoji, `> 💡 …`), toggles (`<details><summary>Title</summary>`
+then the hidden blocks, then `</details>`), highlights (`==text==`), underline (`<u>text</u>`), line breaks (`<br>`) and
+equations (`$x^2$`, `$$…$$`). Links and images must point to `http(s)://`, `mailto:` or the server's files
+(`/api/attachments/…`).
 
 The JSON form takes the editor's blocks only (toggles, callouts, columns, dates, links to pages…); read a page's
 `content` to see how they are written. A date with a reminder keeps it only if the reminder is yours. A person is
@@ -130,7 +133,7 @@ A database is a page of kind `database`; its rows are pages of kind `row`, with 
 | `GET /api/databases/:id?page=…&block=…` | The same database as shown in a linked view: `views` are those of the block `block` (its `linkId`) in the page `page`, made from the database's first view the first time. |
 | `POST /api/databases/:id/query` | Rows filtered and sorted, a page at a time (below). |
 | `POST /api/databases` | Creates one: `{ "workspaceId", "parentId": null, "title" }`. |
-| `POST /api/databases/:id/rows` | Adds a row: `{ "values": { … }, "markdown"?, "after"? }`. With `after` (a row id, or `null` for first), the row is placed right after that row instead of last. |
+| `POST /api/databases/:id/rows` | Adds a row: `{ "values": { … }, "markdown"? (or `content`), "after"? }`. With `after` (a row id, or `null` for first), the row is placed right after that row instead of last. |
 | `PATCH /api/databases/:id/rows/:rowId` | Changes cells: `{ "values": { … } }` (cells not named stay as they are; `null` empties one). |
 | `POST /api/databases/:id/rows/:rowId/duplicate` | Copies a row (cells, content, subpages, files) right after it. |
 | `POST /api/databases/:id/rows/:rowId/move` | Changes the manual order of the rows: `{ "after": rowId \| null }` (`null`: first). Views without a sort show this order. |

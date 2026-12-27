@@ -105,6 +105,21 @@ describe("MCP server", () => {
     expect(activity[0]).toMatchObject({ agent: "Claude", pageId: created.id, pageTitle: "Courses" });
   });
 
+  it("writes callouts, toggles and highlights, as Markdown or as the editor's JSON (#145)", async () => {
+    const client = await connect(await token([personal], false));
+    const page = (await call(client, "create_page", { spaceId: personal, title: "Riche", markdown: "> [!note] À lire\n\nDu ==surligné==." })).json();
+    const doc = JSON.parse((await call(client, "read_page", { pageId: page.id, format: "json" })).text.split("\n\n").slice(1).join("\n\n"));
+    expect(doc.content.map((b: { type: string }) => b.type)).toEqual(["callout", "paragraph"]);
+    const toggle = {
+      type: "doc",
+      content: [{ type: "details", content: [{ type: "detailsSummary", content: [{ type: "text", text: "Plus" }] }, { type: "detailsContent", content: [{ type: "paragraph" }] }] }],
+    };
+    expect((await call(client, "append_to_page", { pageId: page.id, content: toggle })).error).toBe(false);
+    expect((await call(client, "read_page", { pageId: page.id })).text).toContain("<summary>Plus</summary>");
+    const none = await call(client, "replace_page_content", { pageId: page.id });
+    expect(none.error).toBe(true);
+  });
+
   it("creates, fills and queries databases by column and option names", async () => {
     const client = await connect(await token([personal], false));
     const db = (

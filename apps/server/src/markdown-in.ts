@@ -29,11 +29,19 @@ export interface MarkdownLinks {
 /**
  * Markdown written by other tools, read by the import from files: wiki links and embeds ("[[Page]]", "![[image.png]]"),
  * callouts ("> [!note]", or a quote starting with an emoji, as Nootion exports them), "==highlight==", "<u>underline</u>",
- * "<details>" toggles, "%%comments%%", and links between the imported files. Left out, Markdown is read as before (API).
+ * "<details>" toggles, "%%comments%%", and links between the imported files. Left out, only the basic syntax is read.
  */
 export interface MarkdownInOptions {
   links?: MarkdownLinks;
+  /** "%%…%%" is a comment left out of the page (Obsidian); false keeps it as text. */
+  comments?: boolean;
 }
+
+/**
+ * Markdown sent through the API and the MCP tools: the same richer dialect, so that callouts, toggles and highlights
+ * (a page exported as Markdown, sent back) stay what they are. Nothing is left out: "%%" stays text.
+ */
+export const API_MARKDOWN: MarkdownInOptions = { comments: false };
 
 type Opts = MarkdownInOptions & { extended: boolean };
 const BASIC: Opts = { extended: false };
@@ -88,7 +96,7 @@ function inlineNodes(src: string, marks: Mark[], o: Opts): ProseMirrorNode[] {
       else if (file) out.push(text(label, [...marks, linkMark(file.url)]));
       else if (label) out.push(text(label, marks));
       i += m[0].length;
-    } else if (o.extended && rest.startsWith("%%") && rest.indexOf("%%", 2) > 0) {
+    } else if (o.extended && o.comments !== false && rest.startsWith("%%") && rest.indexOf("%%", 2) > 0) {
       // Obsidian's comments are not shown.
       flush();
       i += rest.indexOf("%%", 2) + 2;
