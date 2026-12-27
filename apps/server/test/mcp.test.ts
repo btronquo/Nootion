@@ -1,10 +1,10 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { Client as McpClient } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { eq } from "drizzle-orm";
-import { apiTokens } from "../src/db/schema.js";
+import { apiTokens, pages } from "../src/db/schema.js";
 import { Client, makeApp, setupAdmin } from "./helpers.js";
 
 let app: FastifyInstance;
@@ -109,6 +109,26 @@ describe("MCP server", () => {
     expect(page.text).toContain('"Statut": "À faire"');
     expect(page.text).toContain("Réf. F-12");
     expect((await call(client, "get_database", { databaseId: db.id })).json()).toMatchObject({ rowCount: 2 });
+  });
+
+  it("reads the values of a row past the first thousand (#148)", async () => {
+    const client = await connect(await token([personal], false));
+    const db = (await call(client, "create_database", { spaceId: personal, title: "Pièces", columns: [{ name: "Réf", type: "text" }] })).json();
+    const ref = db.columns.find((c: { name: string }) => c.name === "Réf").id as string;
+    const { id: userId } = (await boris.get("/api/auth/me")).json().user;
+    const rows = Array.from({ length: 1001 }, (_, i) => ({
+      id: randomUUID(),
+      kind: "row" as const,
+      workspaceId: personal,
+      parentId: db.id as string,
+      title: `Pièce ${i}`,
+      props: { [ref]: `R-${i}` },
+      position: i,
+      createdBy: userId as string,
+    }));
+    for (let i = 0; i < rows.length; i += 200) app.db.insert(pages).values(rows.slice(i, i + 200)).run();
+    const last = await call(client, "read_page", { pageId: rows[1000]!.id });
+    expect(last.text).toContain('"Réf": "R-1000"');
   });
 
   it("reports API errors to the agent", async () => {
