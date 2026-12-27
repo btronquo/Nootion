@@ -2479,7 +2479,7 @@ export const es: Catalogue = {
   "selection.edit": "Modificar",
   "selection.editTitle": "Cambiar una propiedad de las filas seleccionadas",
   "selection.pickProperty": "Propiedad que cambiar",
-  "selection.noProperty": "Ninguna propiedad de un tipo que se pueda cambiar aquí (casilla, selección, estado, selección múltiple).",
+  "selection.noProperty": "Ninguna propiedad de un tipo que se pueda cambiar aquí (casilla, selección, estado, selección múltiple, relación, persona).",
   "selection.checked": "Marcada",
   "selection.unchecked": "Sin marcar",
   "selection.clearValue": "Vaciar",

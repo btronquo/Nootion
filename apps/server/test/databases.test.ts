@@ -400,6 +400,41 @@ describe("databases and access", () => {
 });
 
 describe("relations and rollups", () => {
+  it("adds, removes, replaces and clears related rows and people on several rows at once (#150)", async () => {
+    const months = await createDb(boris, "Mois");
+    const days = await createDb(boris, "Jours");
+    const rel = (await boris.post(`/api/databases/${days.id}/properties`, { name: "Mois", type: "relation", config: { databaseId: months.id }, twoWay: true })).json()
+      .property as DatabaseProperty;
+    const who = await addProp(boris, days.id, "Qui", "person");
+    const twin = (await getDb(boris, months.id)).properties.find((p) => p.type === "relation")!;
+    const jan = (await boris.post(`/api/databases/${months.id}/rows`, {})).json().row;
+    const feb = (await boris.post(`/api/databases/${months.id}/rows`, {})).json().row;
+    const d1 = (await boris.post(`/api/databases/${days.id}/rows`, { values: { [rel.id]: [feb.id] } })).json().row;
+    const d2 = (await boris.post(`/api/databases/${days.id}/rows`, {})).json().row;
+    const bulk = (body: object) => boris.post(`/api/databases/${days.id}/rows/update`, { ids: [d1.id, d2.id], ...body });
+    const cell = async (db: string, rowId: string, prop: string) => (await getDb(boris, db)).rows.find((r) => r.id === rowId)!.values[prop] ?? null;
+
+    expect((await bulk({ propertyId: rel.id, value: [jan.id], mode: "add" })).statusCode).toBe(200);
+    expect(await cell(days.id, d1.id, rel.id)).toEqual([feb.id, jan.id]);
+    expect(await cell(days.id, d2.id, rel.id)).toEqual([jan.id]);
+    // The other side follows (two-way relation).
+    expect(await cell(months.id, jan.id, twin.id)).toEqual(expect.arrayContaining([d1.id, d2.id]));
+    expect((await bulk({ propertyId: rel.id, value: [feb.id], mode: "remove" })).statusCode).toBe(200);
+    expect(await cell(days.id, d1.id, rel.id)).toEqual([jan.id]);
+    expect(await cell(months.id, feb.id, twin.id)).toBeNull();
+    expect((await bulk({ propertyId: rel.id, value: [feb.id] })).statusCode).toBe(200);
+    expect(await cell(days.id, d2.id, rel.id)).toEqual([feb.id]);
+    expect(await cell(months.id, jan.id, twin.id)).toBeNull();
+    expect((await bulk({ propertyId: rel.id, value: null })).statusCode).toBe(200);
+    expect(await cell(days.id, d1.id, rel.id)).toBeNull();
+
+    const me = await boris.id();
+    expect((await bulk({ propertyId: who.id, value: [me], mode: "add" })).statusCode).toBe(200);
+    expect(await cell(days.id, d2.id, who.id)).toEqual([me]);
+    expect((await bulk({ propertyId: who.id, value: [me], mode: "remove" })).statusCode).toBe(200);
+    expect(await cell(days.id, d2.id, who.id)).toBeNull();
+  });
+
   async function setup() {
     const fournisseurs = await createDb(boris, "Fournisseurs");
     const factures = await createDb(boris, "Factures");

@@ -2481,7 +2481,7 @@ export const fr: Messages = {
   "selection.edit": "Modifier",
   "selection.editTitle": "Changer une propriété des lignes sélectionnées",
   "selection.pickProperty": "Propriété à modifier",
-  "selection.noProperty": "Aucune propriété d'un type modifiable ici (case à cocher, sélection, statut, sélection multiple).",
+  "selection.noProperty": "Aucune propriété d'un type modifiable ici (case à cocher, sélection, statut, sélection multiple, relation, personne).",
   "selection.checked": "Cochée",
   "selection.unchecked": "Décochée",
   "selection.clearValue": "Vider",

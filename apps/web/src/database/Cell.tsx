@@ -632,9 +632,13 @@ function DateEditor({ prop, value, onChange }: CellProps) {
 }
 
 function RelationPicker({ prop, value, onChange }: CellProps) {
-  const target = useDatabase(prop.config.databaseId ?? "");
+  return <RelatedRowsPicker databaseId={prop.config.databaseId ?? ""} selected={(value as string[] | null) ?? []} onChange={onChange} />;
+}
+
+/** The rows of a relation's database, searched by title, to pick some (a cell, or several rows at once). */
+export function RelatedRowsPicker({ databaseId, selected, onChange }: { databaseId: string; selected: string[]; onChange: (ids: string[]) => void }) {
+  const target = useDatabase(databaseId);
   const [query, setQuery] = useState("");
-  const selected = (value as string[] | null) ?? [];
   const norm = (s: string) =>
     s
       .normalize("NFD")
@@ -692,7 +696,7 @@ function PersonChips({ ids, people }: { ids: string[]; people: Record<string, st
   );
 }
 
-function PersonPicker({ selected, onChange }: { selected: string[]; onChange: (ids: string[]) => void }) {
+export function PersonPicker({ selected, onChange }: { selected: string[]; onChange: (ids: string[]) => void }) {
   const users = useUserDirectory();
   return (
     <div className="max-h-64 overflow-y-auto">
