@@ -62,6 +62,8 @@ export const de: Catalogue = {
   "account.nav.twoFactor": "Zwei-Faktor",
   "account.nameNewPages": "Eine Seite gleich beim Erstellen benennen",
   "account.nameNewPagesHelp": "Eine neue Seite öffnet sich sofort, mit dem Cursor im Titel und markiertem Text: einfach den Namen tippen. Der Befehl /page öffnet auch die erstellte Unterseite.",
+  "account.fullWidthPages": "Neue Seiten in voller Breite anlegen",
+  "account.fullWidthPagesHelp": "Seiten und Datenbankzeilen, die Sie anlegen, nutzen die ganze Fensterbreite. Jede Seite lässt sich weiterhin über Volle Breite in ihrem Menü umstellen.",
   "account.newPassword": "Neues Passwort",
   "account.otherDevices": "Andere Geräte, die mit diesem Konto angemeldet sind, werden abgemeldet.",
   "account.pageProperties": "Eigenschaften von Datenbankseiten",

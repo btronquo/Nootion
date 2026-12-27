@@ -1,0 +1,1 @@
+ALTER TABLE `users` ADD `full_width_pages` integer DEFAULT false NOT NULL;

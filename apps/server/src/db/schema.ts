@@ -40,6 +40,8 @@ export const users = sqliteTable(
     pdfPreview: integer("pdf_preview", { mode: "boolean" }).notNull().default(true),
     // A page this person creates opens with the cursor in its title, ready to be named; on until they turn it off.
     nameNewPages: integer("name_new_pages", { mode: "boolean" }).notNull().default(true),
+    // The pages and database rows this person creates start full width; off until they turn it on.
+    fullWidthPages: integer("full_width_pages", { mode: "boolean" }).notNull().default(false),
     // How the properties of database rows opened as pages show for this person, unless a page chooses for everyone.
     pageProperties: text("page_properties", { enum: ["shown", "collapsed", "hidden"] })
       .notNull()

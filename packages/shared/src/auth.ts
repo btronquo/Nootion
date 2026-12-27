@@ -122,6 +122,7 @@ export const updateMeInput = z
     pdfPreview: z.boolean().optional(),
     pageProperties: propertiesDisplaySchema.optional(),
     nameNewPages: z.boolean().optional(),
+    fullWidthPages: z.boolean().optional(),
   })
   .strict();
 export type UpdateMeInput = z.infer<typeof updateMeInput>;
@@ -153,6 +154,8 @@ export interface PublicUser {
   pageProperties: PropertiesDisplay;
   /** A page they create opens with the cursor in its title, its text selected: on until the person turns it off. */
   nameNewPages: boolean;
+  /** The pages and database rows they create start full width: off until the person turns it on. */
+  fullWidthPages: boolean;
   createdAt: string;
 }
 

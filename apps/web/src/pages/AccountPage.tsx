@@ -633,6 +633,10 @@ function ThemeSection() {
     await api("/auth/me", { method: "PATCH", body: { blockRestore: on } });
     await refresh();
   };
+  const setFullWidthPages = async (on: boolean) => {
+    await api("/auth/me", { method: "PATCH", body: { fullWidthPages: on } });
+    await refresh();
+  };
   const setPdfPreview = async (on: boolean) => {
     await api("/auth/me", { method: "PATCH", body: { pdfPreview: on } });
     await refresh();
@@ -715,6 +719,21 @@ function ThemeSection() {
           <span className="mt-0.5 block text-xs text-neutral-500">{t("account.nameNewPagesHelp")}</span>
         </span>
       </label>
+      {user?.role !== "guest" && (
+        <label className="mt-4 flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="mt-0.5 h-4 w-4 accent-blue-600"
+            checked={user?.fullWidthPages === true}
+            onChange={(e) => void setFullWidthPages(e.target.checked)}
+            data-full-width-pages-setting
+          />
+          <span>
+            {t("account.fullWidthPages")}
+            <span className="mt-0.5 block text-xs text-neutral-500">{t("account.fullWidthPagesHelp")}</span>
+          </span>
+        </label>
+      )}
       {user?.role !== "guest" && (
         <label className="mt-4 flex items-start gap-2 text-sm">
           <input

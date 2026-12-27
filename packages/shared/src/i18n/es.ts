@@ -62,6 +62,8 @@ export const es: Catalogue = {
   "account.nav.twoFactor": "Doble factor",
   "account.nameNewPages": "Nombrar una página nada más crearla",
   "account.nameNewPagesHelp": "Una página nueva se abre enseguida con el cursor en su título y el texto seleccionado: basta con escribir su nombre. El comando /page también abre la subpágina que crea.",
+  "account.fullWidthPages": "Crear las páginas a ancho completo",
+  "account.fullWidthPagesHelp": "Las páginas y filas de base de datos que creas ocupan todo el ancho de la ventana. Cada página puede cambiarlo con Ancho completo en su menú.",
   "account.newPassword": "Nueva contraseña",
   "account.otherDevices": "Se cerrará la sesión en los demás dispositivos conectados a esta cuenta.",
   "account.pageProperties": "Propiedades de las páginas de base de datos",

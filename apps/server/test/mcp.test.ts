@@ -68,6 +68,17 @@ describe("MCP server", () => {
     expect((await full.listTools()).tools.map((t) => t.name)).toEqual(expect.arrayContaining(["create_page", "append_to_page", "add_database_row"]));
   });
 
+  it("changes a page's settings and lists them (#146)", async () => {
+    const client = await connect(await token([personal], false));
+    const page = (await call(client, "create_page", { spaceId: personal, title: "Large", fullWidth: true })).json();
+    const other = (await call(client, "create_page", { spaceId: personal, title: "Étroite" })).json();
+    expect((await call(client, "update_page", { pageId: other.id, font: "serif", fullWidth: true })).error).toBe(false);
+    const detail = (await boris.get(`/api/pages/${other.id}`)).json().page;
+    expect(detail).toMatchObject({ title: "Étroite", font: "serif", fullWidth: true });
+    const listed = (await call(client, "list_pages", { spaceId: personal })).json();
+    expect(listed.find((p: { id: string }) => p.id === page.id)).toMatchObject({ fullWidth: true });
+  });
+
   it("lists, creates, reads and writes pages within the token's spaces", async () => {
     await boris.createPage(team, "Hors de portée");
     const client = await connect(await token([personal], false));

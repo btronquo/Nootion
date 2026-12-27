@@ -60,6 +60,8 @@ export const en = {
   "account.nav.twoFactor": "Two-factor",
   "account.nameNewPages": "Name a page as soon as it's created",
   "account.nameNewPagesHelp": "A new page opens right away with the cursor in its title, its text selected: just type its name. The /page command also opens the subpage it creates.",
+  "account.fullWidthPages": "Start new pages full width",
+  "account.fullWidthPagesHelp": "Pages and database rows you create use the whole window width. Each page can still change it with Full width in its menu.",
   "account.newPassword": "New password",
   "account.otherDevices": "Other devices signed in to this account will be signed out.",
   "account.pageProperties": "Properties of database pages",

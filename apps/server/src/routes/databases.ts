@@ -224,6 +224,7 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
       ...input,
       position: nextPosition(db, input.workspaceId, input.parentId),
       userId: user.id,
+      fullWidth: user.fullWidthPages,
     });
     const { page, role } = requireDatabase(db, user.id, id, "viewer");
     // Rows added another way (synced from a device, moved in…) get their number when the database is read.
@@ -599,6 +600,7 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
           parentId: database.id,
           title: title ?? input.title ?? "",
           props: values,
+          fullWidth: user.fullWidthPages,
           position,
           createdBy: user.id,
         })

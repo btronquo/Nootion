@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { isLocale, t, type Locale, type PublicUser, type UserRole } from "@nootion/shared";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import type { Db, DbLike } from "./db/index.js";
 import { users, workspaceMembers, workspaces } from "./db/schema.js";
 import { hashPassword } from "./auth/password.js";
@@ -13,6 +13,11 @@ export const avatarsDir = (dataDir: string) => path.join(dataDir, "avatars");
 
 /** The file name changes with every upload, so it doubles as a cache buster. */
 export const avatarUrl = (u: Pick<UserRow, "id" | "avatar">) => (u.avatar ? `/api/users/${u.id}/avatar?v=${u.avatar}` : null);
+
+/** Whether the pages and rows this person creates start full width (My account › Appearance). */
+export function startsFullWidth(db: DbLike, userId: string): boolean {
+  return db.select({ on: users.fullWidthPages }).from(users).where(eq(users.id, userId)).get()?.on ?? false;
+}
 
 export function toPublicUser(u: UserRow): PublicUser {
   return {
@@ -30,6 +35,7 @@ export function toPublicUser(u: UserRow): PublicUser {
     pdfPreview: u.pdfPreview,
     pageProperties: u.pageProperties,
     nameNewPages: u.nameNewPages,
+    fullWidthPages: u.fullWidthPages,
     createdAt: u.createdAt.toISOString(),
   };
 }
