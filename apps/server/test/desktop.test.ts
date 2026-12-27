@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ADMIN, Client, makeApp, setupAdmin } from "./helpers.js";
 
 const TOKEN = "desktop-token-0123456789-0123456789";
@@ -38,14 +38,37 @@ describe("desktop local mode", () => {
     expect(me).toMatchObject({ name: "Boris", role: "admin" });
     expect((await c.get("/api/setup")).json().needsSetup).toBe(false);
 
-    // The same ticket can't be used twice.
-    expect((await new Client(app).get(`/api/desktop/session?ticket=${t1}`)).statusCode).toBe(404);
+    // Opened a second time by the web view (macOS, issue #151): still signed in, still the home page.
+    const again = await c.get(`/api/desktop/session?ticket=${t1}`);
+    expect(again.statusCode).toBe(302);
+    expect(again.headers.location).toBe("/");
+    // The first request didn't keep its cookie: the ticket still works within its minute.
+    const lost = new Client(app);
+    expect((await lost.get(`/api/desktop/session?ticket=${t1}`)).statusCode).toBe(302);
+    expect((await lost.get("/api/auth/me")).json().user.id).toBe(me.id);
 
     // Next launch: same account, no new one.
     const t2 = (await ticket(app)).json().ticket as string;
     const other = new Client(app);
     await other.get(`/api/desktop/session?ticket=${t2}`);
     expect((await other.get("/api/auth/me")).json().user.id).toBe(me.id);
+  });
+
+  it("refuses an expired ticket, unless the window is already signed in", async () => {
+    const app = await makeApp(undefined, { NOOTION_DESKTOP_TOKEN: TOKEN });
+    const t = (await ticket(app)).json().ticket as string;
+    const c = new Client(app);
+    await c.get(`/api/desktop/session?ticket=${t}`);
+    const now = Date.now();
+    vi.spyOn(Date, "now").mockReturnValue(now + 61_000);
+    try {
+      expect((await new Client(app).get(`/api/desktop/session?ticket=${t}`)).statusCode).toBe(404);
+      const res = await c.get(`/api/desktop/session?ticket=${t}`);
+      expect(res.statusCode).toBe(302);
+      expect(res.headers.location).toBe("/");
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 
   it("signs in to the existing administrator", async () => {

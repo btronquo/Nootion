@@ -131,11 +131,12 @@ fn user_name() -> String {
 
 impl Local {
     /// Starts the server if it isn't running, waits until it answers, and returns its port and token.
+    /// A second call while the server is still starting (the web view can send a command twice) waits for it too.
     pub async fn ensure_started(&self, app: &AppHandle) -> Result<(u16, String), String> {
-        if let Some((port, token)) = self.alive() {
-            return Ok((port, token));
-        }
-        let (port, token) = self.spawn(app)?;
+        let (port, token) = match self.alive() {
+            Some(running) => running,
+            None => self.spawn(app)?,
+        };
         wait_until_ready(port).await?;
         Ok((port, token))
     }
