@@ -85,7 +85,10 @@ describe("webhook signatures", () => {
     expect(r!.headers["webhook-id"]).toMatch(/^msg_[0-9a-f-]{36}$/);
     expect(Number(r!.headers["webhook-timestamp"])).toBeGreaterThanOrEqual(before);
     expect(verify(secret, r!)).toBe(true);
-    expect(verify(secret.replace(/^whsec_./, "whsec_A"), r!)).toBe(false);
+    // Change the first key character to one it surely isn't (a random secret can start with "A").
+    const wrong = `whsec_${secret[6] === "A" ? "B" : "A"}${secret.slice(7)}`;
+    expect(wrong).not.toBe(secret);
+    expect(verify(wrong, r!)).toBe(false);
 
     // Unsigned steps send no signature.
     await boris.put(`/api/automations/${automation.id}`, { trigger: { type: "page_added" }, steps: [{ type: "webhook", url: hook }] });
