@@ -405,17 +405,26 @@ body {
   @apply my-2 rounded-lg bg-neutral-100 dark:bg-neutral-800;
 }
 .nootion-content .code-block pre {
-  @apply my-0 rounded-t-none bg-transparent pt-1;
+  @apply my-0 rounded-t-none bg-transparent p-0;
   /* Long lines scroll sideways, unless the block wraps them. */
   white-space: pre;
   tab-size: 2;
+  /* The usual arrow over the scrollbar under the code: only the code itself takes the text cursor. */
+  cursor: default;
 }
-/* The editor writes pre-wrap on the code itself. */
+/* The editor writes pre-wrap on the code itself. As wide as its longest line, so that the text cursor and the
+   margin follow the lines that scroll. */
 .nootion-content .code-block pre > code {
+  @apply block box-border min-w-full px-4 pt-1 pb-4;
+  width: max-content;
   white-space: inherit !important;
+  cursor: text;
 }
 .nootion-content .code-block[data-wrap] pre {
   @apply break-words whitespace-pre-wrap;
+}
+.nootion-content .code-block[data-wrap] pre > code {
+  width: auto;
 }
 .code-block-bar {
   @apply flex min-h-7 items-center gap-1 px-2 pt-1 select-none;
