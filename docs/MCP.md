@@ -60,6 +60,7 @@ Agents that only know OAuth connect as Claude does above.
 | `create_page` | A new page, with its content in Markdown (callouts, toggles and highlights included) or as the editor's JSON (`content`), as `append_to_page`, `replace_page_content` and `add_database_row` also take it. |
 | `capture_to_inbox` | Drops a quick note in your inbox, to file later. |
 | `append_to_page`, `replace_page_content` | Adds to a page, or rewrites it (the previous content stays in its history). |
+| `attach_file` | Adds a file to a page or database row (an image, a screenshot, a PDF, a sound, any document), sent in base64 or as a `data:` URL, and shows it at the end of the page; or only uploads it (`show: false`) and returns its `url` and the Markdown (`![name](url)` or `[name](url)`) to place it with the writing tools. The server's upload size limit applies (`MAX_UPLOAD_MB`). |
 | `update_page`, `move_page`, `trash_page` | Renames or changes its settings (full width, font, a database's description), moves, or moves to the trash (from which you can restore it). |
 | `create_database` | A new database with the columns asked for. |
 | `add_database_row`, `update_database_row` | Adds a row (with its page content), or changes cells. |

@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- Assistants connected over MCP can add files to a page (#153): the `attach_file` tool uploads an image, a screenshot,
+  a PDF, a sound or any document, sent in base64 or as a `data:` URL, and shows it at the end of the page (an image, a
+  player, or a file block), or only uploads it and returns the Markdown to place it elsewhere. The server's upload size
+  limit applies, and read-only connections don't get the tool.
+
 ### Fixed
 
 - The side panel, where a database row opens beside its page, comes back where you left it too (#131): going back or

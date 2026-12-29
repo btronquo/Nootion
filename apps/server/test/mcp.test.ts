@@ -167,6 +167,80 @@ describe("MCP server", () => {
     expect(last.text).toContain('"Réf": "R-1000"');
   });
 
+  it("attaches files to a page and shows them at its end (#153)", async () => {
+    const client = await connect(await token([personal], false));
+    const page = (await call(client, "create_page", { spaceId: personal, title: "Pièces", markdown: "Début." })).json();
+    const png = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
+
+    // An image sent as a data: URL keeps its type, and shows as an image.
+    const image = await call(client, "attach_file", {
+      pageId: page.id,
+      filename: "capture d'écran.png",
+      content: `data:image/png;base64,${png.toString("base64")}`,
+    });
+    expect(image.error, image.text).toBe(false);
+    const a = image.json();
+    expect(a).toMatchObject({ filename: "capture d'écran.png", mimeType: "image/png", size: png.length, shown: true });
+    expect(a.url).toBe(`/api/attachments/${a.id}`);
+    expect(a.markdown).toBe(`![capture d'écran.png](${a.url})`);
+    const file = await boris.get(a.url);
+    expect(file.statusCode).toBe(200);
+    expect(file.rawPayload.equals(png)).toBe(true);
+
+    // A PDF in plain base64, its type guessed from its name: a file block. A sound: a player.
+    const pdf = (
+      await call(client, "attach_file", { pageId: page.id, filename: "facture.pdf", content: Buffer.from("%PDF-1.4 test").toString("base64") })
+    ).json();
+    expect(pdf).toMatchObject({ mimeType: "application/pdf", markdown: `[facture.pdf](${pdf.url})` });
+    const audio = (await call(client, "attach_file", { pageId: page.id, filename: "note", mimeType: "audio/mpeg", content: "SUQzBAAAAAAA" })).json();
+    expect(audio.mimeType).toBe("audio/mpeg");
+    const blocks = (await boris.get(`/api/pages/${page.id}/content`)).json().content.content;
+    expect(blocks.map((b: { type: string }) => b.type)).toEqual(["paragraph", "image", "fileAttachment", "audio"]);
+    expect(blocks[1].attrs.src).toBe(a.url);
+    expect(blocks[2].attrs).toMatchObject({ url: pdf.url, name: "facture.pdf", mimeType: "application/pdf" });
+
+    // Uploaded only, to place it with the writing tools.
+    const hidden = (await call(client, "attach_file", { pageId: page.id, filename: "b.png", content: png.toString("base64"), show: false })).json();
+    expect(hidden.shown).toBe(false);
+    await call(client, "append_to_page", { pageId: page.id, markdown: hidden.markdown });
+    expect((await boris.get(`/api/pages/${page.id}/content`)).json().content.content.at(-1)).toMatchObject({ type: "image", attrs: { src: hidden.url } });
+  });
+
+  it("refuses files it can't attach (#153)", async () => {
+    const client = await connect(await token([personal], false));
+    const page = (await call(client, "create_page", { spaceId: personal, title: "Verrouillée" })).json();
+    const bad = await call(client, "attach_file", { pageId: page.id, filename: "a.txt", content: "pas du base64 !" });
+    expect(bad.error).toBe(true);
+    expect(bad.text).toContain("base64");
+
+    await boris.patch(`/api/pages/${page.id}`, { locked: true });
+    const locked = await call(client, "attach_file", { pageId: page.id, filename: "a.txt", content: "aGVsbG8=" });
+    expect(locked.error).toBe(true);
+    expect(locked.text).toContain("locked");
+
+    // Read-only connections don't get the tool; the REST route refuses their uploads anyway.
+    const reader = await connect(await token([personal], true));
+    expect((await reader.listTools()).tools.map((t) => t.name)).not.toContain("attach_file");
+  });
+
+  it("honours the server's upload size limit (#153)", async () => {
+    await app.close();
+    app = await makeApp(undefined, { MAX_UPLOAD_MB: "1" });
+    boris = await setupAdmin(app);
+    personal = await boris.personalWorkspace();
+    base = await app.listen({ port: 0, host: "127.0.0.1" });
+    const client = await connect(await token([personal], false));
+    const page = (await call(client, "create_page", { spaceId: personal, title: "Gros" })).json();
+    const big = await call(client, "attach_file", { pageId: page.id, filename: "big.bin", content: Buffer.alloc(1024 * 1024 + 10).toString("base64") });
+    expect(big.error).toBe(true);
+    expect(big.text).toMatch(/1 MB|1 Mo/);
+    expect((await boris.get(`/api/pages/${page.id}/content`)).json().content.content ?? []).not.toContainEqual(
+      expect.objectContaining({ type: "fileAttachment" }),
+    );
+    const ok = await call(client, "attach_file", { pageId: page.id, filename: "ok.bin", content: Buffer.alloc(900 * 1024).toString("base64") });
+    expect(ok.error, ok.text).toBe(false);
+  });
+
   it("reports API errors to the agent", async () => {
     const client = await connect(await token([personal], false));
     const res = await call(client, "read_page", { pageId: "nope" });
