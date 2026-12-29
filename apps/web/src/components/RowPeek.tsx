@@ -18,6 +18,7 @@ import { focusTitle, takeNewPage, useNameNewPages } from "../lib/newPage";
 import { useTitleDraft } from "../lib/titleDraft";
 import { stepBack } from "../lib/backClose";
 import { peekDepth, stepsToClose } from "../lib/peekHistory";
+import { usePeekScrollMemory } from "../lib/scrollMemory";
 
 /** The address parameter that holds the row shown beside the page: "?peek=<row id>". */
 const PARAM = "peek";
@@ -92,6 +93,8 @@ function PeekPanel({ id, onClose }: { id: string; onClose: () => void }) {
   const { closing, close } = useClosing(onClose, 200);
   const page = usePage(id);
   const ref = useRef<HTMLElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  usePeekScrollMemory(scroller, id);
 
   useEffect(() => {
     // Escape closes, unless a menu, a popover or a dialog takes it first.
@@ -163,7 +166,7 @@ function PeekPanel({ id, onClose }: { id: string; onClose: () => void }) {
         )}
       </header>
       {/* Has no page header to stay under, though it opens inside the content that has one. */}
-      <div className="nt-smooth-scroll min-h-0 flex-1 overflow-y-auto [--page-header-h:0px]">
+      <div ref={scroller} className="nt-smooth-scroll min-h-0 flex-1 overflow-y-auto [--page-header-h:0px]">
         {page.isLoading ? (
           <div className="nt-skeleton space-y-3 px-10 pt-10" role="status" aria-label={t("common.loading")}>
             <div className="nt-skeleton-bar h-8 w-2/3 rounded" />
