@@ -6,39 +6,113 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import type { CallToolResult, ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { OPTION_COLORS, SEARCH_KINDS, uniqueIdText, type CellValue, type DatabaseProperty, type RelatedRow, type WorkspaceSummary } from "@nootion/shared";
 import { findTokenUser, type TokenScope } from "./api-tokens.js";
+import { fileBlock } from "./html-in.js";
 
-const VERSION = "1.3.0";
+const VERSION = "1.4.0";
 
 const INSTRUCTIONS = `Nootion is a self-hosted notes and databases app, like Notion. Content is organised in spaces; a space holds a tree of pages.
 A page can be a plain page, a database (a table whose rows are pages with cell values) or a database row.
 whoami tells who you act as: your user id fills a person column or the author filter of search.
 Find things with search or list_pages, read pages as Markdown with read_page, and query databases with query_database.
 Columns and select options are named by their names. Changes show at once to people who have the page open, and each version you write is kept in the page's history, marked with your name.
-Prefer append_to_page to add to a page; replace_page_content rewrites all of it.`;
+Prefer append_to_page to add to a page; replace_page_content rewrites all of it.
+attach_file adds a file (a screenshot, a PDF, a sound…) to a page, shown at its end unless you place it yourself with the url it returns.`;
 
 /** An error to show the agent: what the API answered. */
 class ApiError extends Error {}
 
-type Call = <T>(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", url: string, body?: unknown) => Promise<T>;
+type Call = (<T>(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", url: string, body?: unknown) => Promise<T>) & {
+  /** Sends a file as a form upload (multipart/form-data, in a field "file"), as the app does. */
+  upload: <T>(url: string, file: { filename: string; mimeType: string; data: Buffer }) => Promise<T>;
+};
 
 /** Calls the API as the token's user: the same checks, limits and logs as any request made with the token. */
 function apiCaller(app: FastifyInstance, req: FastifyRequest): Call {
-  return async (method, url, body) => {
+  const send = async <T>(method: string, url: string, contentType: string | undefined, payload: string | Buffer | undefined): Promise<T> => {
     const res = await app.inject({
-      method,
+      method: method as "POST",
       url: `/api${url}`,
       headers: {
         authorization: req.headers.authorization!,
         ...(req.headers["accept-language"] ? { "accept-language": req.headers["accept-language"] } : {}),
-        ...(body === undefined ? {} : { "content-type": "application/json" }),
+        ...(contentType ? { "content-type": contentType } : {}),
       },
-      ...(body === undefined ? {} : { payload: JSON.stringify(body) }),
+      ...(payload === undefined ? {} : { payload }),
     });
-    const json = res.body ? JSON.parse(res.body) : {};
+    let json: { message?: string; error?: string } = {};
+    try {
+      json = res.body ? JSON.parse(res.body) : {};
+    } catch {
+      // Not JSON (a proxy's page…): the status says enough.
+    }
     if (res.statusCode >= 400) throw new ApiError(json.message ?? json.error ?? `HTTP ${res.statusCode}`);
-    return json;
+    return json as T;
   };
+  const call = (async (method, url, body) =>
+    send(method, url, body === undefined ? undefined : "application/json", body === undefined ? undefined : JSON.stringify(body))) as Call;
+  call.upload = (url, file) => {
+    const boundary = `----nootion-${randomUUID()}`;
+    // Quotes and line breaks can't be written in the header: the server would read another name.
+    const name = file.filename.replace(/["\\\r\n]/g, "_");
+    const head = `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${name}"\r\nContent-Type: ${file.mimeType}\r\n\r\n`;
+    const payload = Buffer.concat([Buffer.from(head, "utf8"), file.data, Buffer.from(`\r\n--${boundary}--\r\n`, "utf8")]);
+    return send("POST", url, `multipart/form-data; boundary=${boundary}`, payload);
+  };
+  return call;
 }
+
+/** Types of the files an agent sends most, by extension, when it doesn't name one. */
+const MIME_TYPES: Record<string, string> = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  webp: "image/webp",
+  avif: "image/avif",
+  svg: "image/svg+xml",
+  pdf: "application/pdf",
+  mp4: "video/mp4",
+  webm: "video/webm",
+  mp3: "audio/mpeg",
+  m4a: "audio/mp4",
+  ogg: "audio/ogg",
+  wav: "audio/wav",
+  flac: "audio/flac",
+  txt: "text/plain",
+  md: "text/markdown",
+  csv: "text/csv",
+  json: "application/json",
+  html: "text/html",
+  zip: "application/zip",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+};
+
+/**
+ * The bytes of a file sent as base64, or as a data: URL ("data:image/png;base64,…") whose type is kept. Null when it
+ * isn't base64.
+ */
+export function decodeFileContent(content: string): { data: Buffer; mimeType: string | null } | null {
+  const url = /^data:([\w.+-]+\/[\w.+-]+)?(?:;[\w-]+=[^;,]*)*;base64,/i.exec(content);
+  const b64 = (url ? content.slice(url[0].length) : content).replace(/\s+/g, "");
+  if (!b64 || !/^[A-Za-z0-9+/_-]*={0,2}$/.test(b64)) return null;
+  const data = Buffer.from(b64, /[-_]/.test(b64) ? "base64url" : "base64");
+  return data.length ? { data, mimeType: url?.[1]?.toLowerCase() ?? null } : null;
+}
+
+/** The type of an attached file: as given, else as its data: URL says, else guessed from its extension. */
+export function attachedMimeType(given: string | undefined, fromUrl: string | null, filename: string): string {
+  const named = given?.trim().toLowerCase();
+  if (named && named !== "application/octet-stream") return named;
+  if (fromUrl && fromUrl !== "application/octet-stream") return fromUrl;
+  const ext = /\.([a-z0-9]+)$/i.exec(filename)?.[1]?.toLowerCase();
+  return (ext && MIME_TYPES[ext]) || "application/octet-stream";
+}
+
+/** Markdown that shows an attached file: an image as an image, anything else as a link. */
+const fileMarkdown = (a: { filename: string; mimeType: string; url: string }) =>
+  `${a.mimeType.startsWith("image/") ? "!" : ""}[${a.filename.replace(/[[\]\\]/g, "\\$&")}](${a.url})`;
 
 const text = (value: string): CallToolResult => ({ content: [{ type: "text", text: value }] });
 const json = (value: unknown): CallToolResult => text(JSON.stringify(value, null, 1));
@@ -428,6 +502,57 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
   );
 
   tool(
+    "attach_file",
+    {
+      title: "Attach a file",
+      description:
+        "Uploads a file (an image, a screenshot, a PDF, a sound, a video, any document) to a page or database row and, unless show is false, adds it at the end of the page: " +
+        "an image as an image, a video or a sound as a player, anything else as a file block (PDFs open in the viewer). " +
+        "Returns its id, its url and the Markdown that shows it (![name](url) for an image, [name](url) otherwise), to place it elsewhere with the writing tools. " +
+        "The server's upload size limit applies.",
+      inputSchema: {
+        pageId: id("page"),
+        filename: z.string().min(1).max(255).describe('The file\'s name, with its extension ("screenshot.png").'),
+        content: z.string().min(1).describe("The file's bytes in base64, or a data: URL (data:image/png;base64,…)."),
+        mimeType: z
+          .string()
+          .max(255)
+          .regex(/^[\w.+-]+\/[\w.+-]+$/)
+          .optional()
+          .describe("Its type (image/png, application/pdf…); by default, the data: URL's, or guessed from the name."),
+        show: z.boolean().optional().describe("Add a block showing the file at the end of the page (default true); false only uploads it."),
+      },
+      annotations: write,
+    },
+    async ({ pageId, filename, content: base64, mimeType, show }) => {
+      const pid = encodeURIComponent(pageId);
+      const decoded = decodeFileContent(base64);
+      if (!decoded) throw new ApiError("content must be the file's bytes in base64, or a data: URL (data:image/png;base64,…).");
+      if (show !== false) {
+        // Refused before the upload, so that no file is left behind that nothing shows.
+        const { page } = await call<{ page: { kind: string; title: string; locked?: boolean } }>("GET", `/pages/${pid}`);
+        if (page.kind === "database") throw new ApiError(`"${page.title}" is a database: attach the file to one of its rows, or to a page.`);
+        if (page.locked) throw new ApiError(`"${page.title}" is locked: unlock it first, or attach the file with show false.`);
+      }
+      const { attachment } = await call.upload<{ attachment: { id: string; filename: string; mimeType: string; size: number; url: string } }>(
+        `/pages/${pid}/attachments`,
+        { filename, mimeType: attachedMimeType(mimeType, decoded.mimeType, filename), data: decoded.data },
+      );
+      if (show !== false) {
+        const block = fileBlock({ url: attachment.url, name: attachment.filename, size: attachment.size, mimeType: attachment.mimeType });
+        try {
+          await call("POST", `/pages/${pid}/content`, { content: { type: "doc", content: [block] } });
+        } catch (err) {
+          // The page can't show it after all: no file left behind that nothing shows.
+          await call("DELETE", `/attachments/${encodeURIComponent(attachment.id)}`).catch(() => undefined);
+          throw err;
+        }
+      }
+      return json({ ...attachment, markdown: fileMarkdown(attachment), shown: show !== false });
+    },
+  );
+
+  tool(
     "replace_page_content",
     {
       title: "Rewrite a page",
@@ -563,7 +688,10 @@ export const mcpRoutes: FastifyPluginAsync = async (app) => {
       .send(),
   );
 
-  app.post("/mcp", async (req, reply) => {
+  // Files sent to attach_file come in base64 (a third larger than the file), within the upload size limit.
+  const bodyLimit = Math.max(5 * 1024 * 1024, Math.ceil((app.config.maxUploadMb * 1024 * 1024 * 4) / 3) + 1024 * 1024);
+
+  app.post("/mcp", { bodyLimit }, async (req, reply) => {
     reply.headers(cors);
     const bearer = /^Bearer\s+(\S+)$/i.exec(req.headers.authorization ?? "")?.[1];
     const found = bearer ? findTokenUser(app.db, bearer) : null;

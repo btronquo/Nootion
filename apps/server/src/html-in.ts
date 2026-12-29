@@ -295,7 +295,7 @@ function anchor(el: HTMLElement, marks: Mark[], o: HtmlInOptions): ProseMirrorNo
 }
 
 /** A file of the import as a block: an image, a video, a sound, or the file. */
-function fileBlock(file: ImportedFile, alt = ""): ProseMirrorNode {
+export function fileBlock(file: ImportedFile, alt = ""): ProseMirrorNode {
   if (IMAGE_TYPES.test(file.mimeType)) return { type: "image", attrs: { src: file.url, alt: alt || null } };
   if (VIDEO_TYPES.test(file.mimeType)) return { type: "video", attrs: { src: file.url } };
   if (isPlayableAudio(file.mimeType, file.name)) return { type: "audio", attrs: { src: file.url, name: file.name } };
