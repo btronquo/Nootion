@@ -10,6 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - The side panel, where a database row opens beside its page, comes back where you left it too (#131): going back or
   forward, from one row to another, after a reload and when changing tabs in the tab bar. It came back at the top. A row
   you open from its database still starts at the top.
+- A block being dragged can go to the top or the bottom of a long page: the page scrolls when the pointer nears its
+  top or its bottom, faster the closer it gets, and with the mouse wheel where the browser lets it through.
 
 ## [6.4.0] - 2026-12-27
 
