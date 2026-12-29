@@ -759,6 +759,8 @@ export const commentThreads = sqliteTable(
     quote: text("quote").notNull().default(""),
     resolvedAt: integer("resolved_at", { mode: "timestamp_ms" }),
     resolvedBy: text("resolved_by").references(() => users.id, { onDelete: "set null" }),
+    // Set when an app or AI agent resolved it with a token: its token's name.
+    resolvedAgent: text("resolved_agent"),
     createdAt: createdAt(),
     // When it last changed, for the sync (sync.ts).
     syncClock: integer("sync_clock").notNull().default(0),
@@ -778,6 +780,8 @@ export const comments = sqliteTable(
       .references(() => users.id, { onDelete: "cascade" }),
     // Plain text; `<@userId>` mentions someone.
     body: text("body").notNull(),
+    // Set on a comment written by an app or AI agent with a token: its token's name.
+    agent: text("agent"),
     editedAt: integer("edited_at", { mode: "timestamp_ms" }),
     createdAt: createdAt(),
     // When it last changed, for the sync (sync.ts).

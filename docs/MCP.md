@@ -65,6 +65,9 @@ Agents that only know OAuth connect as Claude does above.
 | `update_page`, `move_page`, `trash_page` | Renames or changes its settings (full width, font, a database's description), moves, or moves to the trash (from which you can restore it). |
 | `list_trash`, `restore_page` | What is in a space's trash, and takes a page, database or row out of it with its subpages, so that an agent can undo a `trash_page`. |
 | `restore_page_version` | Puts an earlier version of a page back (content and title), to undo a rewrite. The current content is saved in the history first, so a restore can be undone too. |
+| `list_comments` | The comment threads of a page or row, the open ones first (`includeResolved` for the others too): the passage each is about, and its comments with their author and the agent that wrote one (`agent`). |
+| `add_comment` | Comments on a page (`pageId`, a new thread about the whole page) or replies in a thread (`threadId`). Plain text; `<@userId>` mentions someone. |
+| `resolve_comment` | Resolves a thread, or opens it again (`resolved: false`). Agents are told to do it only when you ask: otherwise they reply with what they changed and leave the thread for you to check. |
 | `create_database` | A new database with the columns asked for. |
 | `add_database_row`, `update_database_row` | Adds a row (with its page content), or changes cells. |
 
@@ -76,6 +79,8 @@ links, your account or the administration.
 
 - Every version of a page written by an agent is kept in the page's **history**, marked *via Claude* (the token's
   name), and so is a version an agent puts back.
+- A **comment** written by an agent shows *via Claude* next to your name, even though it uses your access, and so does
+  a thread it resolved: you tell its answers from your own remarks.
 - **My account › API tokens** lists what apps and agents changed, latest first (the last 1000 changes): which page
   they created, completed, rewrote, which rows they added or changed.
 

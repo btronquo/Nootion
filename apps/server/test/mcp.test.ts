@@ -287,6 +287,54 @@ describe("MCP server", () => {
     expect((await call(client, "restore_page_version", { pageId: page.id, versionId: "nope" })).error).toBe(true);
   });
 
+  it("reads a page's comments, replies marked as the agent's, and resolves only when asked to (#154)", async () => {
+    const client = await connect(await token([personal], false));
+    const page = (await call(client, "create_page", { spaceId: personal, title: "Spec", markdown: "Draft" })).json();
+    expect((await call(client, "list_comments", { pageId: page.id })).json()).toEqual({ open: 0, resolved: 0, threads: [] });
+    // Boris leaves a review in the app; the agent reads it.
+    const review = (await boris.post(`/api/pages/${page.id}/comments`, { body: "Add a summary" })).json().thread;
+    const listed = (await call(client, "list_comments", { pageId: page.id })).json();
+    expect(listed.threads).toEqual([
+      { id: review.id, comments: [expect.objectContaining({ author: "Boris", text: "Add a summary", at: expect.any(String) })] },
+    ]);
+    expect(listed.threads[0].comments[0].agent).toBeUndefined();
+    // It replies in the thread and starts another one: both marked as written by the token, not by Boris.
+    const reply = (await call(client, "add_comment", { threadId: review.id, text: "Done: a summary opens the page." })).json();
+    expect(reply).toMatchObject({ ok: true, threadId: review.id, commentId: expect.any(String) });
+    const own = (await call(client, "add_comment", { pageId: page.id, text: "Should the dates be in UTC?" })).json();
+    expect(own.threadId).not.toBe(review.id);
+    const threads = (await boris.get(`/api/pages/${page.id}/comments`)).json().threads;
+    const first = threads.find((th: { id: string }) => th.id === review.id);
+    expect(first.comments.map((c: { authorName: string; agent: string | null }) => [c.authorName, c.agent])).toEqual([
+      ["Boris", null],
+      ["Boris", "Claude"],
+    ]);
+    expect((await call(client, "add_comment", { text: "Nowhere" })).error).toBe(true);
+    expect((await call(client, "add_comment", { pageId: page.id, threadId: review.id, text: "Both" })).error).toBe(true);
+    // Resolved when asked: hidden from the list unless asked for, marked with the agent's name, and opened again by a reply.
+    expect((await call(client, "resolve_comment", { threadId: review.id })).json()).toEqual({ ok: true, threadId: review.id, resolved: true });
+    const open = (await call(client, "list_comments", { pageId: page.id })).json();
+    expect(open).toMatchObject({ open: 1, resolved: 1 });
+    expect(open.threads.map((th: { id: string }) => th.id)).toEqual([own.threadId]);
+    const all = (await call(client, "list_comments", { pageId: page.id, includeResolved: true })).json();
+    expect(all.threads.find((th: { id: string }) => th.id === review.id).resolved).toMatchObject({ by: "Boris", agent: "Claude" });
+    expect((await boris.get(`/api/pages/${page.id}/comments`)).json().threads.find((th: { id: string }) => th.id === review.id)).toMatchObject({
+      resolvedByName: "Boris",
+      resolvedByAgent: "Claude",
+    });
+    await call(client, "add_comment", { threadId: review.id, text: "One more thing" });
+    expect((await call(client, "list_comments", { pageId: page.id })).json().open).toBe(2);
+    // Resolved in the app, by Boris himself: no agent named.
+    await boris.post(`/api/comments/threads/${review.id}/resolve`, { resolved: true });
+    expect((await boris.get(`/api/pages/${page.id}/comments`)).json().threads.find((th: { id: string }) => th.id === review.id).resolvedByAgent).toBeNull();
+    // Read-only connections read comments but can't write them.
+    const reader = await connect(await token([personal], true));
+    const names = (await reader.listTools()).tools.map((t) => t.name);
+    expect(names).toContain("list_comments");
+    expect(names).not.toContain("add_comment");
+    expect(names).not.toContain("resolve_comment");
+  });
+
   it("reports API errors to the agent", async () => {
     const client = await connect(await token([personal], false));
     const res = await call(client, "read_page", { pageId: "nope" });

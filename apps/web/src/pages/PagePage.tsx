@@ -354,7 +354,7 @@ function PageView({ page }: { page: PageDetail }) {
                   draft && commentsOpen
                     ? [
                         ...(threads.data ?? []),
-                        { id: "draft", pageId: page.id, anchor: draft.anchor, quote: draft.quote, resolvedAt: null, resolvedByName: null, comments: [] },
+                        { id: "draft", pageId: page.id, anchor: draft.anchor, quote: draft.quote, resolvedAt: null, resolvedByName: null, resolvedByAgent: null, comments: [] },
                       ]
                     : (threads.data ?? []),
                 active: commentsOpen ? (draft ? "draft" : activeThread) : null,

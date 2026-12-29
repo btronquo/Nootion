@@ -283,7 +283,8 @@ column that gets the day of each run.
 
 Threads of comments on a page (not on databases), about a passage or the whole page. A comment's `body` is plain
 text where `<@userId>` mentions someone (ids from `GET /api/users`). Reading needs access to the page; writing needs
-at least the "commenter" role.
+at least the "commenter" role. A comment written with a token is marked with the token's name (`agent`), and so is a
+thread resolved with one (`resolvedByAgent`): the app shows *via Claude* next to the person's name.
 
 | Request | What it does |
 | --- | --- |

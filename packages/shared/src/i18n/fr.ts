@@ -949,6 +949,7 @@ export const fr: Messages = {
   "command.audio": "Lecteur audio : mémo vocal, entretien, enregistrement",
   "command.weather": "Météo",
   "comments.addPlaceholder": "Ajouter un commentaire…",
+  "comments.agentHint": "Par une application ou un agent IA, avec l'accès de cette personne",
   "comments.comment": "Commenter",
   "comments.confirmDelete": "Supprimer ce commentaire ?",
   "comments.delete": "Supprimer",
