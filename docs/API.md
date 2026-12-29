@@ -63,6 +63,7 @@ Ids are UUIDs. Dates are ISO 8601.
 | `GET /api/auth/me` | The token's user. |
 | `GET /api/users` | The people you work with (`id`, `name`, `email`), for person columns and mentions: those who share a space or a page with you. Administrators get everyone. |
 | `GET /api/workspaces` | The token's spaces, with your role in each (`viewer` with a read-only token). |
+| `GET /api/workspaces/:id/trash` | The pages, databases and rows of a space in the trash that you may restore (`id`, `title`, `icon`, `deletedAt`), latest first. A page's subpages are not listed: they come back with it. |
 | `GET /api/workspaces/:id/pages` | Every page and database of a space (`id`, `parentId`, `kind`, `title`, `icon`, `position`, and the settings `fullWidth`, `locked`, `font`, `description`). Database rows are not listed: query their database. |
 | `GET /api/pages/:id` | A page's details: title, icon, cover, `kind` (`page`, `database` or `row`), your role, breadcrumb. |
 | `POST /api/pages` | Creates a page: `{ "workspaceId", "parentId": null, "title", "icon"?, "fullWidth"?, "markdown"? }` (or `content`, see below). A subpage gets a link at the end of its parent, unless `"linkInParent": false`. |
@@ -73,7 +74,8 @@ Ids are UUIDs. Dates are ISO 8601.
 | `GET /api/pages/:id/backlinks` | Pages that link to it. |
 | `GET /api/pages/all` | Every page and database you can read, with its space, `path`, author and dates. |
 | `GET /api/pages/graph` | The same pages as `nodes`, and `links` between them: `child` (a subpage) or `link` (a link or mention in the content). With `?rows=1`, database rows are there too (`kind: "row"`), each a `child` of its database, with a `link` for each row a relation cell holds, and its `tags` (`"columnId:optionId"` of its select and multi-select cells). `tags` lists those columns and their options, to filter by. |
-| `GET /api/pages/:id/history` | Its versions; `GET /api/pages/:id/history/:versionId` reads one. |
+| `GET /api/pages/:id/history` | Its versions; `GET /api/pages/:id/history/:versionId` reads one (`title`, `createdAt`, `content` and `markdown`). |
+| `POST /api/pages/:id/history/:versionId/restore` | Puts that version back, content and title. The current content is saved as a version first. |
 | `POST /api/pages/:id/history/:versionId/restore-block` | Puts one block of that version back, leaving the rest of the page as it is: `{ "path": [index] }` for a block at the top of the page, `[list, item]` for an item of a list. With `"replaces": { "versionId", "path" }` (the block it became in a later version), it takes that block's place when it is still in the page; otherwise it goes back next to the nearest block around it that is still there. Answers `{ "result": "inserted" \| "replaced" \| "already" }`. The page as it was before is kept in its history. |
 | `GET /api/inbox` | Your inbox (`pageId`, made on first use in your personal space) and the notes still in it (`items`, newest first). |
 | `POST /api/inbox` | Needs a token that reaches your personal space, like the request above. Drops a note in it: `{ "text", "title"?, "url"? }`. Without a title, the first line of the text is the title. Notes are subpages of the inbox: file one by moving it. |

@@ -241,6 +241,52 @@ describe("MCP server", () => {
     expect(ok.error, ok.text).toBe(false);
   });
 
+  it("lists the trash and restores a trashed page with its subpages (#154)", async () => {
+    const client = await connect(await token([personal], false));
+    const page = (await call(client, "create_page", { spaceId: personal, title: "Notes" })).json();
+    const child = (await call(client, "create_page", { spaceId: personal, parentId: page.id, title: "Child" })).json();
+    expect((await call(client, "list_trash", { spaceId: personal })).json()).toEqual([]);
+    await call(client, "trash_page", { pageId: page.id });
+    const trash = (await call(client, "list_trash", { spaceId: personal })).json();
+    expect(trash).toEqual([expect.objectContaining({ id: page.id, title: "Notes", trashedAt: expect.any(String) })]);
+    expect((await call(client, "restore_page", { pageId: page.id })).json()).toEqual({ ok: true, restored: true });
+    expect((await call(client, "list_trash", { spaceId: personal })).json()).toEqual([]);
+    const listed = (await call(client, "list_pages", { spaceId: personal })).json().map((p: { id: string }) => p.id);
+    expect(listed).toEqual(expect.arrayContaining([page.id, child.id]));
+    const again = await call(client, "restore_page", { pageId: page.id });
+    expect(again.error).toBe(true);
+    // Read-only connections can't restore; another space's trash shows nothing.
+    const reader = await connect(await token([personal], true));
+    expect((await reader.listTools()).tools.map((t) => t.name)).not.toContain("restore_page");
+    const other = (await boris.post("/api/pages", { workspaceId: team, parentId: null, title: "Elsewhere" })).json().page;
+    await boris.delete(`/api/pages/${other.id}`);
+    expect((await call(client, "list_trash", { spaceId: team })).json()).toEqual([]);
+    expect((await call(client, "restore_page", { pageId: other.id })).error).toBe(true);
+  });
+
+  it("reads a page's history and puts an earlier version back, keeping the current one (#154)", async () => {
+    const client = await connect(await token([personal], false));
+    const page = (await call(client, "create_page", { spaceId: personal, title: "Plan", markdown: "First draft" })).json();
+    await call(client, "replace_page_content", { pageId: page.id, markdown: "Rewritten by mistake" });
+    const history = (await call(client, "list_page_history", { pageId: page.id })).json();
+    expect(history.total).toBeGreaterThanOrEqual(2);
+    expect(history.versions[0]).toMatchObject({ agent: "Claude", title: "Plan" });
+    const older = await Promise.all(
+      history.versions.map(async (v: { id: string }) => ({ id: v.id, text: (await call(client, "read_page", { pageId: page.id, versionId: v.id })).text })),
+    );
+    const draft = older.find((v) => v.text.includes("First draft") && !v.text.includes("Rewritten"));
+    expect(draft, JSON.stringify(older)).toBeDefined();
+    expect(JSON.parse(draft!.text.split("\n\n")[0]!)).toMatchObject({ id: page.id, versionId: draft!.id, versionCreatedAt: expect.any(String) });
+    expect((await call(client, "restore_page_version", { pageId: page.id, versionId: draft!.id })).error).toBe(false);
+    expect((await call(client, "read_page", { pageId: page.id })).text).toContain("First draft");
+    const after = (await call(client, "list_page_history", { pageId: page.id })).json();
+    expect(after.versions[0]).toMatchObject({ agent: "Claude", restoredFrom: expect.any(String) });
+    // The rewrite is still there, to undo the restore.
+    const texts = await Promise.all(after.versions.map(async (v: { id: string }) => (await call(client, "read_page", { pageId: page.id, versionId: v.id })).text));
+    expect(texts.some((t) => t.includes("Rewritten by mistake"))).toBe(true);
+    expect((await call(client, "restore_page_version", { pageId: page.id, versionId: "nope" })).error).toBe(true);
+  });
+
   it("reports API errors to the agent", async () => {
     const client = await connect(await token([personal], false));
     const res = await call(client, "read_page", { pageId: "nope" });

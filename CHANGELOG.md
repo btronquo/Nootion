@@ -11,6 +11,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   a PDF, a sound or any document, sent in base64 or as a `data:` URL, and shows it at the end of the page (an image, a
   player, or a file block), or only uploads it and returns the Markdown to place it elsewhere. The server's upload size
   limit applies, and read-only connections don't get the tool.
+- Assistants connected over MCP can undo their mistakes (#154): `list_trash` and `restore_page` bring back a page,
+  database or row moved to the trash, with its subpages; `list_page_history` lists a page's versions, `read_page` reads
+  an earlier one with its `versionId`, and `restore_page_version` puts it back. The current content is kept in the
+  history first, and the version put back is marked with the agent's name. Over the REST API, tokens can list a space's
+  trash (`GET /api/workspaces/:id/trash`), and reading a version also gives it as Markdown.
 
 ### Fixed
 
