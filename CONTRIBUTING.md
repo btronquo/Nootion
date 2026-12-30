@@ -110,7 +110,7 @@ To try the image locally before publishing: `docker build -f docker/Dockerfile -
 
 ## Translations
 
-The interface is translated into English, French, German, Spanish and Italian. To add a language or finish one, see
+The interface is translated into English, French, German, Spanish, Italian and Russian. To add a language or finish one, see
 [docs/TRANSLATING.md](docs/TRANSLATING.md); a partial translation is welcome, missing texts are shown in English.
 For reference, here is how the interface texts work:
 

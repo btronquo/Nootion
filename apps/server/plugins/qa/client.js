@@ -27,7 +27,7 @@ const TEXTS = {
     countPlain: "{cases} cases",
     start: "Start the run",
     starting: "Creating the results…",
-    noCases: "No test case yet: add some to the \"Test cases\" database, with their steps in the page of each case.",
+    noCases: 'No test case yet: add some to the "Test cases" database, with their steps in the page of each case.',
     openCases: "Test cases",
     openProducts: "Products",
     openRuns: "All runs",
@@ -44,7 +44,7 @@ const TEXTS = {
     synced: "{n} results added.",
     syncedNone: "No new case in this run's scope.",
     another: "Start another run here",
-    confirmAnother: "Start another run in this block? This one stays in the \"Test runs\" database.",
+    confirmAnother: 'Start another run in this block? This one stays in the "Test runs" database.',
     show: "Show",
     showAll: "All cases",
     showUntested: "Untested",
@@ -70,7 +70,8 @@ const TEXTS = {
   },
   fr: {
     title: "Test run",
-    intro: "Les cas de test, les runs et les résultats sont rangés dans quatre bases : cas, produits, runs et résultats. Créez-les une fois, puis lancez autant de runs que vous voulez.",
+    intro:
+      "Les cas de test, les runs et les résultats sont rangés dans quatre bases : cas, produits, runs et résultats. Créez-les une fois, puis lancez autant de runs que vous voulez.",
     create: "Créer les bases de test ici",
     creating: "Création des bases…",
     useSet: "Utiliser ces bases",
@@ -132,6 +133,72 @@ const TEXTS = {
     s_failed: "Échoué",
     s_blocked: "Bloqué",
     s_skipped: "Ignoré",
+  },
+  ru: {
+    title: "Тестовый прогон",
+    intro:
+      "Тест-кейсы, прогоны и результаты хранятся в четырёх базах: кейсы, продукты, прогоны и результаты. Создайте их один раз, затем запускайте сколько угодно прогонов.",
+    create: "Создать здесь тестовые базы",
+    creating: "Создание баз…",
+    useSet: "Использовать эти базы",
+    existing: "Или использовать базы, созданные ранее:",
+    choose: "Выбрать…",
+    notSetUp: "Этот тестовый прогон ещё не настроен.",
+    signIn: "Войдите, чтобы увидеть этот тестовый прогон.",
+    loading: "Загрузка…",
+    newRun: "Новый прогон",
+    runName: "Название",
+    runDefault: "Прогон от {date}",
+    version: "Версия / сборка",
+    suites: "Наборы",
+    priorities: "Приоритеты",
+    products: "Продукты",
+    all: "все",
+    noProducts: "Нет продуктов: один результат на кейс. Добавьте продукты (PC, Xbox…), чтобы прогнать те же кейсы на каждом.",
+    count: "{cases} кейсов × {products} = {results} результатов",
+    countPlain: "{cases} кейсов",
+    start: "Запустить прогон",
+    starting: "Создание результатов…",
+    noCases: "Тест-кейсов пока нет: добавьте их в базу «Тест-кейсы», с шагами на странице каждого кейса.",
+    openCases: "Тест-кейсы",
+    openProducts: "Продукты",
+    openRuns: "Все прогоны",
+    openResults: "Результаты",
+    reopen: "Или продолжить прогон:",
+    otherSet: "Другие базы",
+    case: "Кейс",
+    open: "В процессе",
+    done: "Завершён",
+    finish: "Завершить прогон",
+    reopenRun: "Открыть снова",
+    refresh: "Обновить",
+    sync: "Добавить новые кейсы",
+    synced: "Добавлено результатов: {n}.",
+    syncedNone: "В области этого прогона нет новых кейсов.",
+    another: "Запустить здесь другой прогон",
+    confirmAnother: "Запустить другой прогон в этом блоке? Этот останется в базе «Тестовые прогоны».",
+    show: "Показать",
+    showAll: "Все кейсы",
+    showUntested: "Непроверенные",
+    showProblems: "Проваленные или заблокированные",
+    progress: "{done} / {total} проверено",
+    passRate: "{rate} % успешно",
+    comment: "Комментарий",
+    bug: "Ссылка на баг",
+    ticket: "Тикет Azure DevOps",
+    ticketLink: "Или ссылка на тикет (необязательно)",
+    openTicket: "Открыть тикет № {id}",
+    testedBy: "{name}, {when}",
+    deleted: "удалённый кейс",
+    gone: "Этого прогона больше нет.",
+    readOnly: "Вы можете видеть этот прогон, но не записывать результаты.",
+    nothing: "С этим фильтром нечего показать.",
+    keys: "Клавиши 1–5 выбирают статус, Esc закрывает.",
+    s_untested: "Не проверен",
+    s_passed: "Пройден",
+    s_failed: "Провален",
+    s_blocked: "Заблокирован",
+    s_skipped: "Пропущен",
   },
 };
 
@@ -269,7 +336,10 @@ export function activate(nootion) {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState(null);
     useEffect(() => {
-      nootion.api("/sets").then((r) => setSets(r.sets), (e) => setError(message(e)));
+      nootion.api("/sets").then(
+        (r) => setSets(r.sets),
+        (e) => setError(message(e)),
+      );
     }, []);
     async function create() {
       setBusy(true);
@@ -327,7 +397,14 @@ export function activate(nootion) {
         (e) => setError(message(e)),
       );
     }, [setId]);
-    if (!set) return h(Box, null, h(Head, null, h("span", { className: "qa-title" }, T.title)), error ? h(ErrorText, { error }) : h("div", { className: "qa-sub" }, T.loading), error && h("button", { type: "button", className: "qa-link", onClick: onOtherSet }, T.otherSet));
+    if (!set)
+      return h(
+        Box,
+        null,
+        h(Head, null, h("span", { className: "qa-title" }, T.title)),
+        error ? h(ErrorText, { error }) : h("div", { className: "qa-sub" }, T.loading),
+        error && h("button", { type: "button", className: "qa-link", onClick: onOtherSet }, T.otherSet),
+      );
     const cases = set.cases.filter((c) => (!suites.length || suites.includes(c.suite)) && (!priorities.length || priorities.includes(c.priority)));
     const n = cases.length * Math.max(1, products.length);
     async function start(e) {
@@ -355,23 +432,49 @@ export function activate(nootion) {
             h(
               "div",
               { className: "qa-grid" },
-              h("label", null, T.runName, h("input", { className: "qa-input", value: title, required: true, maxLength: 500, onChange: (e) => setTitle(e.target.value) })),
-              h("label", null, T.version, h("input", { className: "qa-input", value: version, maxLength: 200, placeholder: "1.4.0", onChange: (e) => setVersion(e.target.value) })),
+              h(
+                "label",
+                null,
+                T.runName,
+                h("input", { className: "qa-input", value: title, required: true, maxLength: 500, onChange: (e) => setTitle(e.target.value) }),
+              ),
+              h(
+                "label",
+                null,
+                T.version,
+                h("input", { className: "qa-input", value: version, maxLength: 200, placeholder: "1.4.0", onChange: (e) => setVersion(e.target.value) }),
+              ),
             ),
             set.suites.length > 0 &&
-              h("div", { className: "qa-field", style: { marginBottom: 10 } }, h("span", null, T.suites, " ", h("span", { className: "qa-sub" }, `(${T.all} : ∅)`)), h(Chips, { items: set.suites, picked: suites, onChange: setSuites })),
-            h("div", { className: "qa-field", style: { marginBottom: 10 } }, h("span", null, T.priorities), h(Chips, { items: set.priorities, picked: priorities, onChange: setPriorities })),
+              h(
+                "div",
+                { className: "qa-field", style: { marginBottom: 10 } },
+                h("span", null, T.suites, " ", h("span", { className: "qa-sub" }, `(${T.all} : ∅)`)),
+                h(Chips, { items: set.suites, picked: suites, onChange: setSuites }),
+              ),
+            h(
+              "div",
+              { className: "qa-field", style: { marginBottom: 10 } },
+              h("span", null, T.priorities),
+              h(Chips, { items: set.priorities, picked: priorities, onChange: setPriorities }),
+            ),
             h(
               "div",
               { className: "qa-field" },
               h("span", null, T.products),
-              set.products.length ? h(Chips, { items: set.products, picked: products, onChange: setProducts }) : h("span", { className: "qa-sub" }, T.noProducts),
+              set.products.length
+                ? h(Chips, { items: set.products, picked: products, onChange: setProducts })
+                : h("span", { className: "qa-sub" }, T.noProducts),
             ),
             h(
               "div",
               { className: "qa-row" },
               h(Button, { type: "submit", disabled: busy || !cases.length || !title.trim() }, busy ? T.starting : T.start),
-              h("span", { className: "qa-sub" }, products.length ? fmt(T.count, { cases: cases.length, products: products.length, results: n }) : fmt(T.countPlain, { cases: cases.length })),
+              h(
+                "span",
+                { className: "qa-sub" },
+                products.length ? fmt(T.count, { cases: cases.length, products: products.length, results: n }) : fmt(T.countPlain, { cases: cases.length }),
+              ),
             ),
           ),
       set.runs.length > 0 &&
@@ -411,7 +514,9 @@ export function activate(nootion) {
       h(
         "div",
         { className: "qa-bar", role: "img", "aria-label": fmt(T.progress, { done: tested, total: results.length }) },
-        ["passed", "failed", "blocked", "skipped", "untested"].map((k) => (c[k] ? h("div", { key: k, style: { width: `${(c[k] / total) * 100}%`, background: BAR_COLORS[k] } }) : null)),
+        ["passed", "failed", "blocked", "skipped", "untested"].map((k) =>
+          c[k] ? h("div", { key: k, style: { width: `${(c[k] / total) * 100}%`, background: BAR_COLORS[k] } }) : null,
+        ),
       ),
       h(
         "div",
@@ -419,7 +524,9 @@ export function activate(nootion) {
         label && h("span", { style: { fontWeight: 600 } }, label),
         h("span", null, fmt(T.progress, { done: tested, total: results.length })),
         tested > 0 && h("span", null, fmt(T.passRate, { rate: Math.round((c.passed / Math.max(1, tested - c.skipped)) * 100) })),
-        ["passed", "failed", "blocked", "skipped"].map((k) => (c[k] ? h("span", { key: k, style: { color: STATUS_STYLE[k].color } }, `${STATUS_STYLE[k].icon} ${c[k]} ${name(k)}`) : null)),
+        ["passed", "failed", "blocked", "skipped"].map((k) =>
+          c[k] ? h("span", { key: k, style: { color: STATUS_STYLE[k].color } }, `${STATUS_STYLE[k].icon} ${c[k]} ${name(k)}`) : null,
+        ),
       ),
     );
   }
@@ -438,7 +545,9 @@ export function activate(nootion) {
           h(
             "div",
             { key: `${p.id}-b`, className: "qa-bar" },
-            ["passed", "failed", "blocked", "skipped"].map((k) => (c[k] ? h("div", { key: k, style: { width: `${(c[k] / total) * 100}%`, background: BAR_COLORS[k] } }) : null)),
+            ["passed", "failed", "blocked", "skipped"].map((k) =>
+              c[k] ? h("div", { key: k, style: { width: `${(c[k] / total) * 100}%`, background: BAR_COLORS[k] } }) : null,
+            ),
           ),
           h(
             "span",
@@ -522,23 +631,48 @@ export function activate(nootion) {
       { ref, className: "qa-pop", style: { top, left }, role: "dialog", "aria-label": `${caseTitle} · ${productTitle}`, onKeyDown: (e) => e.stopPropagation() },
       h("div", { style: { fontWeight: 600, marginBottom: 2 } }, caseTitle),
       productTitle && h("div", { className: "qa-sub", style: { marginBottom: 8 } }, productTitle),
-      STATUS_KEYS.map((k, i) => h(StatusPill, { key: k, status: k, name: name(k), pressed: result.status === k, kbd: String(i + 1), onClick: () => onSave({ status: k }) })),
-      h("label", { className: "qa-field", style: { marginTop: 6 } }, T.comment, h("textarea", { className: "qa-input", rows: 2, value: comment, onChange: (e) => setComment(e.target.value), onBlur: flush })),
+      STATUS_KEYS.map((k, i) =>
+        h(StatusPill, { key: k, status: k, name: name(k), pressed: result.status === k, kbd: String(i + 1), onClick: () => onSave({ status: k }) }),
+      ),
+      h(
+        "label",
+        { className: "qa-field", style: { marginTop: 6 } },
+        T.comment,
+        h("textarea", { className: "qa-input", rows: 2, value: comment, onChange: (e) => setComment(e.target.value), onBlur: flush }),
+      ),
       ado.enabled &&
         h(
           "label",
           { className: "qa-field", style: { marginTop: 6 } },
           T.ticket,
-          h("input", { className: "qa-input", inputMode: "numeric", value: ticket, placeholder: "#1234", onChange: (e) => setTicket(e.target.value), onBlur: flush }),
+          h("input", {
+            className: "qa-input",
+            inputMode: "numeric",
+            value: ticket,
+            placeholder: "#1234",
+            onChange: (e) => setTicket(e.target.value),
+            onBlur: flush,
+          }),
         ),
-      ado.enabled && result.ticketUrl && h("a", { className: "qa-link", href: result.ticketUrl, target: "_blank", rel: "noopener noreferrer", style: { display: "block", marginTop: 4 } }, ticketLabel(result.ticket, ticketInfo)),
+      ado.enabled &&
+        result.ticketUrl &&
+        h(
+          "a",
+          { className: "qa-link", href: result.ticketUrl, target: "_blank", rel: "noopener noreferrer", style: { display: "block", marginTop: 4 } },
+          ticketLabel(result.ticket, ticketInfo),
+        ),
       h(
         "label",
         { className: "qa-field", style: { marginTop: 6 } },
         ado.enabled ? T.ticketLink : T.bug,
         h("input", { className: "qa-input", type: "url", value: bug, placeholder: "https://", onChange: (e) => setBug(e.target.value), onBlur: flush }),
       ),
-      result.tester && h("div", { className: "qa-sub", style: { marginTop: 8 } }, fmt(T.testedBy, { name: result.tester, when: result.testedAt ? when(result.testedAt) : "" })),
+      result.tester &&
+        h(
+          "div",
+          { className: "qa-sub", style: { marginTop: 8 } },
+          fmt(T.testedBy, { name: result.tester, when: result.testedAt ? when(result.testedAt) : "" }),
+        ),
       h("div", { className: "qa-sub", style: { marginTop: 4 } }, T.keys),
     );
   }
@@ -576,14 +710,18 @@ export function activate(nootion) {
 
     // Readers of a public page can't call the API: the block keeps the latest figures for them.
     useEffect(() => {
-      if (data && editable) onSummary({ title: data.run.title, version: data.run.version, status: data.run.status, counts: counts(data.results), total: data.results.length });
+      if (data && editable)
+        onSummary({ title: data.run.title, version: data.run.version, status: data.run.status, counts: counts(data.results), total: data.results.length });
     }, [data && data.run.status, data && data.run.title, data && data.results.length]);
 
     // Titles and states of the tickets, when Azure DevOps is set up with a token.
     const ticketIds = data?.ado?.details ? [...new Set(data.results.map((r) => r.ticket).filter(Boolean))].sort((a, b) => a - b).join(",") : "";
     useEffect(() => {
       if (!ticketIds) return;
-      nootion.api(`/tickets?ids=${ticketIds}`).then((r) => setTickets((t) => ({ ...t, ...r.tickets })), () => {});
+      nootion.api(`/tickets?ids=${ticketIds}`).then(
+        (r) => setTickets((t) => ({ ...t, ...r.tickets })),
+        () => {},
+      );
     }, [ticketIds]);
 
     const byCell = useMemo(() => {
@@ -592,7 +730,14 @@ export function activate(nootion) {
       return m;
     }, [data]);
 
-    if (!data) return h(Box, null, h(Head, null, h("span", { className: "qa-title" }, T.title)), error ? h(ErrorText, { error }) : h("div", { className: "qa-sub" }, T.loading), error && editable && h("button", { type: "button", className: "qa-link", onClick: onAnother }, T.another));
+    if (!data)
+      return h(
+        Box,
+        null,
+        h(Head, null, h("span", { className: "qa-title" }, T.title)),
+        error ? h(ErrorText, { error }) : h("div", { className: "qa-sub" }, T.loading),
+        error && editable && h("button", { type: "button", className: "qa-link", onClick: onAnother }, T.another),
+      );
 
     const canEdit = data.canEdit && editable && data.run.status !== "done";
     const columns = data.products.length ? data.products : [{ id: null, title: "" }];
@@ -651,45 +796,61 @@ export function activate(nootion) {
       }
       const prio = optionOf(data.priorities, c.priority);
       rows.push(
-          h(
+        h(
+          "div",
+          { key: c.id, className: "qa-c", title: c.title },
+          c.deleted
+            ? h("span", { style: { opacity: 0.6 } }, c.title, ` (${T.deleted})`)
+            : h("a", { className: "qa-case", href: pageUrl(c.id) }, c.title || "—"),
+          prio && h("span", { className: "qa-tag", style: { background: OPTION_COLORS[prio.color] ?? OPTION_COLORS.gray } }, prio.name),
+        ),
+        ...columns.map((p) => {
+          const r = byCell.get(`${c.id}|${p.id ?? ""}`);
+          if (!r) return h("div", { key: `${c.id}-${p.id ?? "-"}`, className: "qa-p" }, "");
+          const tip = [r.tester && fmt(T.testedBy, { name: r.tester, when: r.testedAt ? when(r.testedAt) : "" }), r.comment].filter(Boolean).join("\n");
+          return h(
             "div",
-            { key: c.id, className: "qa-c", title: c.title },
-            c.deleted ? h("span", { style: { opacity: 0.6 } }, c.title, ` (${T.deleted})`) : h("a", { className: "qa-case", href: pageUrl(c.id) }, c.title || "—"),
-            prio && h("span", { className: "qa-tag", style: { background: OPTION_COLORS[prio.color] ?? OPTION_COLORS.gray } }, prio.name),
-          ),
-          ...columns.map((p) => {
-            const r = byCell.get(`${c.id}|${p.id ?? ""}`);
-            if (!r) return h("div", { key: `${c.id}-${p.id ?? "-"}`, className: "qa-p" }, "");
-            const tip = [r.tester && fmt(T.testedBy, { name: r.tester, when: r.testedAt ? when(r.testedAt) : "" }), r.comment].filter(Boolean).join("\n");
-            return h(
-              "div",
-              { key: `${c.id}-${p.id ?? "-"}`, className: "qa-p" },
-              h(
-                "span",
-                { style: { display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 1 } },
-                h(StatusPill, {
-                  status: r.status,
-                  name: statusName(r.status),
-                  disabled: !canEdit,
-                  title: tip || undefined,
-                  onClick: (e) => setOpen(open?.resultId === r.id ? null : { resultId: r.id, anchor: e.currentTarget, caseTitle: c.title, productTitle: p.title }),
-                }),
-                (r.comment || r.ticketUrl || r.bug) &&
-                  h(
-                    "span",
-                    { style: { display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, lineHeight: 1.2 } },
-                r.comment && h("span", { className: "qa-dot", title: r.comment }, "💬"),
-                r.ticketUrl &&
-                  h(
-                    "a",
-                    { className: "qa-dot qa-ticket", href: r.ticketUrl, target: "_blank", rel: "noopener noreferrer", title: ticketLabel(r.ticket, tickets[r.ticket]), "aria-label": fmt(T.openTicket, { id: r.ticket }) },
-                    `🐞${r.ticket}`,
-                  ),
-                !r.ticketUrl && r.bug && h("a", { className: "qa-dot", href: r.bug, target: "_blank", rel: "noopener noreferrer", title: r.bug, style: { textDecoration: "none" } }, "🐞"),
-                  ),
-              ),
-            );
-          }),
+            { key: `${c.id}-${p.id ?? "-"}`, className: "qa-p" },
+            h(
+              "span",
+              { style: { display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 1 } },
+              h(StatusPill, {
+                status: r.status,
+                name: statusName(r.status),
+                disabled: !canEdit,
+                title: tip || undefined,
+                onClick: (e) =>
+                  setOpen(open?.resultId === r.id ? null : { resultId: r.id, anchor: e.currentTarget, caseTitle: c.title, productTitle: p.title }),
+              }),
+              (r.comment || r.ticketUrl || r.bug) &&
+                h(
+                  "span",
+                  { style: { display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, lineHeight: 1.2 } },
+                  r.comment && h("span", { className: "qa-dot", title: r.comment }, "💬"),
+                  r.ticketUrl &&
+                    h(
+                      "a",
+                      {
+                        className: "qa-dot qa-ticket",
+                        href: r.ticketUrl,
+                        target: "_blank",
+                        rel: "noopener noreferrer",
+                        title: ticketLabel(r.ticket, tickets[r.ticket]),
+                        "aria-label": fmt(T.openTicket, { id: r.ticket }),
+                      },
+                      `🐞${r.ticket}`,
+                    ),
+                  !r.ticketUrl &&
+                    r.bug &&
+                    h(
+                      "a",
+                      { className: "qa-dot", href: r.bug, target: "_blank", rel: "noopener noreferrer", title: r.bug, style: { textDecoration: "none" } },
+                      "🐞",
+                    ),
+                ),
+            ),
+          );
+        }),
       );
     }
     const openResult = open && data.results.find((r) => r.id === open.resultId);
@@ -710,7 +871,10 @@ export function activate(nootion) {
       h(
         "div",
         { className: "qa-row" },
-        h("label", { className: "qa-sub", style: { display: "flex", alignItems: "center", gap: 6 } }, T.show,
+        h(
+          "label",
+          { className: "qa-sub", style: { display: "flex", alignItems: "center", gap: 6 } },
+          T.show,
           h(
             "select",
             { className: "qa-input", style: { width: "auto", padding: "2px 6px", fontSize: 13 }, value: show, onChange: (e) => setShow(e.target.value) },
@@ -722,7 +886,18 @@ export function activate(nootion) {
         h("span", { style: { flex: 1 } }),
         h(Button, { type: "button", variant: "ghost", onClick: () => action(load), disabled: busy, title: T.refresh, "aria-label": T.refresh }, "⟳"),
         editable && data.canEdit && data.run.status !== "done" && h(Button, { type: "button", variant: "ghost", onClick: sync, disabled: busy }, "＋ ", T.sync),
-        editable && data.canEdit && h(Button, { type: "button", variant: data.run.status === "done" ? "ghost" : "primary", onClick: () => setRunStatus(data.run.status === "done" ? "open" : "done"), disabled: busy }, data.run.status === "done" ? T.reopenRun : T.finish),
+        editable &&
+          data.canEdit &&
+          h(
+            Button,
+            {
+              type: "button",
+              variant: data.run.status === "done" ? "ghost" : "primary",
+              onClick: () => setRunStatus(data.run.status === "done" ? "open" : "done"),
+              disabled: busy,
+            },
+            data.run.status === "done" ? T.reopenRun : T.finish,
+          ),
       ),
       note && h("div", { className: "qa-note" }, note),
       h(ErrorText, { error }),
@@ -732,7 +907,14 @@ export function activate(nootion) {
         { className: "qa-scroll" },
         h(
           "div",
-          { className: "qa-matrix", role: "table", style: { gridTemplateColumns: `minmax(min(220px, 42vw), 1fr) repeat(${columns.length}, 112px)`, minWidth: `calc(min(220px, 42vw) + ${columns.length * 112}px)` } },
+          {
+            className: "qa-matrix",
+            role: "table",
+            style: {
+              gridTemplateColumns: `minmax(min(220px, 42vw), 1fr) repeat(${columns.length}, 112px)`,
+              minWidth: `calc(min(220px, 42vw) + ${columns.length * 112}px)`,
+            },
+          },
           h("div", { className: "qa-th qa-c" }, T.case),
           columns.map((p) => h("div", { key: p.id ?? "-", className: "qa-th qa-p" }, p.title)),
           rows,
@@ -783,7 +965,8 @@ export function activate(nootion) {
   function TestRun({ data, setData, editable, pageId }) {
     // Public pages: no page id and no editing.
     if (!editable && !pageId) return h(PublicSummary, { summary: data.summary });
-    if (!data.setId) return editable ? h(Setup, { pageId, onPicked: (setId) => setData({ setId }) }) : h(Box, null, h("div", { className: "qa-sub" }, "🧪 ", T.notSetUp));
+    if (!data.setId)
+      return editable ? h(Setup, { pageId, onPicked: (setId) => setData({ setId }) }) : h(Box, null, h("div", { className: "qa-sub" }, "🧪 ", T.notSetUp));
     if (!data.runId)
       return editable
         ? h(NewRun, { setId: data.setId, onStarted: (runId, scope) => setData({ setId: data.setId, runId, scope }), onOtherSet: () => setData({}) })

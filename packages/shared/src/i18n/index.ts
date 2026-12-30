@@ -3,6 +3,7 @@ import { en } from "./en.js";
 import { es } from "./es.js";
 import { fr } from "./fr.js";
 import { it } from "./it.js";
+import { ru } from "./ru.js";
 import type { Catalogue, Message, MessageKey } from "./types.js";
 
 export type { Catalogue, Message, MessageKey, Messages, PluralForms } from "./types.js";
@@ -11,18 +12,18 @@ export type { Catalogue, Message, MessageKey, Messages, PluralForms } from "./ty
  * The languages shipped. Adding one: copy en.ts to <code>.ts, translate it (a partial file works: missing texts are
  * shown in English), add it here and below, then run `pnpm i18n:check`. See docs/TRANSLATING.md.
  */
-export const LOCALES = ["en", "fr", "de", "es", "it"] as const;
+export const LOCALES = ["en", "fr", "de", "es", "it", "ru"] as const;
 export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = "en";
 
 /** Each language's name, written in that language. */
-export const LOCALE_NAMES: Record<Locale, string> = { en: "English", fr: "Français", de: "Deutsch", es: "Español", it: "Italiano" };
+export const LOCALE_NAMES: Record<Locale, string> = { en: "English", fr: "Français", de: "Deutsch", es: "Español", it: "Italiano", ru: "Русский" };
 
 /** English is the reference: every other catalogue may lack texts, which are then shown in English. */
-export const CATALOGUES: Record<Locale, Catalogue> = { en, fr, de, es, it };
+export const CATALOGUES: Record<Locale, Catalogue> = { en, fr, de, es, it, ru };
 
 /** Locale used by Intl to format dates and numbers. */
-const INTL: Record<Locale, string> = { en: "en-US", fr: "fr-FR", de: "de-DE", es: "es-ES", it: "it-IT" };
+const INTL: Record<Locale, string> = { en: "en-US", fr: "fr-FR", de: "de-DE", es: "es-ES", it: "it-IT", ru: "ru-RU" };
 
 const completions = new Map<Locale, number>();
 
@@ -82,7 +83,12 @@ export function intlLocale(locale: Locale = currentLocale()): string {
  * so that formatting thousands of cells or formula results stays fast.
  */
 const formatters = new Map<string, Intl.NumberFormat | Intl.DateTimeFormat | Intl.Collator>();
-function cached<T extends Intl.NumberFormat | Intl.DateTimeFormat | Intl.Collator>(kind: string, locale: string, options: object | undefined, make: () => T): T {
+function cached<T extends Intl.NumberFormat | Intl.DateTimeFormat | Intl.Collator>(
+  kind: string,
+  locale: string,
+  options: object | undefined,
+  make: () => T,
+): T {
   const key = `${kind}|${locale}|${options ? JSON.stringify(options) : ""}`;
   let f = formatters.get(key) as T | undefined;
   if (!f) {

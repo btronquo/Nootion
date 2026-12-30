@@ -32,8 +32,13 @@ describe("languages", () => {
     expect(tIn("es", "table.count", { count: 1500 })).toBe("1500 filas");
     expect(tIn("de", "table.count", { count: 1500 })).toBe("1.500 Zeilen");
     expect(tIn("it", "table.count", { count: 2 })).toBe("2 righe");
-    for (const locale of ["de", "es", "it"] as const) expect(completion(locale)).toBe(100);
+    expect(tIn("ru", "table.count", { count: 1 })).toBe("1 строка");
+    expect(tIn("ru", "table.count", { count: 2 })).toBe("2 строки");
+    expect(tIn("ru", "table.count", { count: 5 })).toBe("5 строк");
+    expect(tIn("ru", "table.count", { count: 1500 })).toBe("1\u00a0500 строк");
+    for (const locale of ["de", "es", "it", "ru"] as const) expect(completion(locale)).toBe(100);
     expect(localeLabel("de")).toBe("Deutsch");
+    expect(localeLabel("ru")).toBe("Русский");
   });
 
   it("shows English for a text a language doesn't have yet", () => {
@@ -67,6 +72,7 @@ describe("languages", () => {
     expect(matchLocale(["de-DE", "en-GB"])).toBe("de");
     expect(matchLocale("es-MX,es;q=0.9")).toBe("es");
     expect(matchLocale(["pt-BR", "it-IT"])).toBe("it");
+    expect(matchLocale("ru-RU,ru;q=0.9")).toBe("ru");
     expect(matchLocale("pt")).toBe("en");
     expect(tIn("en", "error.fileTooLarge", { max: 25 })).toBe("File too large (max 25 MB).");
     expect(tIn("fr", "error.fileTooLarge", { max: 25 })).toBe("Fichier trop volumineux (max 25 Mo).");
@@ -96,5 +102,6 @@ describe("languages", () => {
     expect((await visitor.request("GET", "/api/auth/me", undefined, { "accept-language": "fr" })).json().message).toBe("Connexion requise.");
     expect((await visitor.request("GET", "/api/auth/me", undefined, { "accept-language": "pt" })).json().message).toBe("Please sign in.");
     expect((await visitor.request("GET", "/api/auth/me", undefined, { "accept-language": "es" })).json().message).toBe("Inicia sesión.");
+    expect((await visitor.request("GET", "/api/auth/me", undefined, { "accept-language": "ru" })).json().message).toBe("Войдите в систему.");
   });
 });

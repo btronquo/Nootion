@@ -60,7 +60,7 @@ describe("translated changelog", () => {
 
   it("has every translated release in English too, with the same headings", () => {
     const english = new Map(changelog().map((r) => [r.version, r]));
-    for (const locale of ["fr", "de", "es", "it"]) {
+    for (const locale of ["fr", "de", "es", "it", "ru"]) {
       const translated = changelog(locale);
       expect(translated.map((r) => r.version)).toEqual([...english.keys()]);
       // The latest release is translated.

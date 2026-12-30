@@ -2,12 +2,14 @@
   "id": "qa",
   "name": {
     "en": "Test management (QA)",
-    "fr": "Gestion des tests (QA)"
+    "fr": "Gestion des tests (QA)",
+    "ru": "Управление тестами (QA)"
   },
   "version": "1.1.0",
   "description": {
     "en": "Test cases, test runs and results, as in TestRail or Qase, kept in ordinary Nootion databases. A run can cover several products at once (PC, Xbox, PlayStation…). Command \"/test run\".",
-    "fr": "Cas de test, campagnes (test runs) et résultats, comme dans TestRail ou Qase, rangés dans des bases Nootion ordinaires. Un run peut couvrir plusieurs produits à la fois (PC, Xbox, PlayStation…). Commande « /test run »."
+    "fr": "Cas de test, campagnes (test runs) et résultats, comme dans TestRail ou Qase, rangés dans des bases Nootion ordinaires. Un run peut couvrir plusieurs produits à la fois (PC, Xbox, PlayStation…). Commande « /test run ».",
+    "ru": "Тест-кейсы, тестовые прогоны и результаты, как в TestRail или Qase, хранятся в обычных базах Nootion. Один прогон может охватывать сразу несколько продуктов (PC, Xbox, PlayStation…). Команда «/test run»."
   },
   "author": "Nootion",
   "server": "server.js",
@@ -17,16 +19,19 @@
       "id": "run",
       "title": {
         "en": "Test run",
-        "fr": "Test run"
+        "fr": "Test run",
+        "ru": "Тестовый прогон"
       },
       "description": {
         "en": "Run test cases and record the results, per product",
-        "fr": "Dérouler des cas de test et noter les résultats, par produit"
+        "fr": "Dérouler des cas de test et noter les résultats, par produit",
+        "ru": "Прогнать тест-кейсы и записать результаты по каждому продукту"
       },
       "icon": "🧪",
       "keywords": {
         "en": "qa test run case testrail qase campaign",
-        "fr": "qa test run cas recette campagne testrail qase"
+        "fr": "qa test run cas recette campagne testrail qase",
+        "ru": "qa тест прогон кейс кампания testrail qase"
       }
     }
   ],
@@ -35,36 +40,42 @@
       "key": "adoUrl",
       "label": {
         "en": "Azure DevOps organization",
-        "fr": "Organisation Azure DevOps"
+        "fr": "Organisation Azure DevOps",
+        "ru": "Организация Azure DevOps"
       },
       "type": "text",
       "help": {
         "en": "Its address, e.g. https://dev.azure.com/my-org. Results can then point to an Azure DevOps work item by its number.",
-        "fr": "Son adresse, par ex. https://dev.azure.com/mon-org. Les résultats peuvent alors renvoyer à un ticket Azure DevOps par son numéro."
+        "fr": "Son adresse, par ex. https://dev.azure.com/mon-org. Les résultats peuvent alors renvoyer à un ticket Azure DevOps par son numéro.",
+        "ru": "Её адрес, например https://dev.azure.com/my-org. Тогда результаты смогут ссылаться на рабочий элемент Azure DevOps по его номеру."
       }
     },
     {
       "key": "adoProject",
       "label": {
         "en": "Azure DevOps project",
-        "fr": "Projet Azure DevOps"
+        "fr": "Projet Azure DevOps",
+        "ru": "Проект Azure DevOps"
       },
       "type": "text",
       "help": {
         "en": "Optional: the project of the work items, for the links.",
-        "fr": "Facultatif : le projet des tickets, pour les liens."
+        "fr": "Facultatif : le projet des tickets, pour les liens.",
+        "ru": "Необязательно: проект рабочих элементов, для ссылок."
       }
     },
     {
       "key": "adoToken",
       "label": {
         "en": "Azure DevOps personal access token",
-        "fr": "Jeton d'accès personnel Azure DevOps"
+        "fr": "Jeton d'accès personnel Azure DevOps",
+        "ru": "Персональный токен доступа Azure DevOps"
       },
       "type": "password",
       "help": {
         "en": "Optional, with the \"Work Items (Read)\" scope: shows each ticket's title and state. Anyone who records results can then see the title and state of the work items they type.",
-        "fr": "Facultatif, avec la portée « Work Items (Read) » : affiche le titre et l'état de chaque ticket. Toute personne qui note des résultats voit alors le titre et l'état des tickets qu'elle saisit."
+        "fr": "Facultatif, avec la portée « Work Items (Read) » : affiche le titre et l'état de chaque ticket. Toute personne qui note des résultats voit alors le titre et l'état des tickets qu'elle saisit.",
+        "ru": "Необязательно, с областью «Work Items (Read)»: показывает название и состояние каждого тикета. Тогда любой, кто записывает результаты, видит название и состояние введённых рабочих элементов."
       }
     }
   ]

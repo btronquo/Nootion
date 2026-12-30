@@ -123,8 +123,37 @@ describe("dates in plain words", () => {
     expect(parseNaturalDate("ricordami domani alle 9", now)).toEqual({ date: "2026-10-30T09:00", remind: true });
   });
 
+  it("understands Russian", () => {
+    expect(p("сегодня")).toBe("2026-10-29");
+    expect(p("завтра")).toBe("2026-10-30");
+    expect(p("вчера")).toBe("2026-10-28");
+    expect(p("послезавтра")).toBe("2026-10-31");
+    expect(p("позавчера")).toBe("2026-10-27");
+    expect(p("в пятницу")).toBe("2026-10-30");
+    expect(p("пятница")).toBe("2026-10-30");
+    expect(p("следующая пятница")).toBe("2026-11-06");
+    expect(p("следующая неделя")).toBe("2026-11-02");
+    expect(p("на следующей неделе")).toBe("2026-11-02");
+    expect(p("через 3 дня")).toBe("2026-11-01");
+    expect(p("через одну неделю")).toBe("2026-11-05");
+    expect(p("через 2 часа")).toBe("2026-10-29T12:30");
+    expect(p("2 дня назад")).toBe("2026-10-27");
+    expect(p("15 ноября")).toBe("2026-11-15");
+    expect(p("15 мая")).toBe("2026-05-15");
+    expect(p("15 май")).toBe("2026-05-15");
+    expect(p("сейчас")).toBe("2026-10-29");
+    expect(p("1 декабря 2027")).toBe("2027-12-01");
+    expect(p("завтра в 9")).toBe("2026-10-30T09:00");
+    expect(p("завтра в 14:30")).toBe("2026-10-30T14:30");
+    expect(p("сегодня вечером")).toBe("2026-10-29T19:00");
+    expect(p("в полдень")).toBe("2026-10-29T12:00");
+    expect(parseNaturalDate("напомни завтра", now)).toEqual({ date: "2026-10-30", remind: true });
+    expect(parseNaturalDate("напомни мне в пятницу в 9", now)).toEqual({ date: "2026-10-30T09:00", remind: true });
+  });
+
   it("leaves other words alone", () => {
-    for (const text of ["", "réunion", "maison", "15", "projet 2026", "mar", "notes de lundi", "Termin", "riunione", "reunión"]) expect(p(text)).toBeNull();
+    for (const text of ["", "réunion", "maison", "15", "projet 2026", "mar", "notes de lundi", "Termin", "riunione", "reunión", "встреча", "заметки"])
+      expect(p(text)).toBeNull();
   });
 
   it("places reminders before the date", () => {

@@ -19,6 +19,15 @@ const TEXTS = {
     invalid: "Adresse invalide.",
     frame: "Contenu intégré",
   },
+  ru: {
+    placeholder: "Вставьте ссылку: YouTube, Vimeo, Spotify, Google Maps, Figma или любая страница",
+    label: "Ссылка для встраивания",
+    embed: "Встроить",
+    open: "Открыть",
+    change: "Изменить ссылку",
+    invalid: "Недопустимый адрес.",
+    frame: "Встроенное содержимое",
+  },
 };
 
 /** Players that accept being shown in a page, from the address the user pastes. */
@@ -182,11 +191,7 @@ export function activate(nootion) {
       h(
         "div",
         { style: { flex: 1, minWidth: 0, padding: "12px 14px", display: "flex", flexDirection: "column", gap: "4px" } },
-        h(
-          "div",
-          { style: { fontWeight: 600, fontSize: "14px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } },
-          data.title || data.url,
-        ),
+        h("div", { style: { fontWeight: 600, fontSize: "14px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, data.title || data.url),
         data.description &&
           h(
             "div",

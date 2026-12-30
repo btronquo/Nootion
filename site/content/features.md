@@ -125,6 +125,6 @@ and [MCP server](../../docs/MCP.md).
 - One container, amd64 and arm64, data in one folder; attached files can go to **S3-compatible storage**.
 - A **setup assistant** after the first launch, a **guided tour** for each new account.
 - Your **own name and logo** for the instance.
-- The interface in **English, French, German, Spanish and Italian**, chosen by each user, and **colour themes**
+- The interface in **English, French, German, Spanish, Italian and Russian**, chosen by each user, and **colour themes**
   each person makes and shares as files.
 - A "What's new" window after each update.

@@ -11,7 +11,7 @@ An open-source, self-hosted workspace that fits in a single Docker container.
 [![Docker image](https://img.shields.io/badge/docker-ghcr.io%2Fbtronquo%2Fnootion-2496ED?logo=docker&logoColor=white)](https://github.com/btronquo/Nootion/pkgs/container/nootion)
 [![amd64 | arm64](https://img.shields.io/badge/platforms-amd64%20%7C%20arm64-555)](docs/DEPLOYMENT.md)
 <br>
-[![Languages](https://img.shields.io/badge/languages-EN%20%C2%B7%20FR%20%C2%B7%20DE%20%C2%B7%20ES%20%C2%B7%20IT-0f766e)](docs/TRANSLATING.md)
+[![Languages](https://img.shields.io/badge/languages-EN%20%C2%B7%20FR%20%C2%B7%20DE%20%C2%B7%20ES%20%C2%B7%20IT%20%C2%B7%20RU-0f766e)](docs/TRANSLATING.md)
 [![Desktop app](https://img.shields.io/badge/desktop-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-444)](docs/DESKTOP.md)
 [![PWA](https://img.shields.io/badge/phone-installable%20app%20%C2%B7%20offline-5a0fc8)](docs/DEPLOYMENT.md#installing-the-app-on-a-phone-or-computer)
 [![Self-hosted](https://img.shields.io/badge/self--hosted-no%20telemetry-success)](#why-nootion)
@@ -53,7 +53,7 @@ an open-source app you host yourself, and the databases that make a workspace re
 - **Open for good.** Licensed under the AGPL-3.0: the code, and the code of any hosted version of it, stays open.
 - **Light.** Runs on a small home server or NAS (amd64 and arm64), no separate database server or Redis.
 
-The interface is available in English, French, German, Spanish and Italian; each user picks their language.
+The interface is available in English, French, German, Spanish, Italian and Russian; each user picks their language.
 
 ## At a glance
 
@@ -69,7 +69,7 @@ The interface is available in English, French, German, Spanish and Italian; each
 | 🧩 **Extensions** | REST API, built-in MCP server for AI agents, plugins installed from a .zip (Nextcloud, Google and CalDAV calendars, map, AI assistant…) |
 | 📥 **Import and export** | Import from other tools and from Markdown, HTML, Word and CSV; export to Markdown, CSV and JSON; automatic backups to a folder, WebDAV or S3 |
 | 📱 **Everywhere** | Installable app on phones, works offline, desktop app for Windows, macOS and Linux with spaces kept on the computer, an app for Googlebooks |
-| 🎨 **Make it yours** | Five interface languages, light and dark modes, colour themes, page fonts, your own name and logo |
+| 🎨 **Make it yours** | Six interface languages, light and dark modes, colour themes, page fonts, your own name and logo |
 | 🏠 **Hosting** | One Docker image (amd64 and arm64), SQLite and a data folder, no telemetry, AGPL-3.0 |
 
 ## Screenshots
@@ -226,7 +226,7 @@ on a phone, offline use and imports.
   dark / system theme, imports, emptying a space and deleting the account with its data.
 - Colour themes of one's own (My account › Themes): a background, a text colour and an accent on a light or dark
   base, six ready-made ones to start from, exported and imported as `.nootion-theme.json` files.
-- Interface in English, French, German, Spanish and Italian, chosen per user; dates, numbers and plurals follow the language, and a partly translated language falls back to English text by text.
+- Interface in English, French, German, Spanish, Italian and Russian, chosen per user; dates, numbers and plurals follow the language, and a partly translated language falls back to English text by text.
 
 ### Pages and editor
 

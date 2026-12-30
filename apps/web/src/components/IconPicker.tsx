@@ -26,6 +26,7 @@ const EMOJI_DATA: Record<Locale, () => Promise<{ default: Emoji[] }>> = {
   de: () => import("emojibase-data/de/compact.json"),
   es: () => import("emojibase-data/es/compact.json"),
   it: () => import("emojibase-data/it/compact.json"),
+  ru: () => import("emojibase-data/ru/compact.json"),
 };
 
 /** Every emoji with its name and keywords in the interface language, loaded the first time the picker opens. */
@@ -262,7 +263,13 @@ function LibraryTab({ onPick }: { onPick: (icon: string) => void }) {
         ) : list.length ? (
           <div className="grid grid-cols-10 gap-0.5">
             {list.map(([name, body]) => (
-              <button key={name} type="button" className={`${cell} text-neutral-600 dark:text-neutral-300`} title={name.replace(/-/g, " ")} onClick={() => onPick(LIBRARY_ICON_PREFIX + name)}>
+              <button
+                key={name}
+                type="button"
+                className={`${cell} text-neutral-600 dark:text-neutral-300`}
+                title={name.replace(/-/g, " ")}
+                onClick={() => onPick(LIBRARY_ICON_PREFIX + name)}
+              >
                 <span aria-hidden className="h-5 w-5 bg-current" style={{ mask: `${libraryIconCss(body)} center / contain no-repeat` }} />
               </button>
             ))}

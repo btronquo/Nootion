@@ -41,7 +41,7 @@ fn save(state: &AppState, profiles: &Profiles) -> Result<(), String> {
 struct LauncherState {
     profiles: Vec<Profile>,
     last: Option<String>,
-    /// The launcher's language: "en", "fr", "de", "es" or "it".
+    /// The launcher's language: "en", "fr", "de", "es", "it" or "ru".
     lang: &'static str,
     version: &'static str,
     /// Whether this build ships the local server.
@@ -84,6 +84,7 @@ async fn open_local(
         "Auf diesem Computer · Nootion",
         "En este ordenador · Nootion",
         "Su questo computer · Nootion",
+        "На этом компьютере · Nootion",
     ]));
     window.navigate(Url::parse(&url).map_err(|e| e.to_string())?).map_err(|e| e.to_string())
 }

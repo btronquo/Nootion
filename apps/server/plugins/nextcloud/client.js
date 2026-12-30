@@ -62,6 +62,37 @@ const TEXTS = {
     folder: "Dossier",
     selectFolder: "Choisir ce dossier",
   },
+  ru: {
+    title: "Nextcloud",
+    files: "Файлы",
+    search: "Поиск в Nextcloud",
+    empty: "Эта папка пуста.",
+    noResult: "Нет подходящих файлов.",
+    loading: "Загрузка…",
+    insert: "Вставить",
+    insertN: "Вставить файлы: {n}",
+    insertLink: "Вставить ссылку",
+    copying: "Копирование…",
+    cancel: "Отмена",
+    close: "Закрыть",
+    connectedAs: "Подключено как {name}",
+    disconnect: "Отключить",
+    notConfigured: "Администратор ещё не указал адрес Nextcloud в Администрирование › Плагины.",
+    connectIntro:
+      "Подключите свою учётную запись Nextcloud, чтобы выбирать файлы. Nootion видит только то, что видит ваша учётная запись, и вы можете отключиться в любой момент.",
+    connect: "Подключиться к Nextcloud",
+    waiting: "Разрешите Nootion во вкладке Nextcloud, которая только что открылась, затем вернитесь сюда.",
+    usePassword: "Использовать пароль приложения",
+    login: "Логин Nextcloud",
+    appPassword: "Пароль приложения",
+    appPasswordHelp: "Создайте его в Nextcloud: Настройки › Безопасность › Устройства и сеансы.",
+    connectSubmit: "Подключить",
+    choose: "Выбрать файл или папку в Nextcloud",
+    change: "Изменить",
+    open: "Открыть в Nextcloud",
+    folder: "Папка",
+    selectFolder: "Выбрать эту папку",
+  },
 };
 
 const CSS = `
@@ -105,7 +136,7 @@ function iconOf(entry) {
 
 function formatSize(bytes, locale) {
   if (!bytes) return "";
-  const units = locale === "fr" ? ["o", "Ko", "Mo", "Go"] : ["B", "KB", "MB", "GB"];
+  const units = locale === "fr" ? ["o", "Ko", "Mo", "Go"] : locale === "ru" ? ["Б", "КБ", "МБ", "ГБ"] : ["B", "KB", "MB", "GB"];
   let n = bytes;
   let i = 0;
   while (n >= 1024 && i < units.length - 1) ((n /= 1024), i++);

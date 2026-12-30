@@ -5,7 +5,8 @@
     "fr": "Assistant IA",
     "de": "KI-Assistent",
     "es": "Asistente de IA",
-    "it": "Assistente IA"
+    "it": "Assistente IA",
+    "ru": "ИИ-помощник"
   },
   "version": "1.2.0",
   "description": {
@@ -13,7 +14,8 @@
     "fr": "Résumer, traduire, améliorer ou continuer un passage, ou poser une question à son sujet, depuis le menu d'une sélection. Avec votre propre clé (Anthropic, OpenAI, Mistral) ou un modèle de votre réseau (Ollama). Un bouton ✨ en bas à droite des pages ouvre un chat sur la page, ou sur tout ce que vous pouvez lire, en citant les pages. Rien n'est envoyé sans un clic, et le menu dit où part le texte.",
     "de": "Einen Abschnitt zusammenfassen, übersetzen, verbessern oder fortsetzen oder eine Frage dazu stellen, über das Menü einer Auswahl. Mit Ihrem eigenen Schlüssel (Anthropic, OpenAI, Mistral) oder einem Modell in Ihrem Netzwerk (Ollama). Eine ✨-Schaltfläche unten rechts auf den Seiten öffnet einen Chat zur Seite oder zu allem, was Sie lesen dürfen, mit Angabe der Seiten. Nichts wird ohne Klick gesendet, und das Menü zeigt, wohin der Text geht.",
     "es": "Resumir, traducir, mejorar o continuar un pasaje, o hacer una pregunta sobre él, desde el menú de una selección. Con su propia clave (Anthropic, OpenAI, Mistral) o un modelo de su red (Ollama). Un botón ✨ abajo a la derecha de las páginas abre un chat sobre la página, o sobre todo lo que puede leer, citando las páginas. No se envía nada sin un clic, y el menú indica adónde va el texto.",
-    "it": "Riassumere, tradurre, migliorare o continuare un passaggio, o fare una domanda su di esso, dal menu di una selezione. Con la propria chiave (Anthropic, OpenAI, Mistral) o un modello della propria rete (Ollama). Un pulsante ✨ in basso a destra delle pagine apre una chat sulla pagina, o su tutto ciò che si può leggere, citando le pagine. Nulla viene inviato senza un clic e il menu indica dove va il testo."
+    "it": "Riassumere, tradurre, migliorare o continuare un passaggio, o fare una domanda su di esso, dal menu di una selezione. Con la propria chiave (Anthropic, OpenAI, Mistral) o un modello della propria rete (Ollama). Un pulsante ✨ in basso a destra delle pagine apre una chat sulla pagina, o su tutto ciò che si può leggere, citando le pagine. Nulla viene inviato senza un clic e il menu indica dove va il testo.",
+    "ru": "Сделать резюме, перевести, улучшить или продолжить фрагмент либо задать вопрос о нём из меню выделенного текста. Со своим ключом (Anthropic, OpenAI, Mistral) или моделью в вашей сети (Ollama). Кнопка ✨ в правом нижнем углу страниц открывает чат по странице или по всему, что вы можете читать, с указанием страниц. Ничего не отправляется без щелчка, и меню показывает, куда уходит текст."
   },
   "author": "Nootion",
   "server": "server.js",
@@ -26,7 +28,8 @@
         "fr": "Service",
         "de": "Dienst",
         "es": "Servicio",
-        "it": "Servizio"
+        "it": "Servizio",
+        "ru": "Сервис"
       },
       "type": "select",
       "default": "anthropic",
@@ -42,7 +45,8 @@
             "fr": "OpenAI, ou un serveur compatible",
             "de": "OpenAI oder ein kompatibler Server",
             "es": "OpenAI, o un servidor compatible",
-            "it": "OpenAI, o un server compatibile"
+            "it": "OpenAI, o un server compatibile",
+            "ru": "OpenAI или совместимый сервер"
           }
         },
         {
@@ -56,7 +60,8 @@
             "fr": "Ollama (modèle local)",
             "de": "Ollama (lokales Modell)",
             "es": "Ollama (modelo local)",
-            "it": "Ollama (modello locale)"
+            "it": "Ollama (modello locale)",
+            "ru": "Ollama (локальная модель)"
           }
         }
       ]
@@ -68,7 +73,8 @@
         "fr": "Clé d'API",
         "de": "API-Schlüssel",
         "es": "Clave de API",
-        "it": "Chiave API"
+        "it": "Chiave API",
+        "ru": "Ключ API"
       },
       "type": "password",
       "help": {
@@ -76,7 +82,8 @@
         "fr": "Gardée chiffrée sur le serveur et jamais réaffichée. Inutile pour Ollama.",
         "de": "Verschlüsselt auf dem Server gespeichert und nie wieder angezeigt. Für Ollama nicht nötig.",
         "es": "Se guarda cifrada en el servidor y no se vuelve a mostrar. No hace falta para Ollama.",
-        "it": "Conservata cifrata sul server e mai più mostrata. Non serve per Ollama."
+        "it": "Conservata cifrata sul server e mai più mostrata. Non serve per Ollama.",
+        "ru": "Хранится на сервере в зашифрованном виде и больше не показывается. Для Ollama не нужен."
       }
     },
     {
@@ -86,7 +93,8 @@
         "fr": "Modèle",
         "de": "Modell",
         "es": "Modelo",
-        "it": "Modello"
+        "it": "Modello",
+        "ru": "Модель"
       },
       "type": "text",
       "help": {
@@ -94,7 +102,8 @@
         "fr": "Laisser vide pour le modèle par défaut : claude-opus-5-5 (Anthropic), gpt-5-mini (OpenAI), mistral-small-latest (Mistral), llama3.2 (Ollama).",
         "de": "Leer lassen für das Standardmodell: claude-opus-5-5 (Anthropic), gpt-5-mini (OpenAI), mistral-small-latest (Mistral), llama3.2 (Ollama).",
         "es": "Déjelo vacío para el modelo predeterminado: claude-opus-5-5 (Anthropic), gpt-5-mini (OpenAI), mistral-small-latest (Mistral), llama3.2 (Ollama).",
-        "it": "Lasciare vuoto per il modello predefinito: claude-opus-5-5 (Anthropic), gpt-5-mini (OpenAI), mistral-small-latest (Mistral), llama3.2 (Ollama)."
+        "it": "Lasciare vuoto per il modello predefinito: claude-opus-5-5 (Anthropic), gpt-5-mini (OpenAI), mistral-small-latest (Mistral), llama3.2 (Ollama).",
+        "ru": "Оставьте пустым для модели по умолчанию: claude-opus-5-5 (Anthropic), gpt-5-mini (OpenAI), mistral-small-latest (Mistral), llama3.2 (Ollama)."
       }
     },
     {
@@ -104,7 +113,8 @@
         "fr": "Adresse du modèle",
         "de": "Adresse des Modells",
         "es": "Dirección del modelo",
-        "it": "Indirizzo del modello"
+        "it": "Indirizzo del modello",
+        "ru": "Адрес модели"
       },
       "type": "text",
       "help": {
@@ -112,7 +122,8 @@
         "fr": "Ollama : son adresse (http://localhost:11434 si vide, ou http://nas.local:11434…). OpenAI : l'adresse d'un serveur compatible (LM Studio, vLLM… par ex. http://192.168.1.20:1234/v1), ou vide pour OpenAI lui-même. Seule cette adresse peut être sur votre réseau local.",
         "de": "Ollama: seine Adresse (http://localhost:11434 wenn leer, oder http://nas.local:11434…). OpenAI: die Adresse eines kompatiblen Servers (LM Studio, vLLM… z. B. http://192.168.1.20:1234/v1), oder leer für OpenAI selbst. Nur diese Adresse darf in Ihrem lokalen Netzwerk liegen.",
         "es": "Ollama: su dirección (http://localhost:11434 si está vacío, o http://nas.local:11434…). OpenAI: la dirección de un servidor compatible (LM Studio, vLLM… p. ej. http://192.168.1.20:1234/v1), o vacío para el propio OpenAI. Solo esta dirección puede estar en su red local.",
-        "it": "Ollama: il suo indirizzo (http://localhost:11434 se vuoto, o http://nas.local:11434…). OpenAI: l'indirizzo di un server compatibile (LM Studio, vLLM… es. http://192.168.1.20:1234/v1), o vuoto per OpenAI stesso. Solo questo indirizzo può trovarsi nella rete locale."
+        "it": "Ollama: il suo indirizzo (http://localhost:11434 se vuoto, o http://nas.local:11434…). OpenAI: l'indirizzo di un server compatibile (LM Studio, vLLM… es. http://192.168.1.20:1234/v1), o vuoto per OpenAI stesso. Solo questo indirizzo può trovarsi nella rete locale.",
+        "ru": "Ollama: его адрес (http://localhost:11434, если пусто, или http://nas.local:11434…). OpenAI: адрес совместимого сервера (LM Studio, vLLM… например http://192.168.1.20:1234/v1) или пусто для самого OpenAI. Только этот адрес может находиться в вашей локальной сети."
       }
     },
     {
@@ -122,7 +133,8 @@
         "fr": "Demandes par personne et par jour",
         "de": "Anfragen pro Person und Tag",
         "es": "Solicitudes por persona y día",
-        "it": "Richieste per persona al giorno"
+        "it": "Richieste per persona al giorno",
+        "ru": "Запросов на человека в день"
       },
       "type": "number",
       "default": 0,
@@ -131,7 +143,8 @@
         "fr": "0 : pas de limite. Le compte repart à zéro à minuit (heure du serveur).",
         "de": "0: keine Grenze. Die Zählung beginnt um Mitternacht neu (Zeit des Servers).",
         "es": "0: sin límite. La cuenta vuelve a cero a medianoche (hora del servidor).",
-        "it": "0: nessun limite. Il conteggio riparte a mezzanotte (ora del server)."
+        "it": "0: nessun limite. Il conteggio riparte a mezzanotte (ora del server).",
+        "ru": "0: без ограничения. Счёт начинается заново в полночь (по времени сервера)."
       }
     },
     {
@@ -141,7 +154,8 @@
         "fr": "Les invités peuvent aussi l'utiliser",
         "de": "Auch Gäste dürfen ihn nutzen",
         "es": "Los invitados también pueden usarlo",
-        "it": "Anche gli ospiti possono usarlo"
+        "it": "Anche gli ospiti possono usarlo",
+        "ru": "Гости тоже могут пользоваться"
       },
       "type": "boolean",
       "default": false,
@@ -150,7 +164,8 @@
         "fr": "Désactivé : seulement les membres de ce Nootion, pas les personnes invitées de l'extérieur sur une page.",
         "de": "Aus: nur Mitglieder dieses Nootion, nicht von außen auf eine Seite eingeladene Personen.",
         "es": "Desactivado: solo los miembros de este Nootion, no las personas invitadas desde fuera a una página.",
-        "it": "Disattivato: solo i membri di questo Nootion, non le persone invitate dall'esterno su una pagina."
+        "it": "Disattivato: solo i membri di questo Nootion, non le persone invitate dall'esterno su una pagina.",
+        "ru": "Выключено: только участники этого Nootion, а не люди, приглашённые извне на страницу."
       }
     },
     {
@@ -160,7 +175,8 @@
         "fr": "Questions sur tout ce qu'on peut lire",
         "de": "Fragen zu allem, was man lesen darf",
         "es": "Preguntas sobre todo lo que se puede leer",
-        "it": "Domande su tutto ciò che si può leggere"
+        "it": "Domande su tutto ciò che si può leggere",
+        "ru": "Вопросы по всему, что можно читать"
       },
       "type": "boolean",
       "default": true,
@@ -169,7 +185,8 @@
         "fr": "Ajoute « Tout l'espace » au chat : le serveur cherche les passages qui répondent à la question parmi les pages que la personne peut lire, et n'envoie que ceux-là avec elle. La réponse cite les pages.",
         "de": "Fügt dem Chat „Alles“ hinzu: Der Server sucht die Abschnitte, die die Frage beantworten, unter den Seiten, die die Person lesen darf, und sendet nur diese mit. Die Antwort nennt die Seiten.",
         "es": "Añade «Todo» al chat: el servidor busca los pasajes que responden a la pregunta entre las páginas que la persona puede leer, y solo envía esos con ella. La respuesta cita las páginas.",
-        "it": "Aggiunge «Tutto» alla chat: il server cerca i passaggi che rispondono alla domanda tra le pagine che la persona può leggere e invia solo quelli. La risposta cita le pagine."
+        "it": "Aggiunge «Tutto» alla chat: il server cerca i passaggi che rispondono alla domanda tra le pagine che la persona può leggere e invia solo quelli. La risposta cita le pagine.",
+        "ru": "Добавляет в чат пункт «Всё»: сервер ищет среди страниц, которые человек может читать, фрагменты с ответом на вопрос и отправляет только их. В ответе указываются страницы."
       }
     },
     {
@@ -179,7 +196,8 @@
         "fr": "Recherche par le sens",
         "de": "Suche nach Bedeutung",
         "es": "Búsqueda por significado",
-        "it": "Ricerca per significato"
+        "it": "Ricerca per significato",
+        "ru": "Поиск по смыслу"
       },
       "type": "select",
       "default": "off",
@@ -191,7 +209,8 @@
             "fr": "Désactivée : par les mots seulement",
             "de": "Aus: nur nach Wörtern",
             "es": "Desactivada: solo por palabras",
-            "it": "Disattivata: solo per parole"
+            "it": "Disattivata: solo per parole",
+            "ru": "Выкл.: только по словам"
           }
         },
         {
@@ -201,7 +220,8 @@
             "fr": "Ollama (modèle local)",
             "de": "Ollama (lokales Modell)",
             "es": "Ollama (modelo local)",
-            "it": "Ollama (modello locale)"
+            "it": "Ollama (modello locale)",
+            "ru": "Ollama (локальная модель)"
           }
         },
         {
@@ -211,7 +231,8 @@
             "fr": "OpenAI, ou un serveur compatible",
             "de": "OpenAI oder ein kompatibler Server",
             "es": "OpenAI, o un servidor compatible",
-            "it": "OpenAI, o un server compatibile"
+            "it": "OpenAI, o un server compatibile",
+            "ru": "OpenAI или совместимый сервер"
           }
         },
         {
@@ -228,7 +249,8 @@
         "fr": "Trouve les passages qui disent la même chose avec d'autres mots. Le texte de toutes les pages est envoyé à ce service pour être indexé (en entier, en arrière-plan) : avec un service hors de votre réseau, ne le choisissez que si c'est acceptable. Ollama garde tout chez vous.",
         "de": "Findet Abschnitte, die dasselbe mit anderen Worten sagen. Der Text aller Seiten wird zur Indexierung an diesen Dienst gesendet (vollständig, im Hintergrund): Wählen Sie einen Dienst außerhalb Ihres Netzwerks nur, wenn das vertretbar ist. Ollama behält alles bei Ihnen.",
         "es": "Encuentra pasajes que dicen lo mismo con otras palabras. El texto de todas las páginas se envía a este servicio para indexarlo (entero, en segundo plano): con un servicio fuera de su red, elíjalo solo si es aceptable. Ollama lo guarda todo en casa.",
-        "it": "Trova i passaggi che dicono la stessa cosa con altre parole. Il testo di tutte le pagine viene inviato a questo servizio per l'indicizzazione (per intero, in background): con un servizio fuori dalla propria rete, sceglierlo solo se è accettabile. Ollama tiene tutto in casa."
+        "it": "Trova i passaggi che dicono la stessa cosa con altre parole. Il testo di tutte le pagine viene inviato a questo servizio per l'indicizzazione (per intero, in background): con un servizio fuori dalla propria rete, sceglierlo solo se è accettabile. Ollama tiene tutto in casa.",
+        "ru": "Находит фрагменты, которые говорят то же самое другими словами. Текст всех страниц отправляется этому сервису для индексации (целиком, в фоне): если сервис вне вашей сети, выбирайте его только если это приемлемо. Ollama оставляет всё у вас."
       }
     },
     {
@@ -238,7 +260,8 @@
         "fr": "Modèle de la recherche par le sens",
         "de": "Modell der Suche nach Bedeutung",
         "es": "Modelo de la búsqueda por significado",
-        "it": "Modello della ricerca per significato"
+        "it": "Modello della ricerca per significato",
+        "ru": "Модель поиска по смыслу"
       },
       "type": "text",
       "help": {
@@ -246,7 +269,8 @@
         "fr": "Laisser vide pour le modèle par défaut : nomic-embed-text (Ollama), text-embedding-3-small (OpenAI), mistral-embed (Mistral), voyage-4 (Voyage). Le changer réindexe tout.",
         "de": "Leer lassen für das Standardmodell: nomic-embed-text (Ollama), text-embedding-3-small (OpenAI), mistral-embed (Mistral), voyage-4 (Voyage). Eine Änderung indexiert alles neu.",
         "es": "Déjelo vacío para el modelo predeterminado: nomic-embed-text (Ollama), text-embedding-3-small (OpenAI), mistral-embed (Mistral), voyage-4 (Voyage). Cambiarlo vuelve a indexarlo todo.",
-        "it": "Lasciare vuoto per il modello predefinito: nomic-embed-text (Ollama), text-embedding-3-small (OpenAI), mistral-embed (Mistral), voyage-4 (Voyage). Cambiarlo reindicizza tutto."
+        "it": "Lasciare vuoto per il modello predefinito: nomic-embed-text (Ollama), text-embedding-3-small (OpenAI), mistral-embed (Mistral), voyage-4 (Voyage). Cambiarlo reindicizza tutto.",
+        "ru": "Оставьте пустым для модели по умолчанию: nomic-embed-text (Ollama), text-embedding-3-small (OpenAI), mistral-embed (Mistral), voyage-4 (Voyage). Смена модели заново индексирует всё."
       }
     },
     {
@@ -256,7 +280,8 @@
         "fr": "Adresse de la recherche par le sens",
         "de": "Adresse der Suche nach Bedeutung",
         "es": "Dirección de la búsqueda por significado",
-        "it": "Indirizzo della ricerca per significato"
+        "it": "Indirizzo della ricerca per significato",
+        "ru": "Адрес поиска по смыслу"
       },
       "type": "text",
       "help": {
@@ -264,7 +289,8 @@
         "fr": "Vide : l'adresse du modèle ci-dessus quand c'est le même service, sinon celle du service (http://localhost:11434 pour Ollama). Comme celle du modèle, cette adresse peut être sur votre réseau local.",
         "de": "Leer: die Adresse des Modells oben, wenn es derselbe Dienst ist, sonst die des Dienstes (http://localhost:11434 für Ollama). Wie die des Modells darf diese Adresse in Ihrem lokalen Netzwerk liegen.",
         "es": "Vacío: la dirección del modelo de arriba si es el mismo servicio, si no la del servicio (http://localhost:11434 para Ollama). Como la del modelo, esta dirección puede estar en su red local.",
-        "it": "Vuoto: l'indirizzo del modello sopra se è lo stesso servizio, altrimenti quello del servizio (http://localhost:11434 per Ollama). Come quello del modello, questo indirizzo può trovarsi nella rete locale."
+        "it": "Vuoto: l'indirizzo del modello sopra se è lo stesso servizio, altrimenti quello del servizio (http://localhost:11434 per Ollama). Come quello del modello, questo indirizzo può trovarsi nella rete locale.",
+        "ru": "Пусто: адрес модели выше, если это тот же сервис, иначе адрес самого сервиса (http://localhost:11434 для Ollama). Как и адрес модели, этот адрес может быть в вашей локальной сети."
       }
     },
     {
@@ -274,7 +300,8 @@
         "fr": "Clé d'API de la recherche par le sens",
         "de": "API-Schlüssel der Suche nach Bedeutung",
         "es": "Clave de API de la búsqueda por significado",
-        "it": "Chiave API della ricerca per significato"
+        "it": "Chiave API della ricerca per significato",
+        "ru": "Ключ API для поиска по смыслу"
       },
       "type": "password",
       "help": {
@@ -282,7 +309,8 @@
         "fr": "Vide : la clé ci-dessus quand c'est le même service. Inutile pour Ollama.",
         "de": "Leer: der Schlüssel oben, wenn es derselbe Dienst ist. Für Ollama nicht nötig.",
         "es": "Vacío: la clave de arriba si es el mismo servicio. No hace falta para Ollama.",
-        "it": "Vuoto: la chiave sopra se è lo stesso servizio. Non serve per Ollama."
+        "it": "Vuoto: la chiave sopra se è lo stesso servizio. Non serve per Ollama.",
+        "ru": "Пусто: ключ выше, если это тот же сервис. Для Ollama не нужен."
       }
     }
   ]

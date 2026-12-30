@@ -15,7 +15,7 @@ export interface ParsedDate {
   remind: boolean;
 }
 
-/** Order of day and month in "03/04": the day first in French (and German, Spanish, Italian), the month first in English. */
+/** Order of day and month in "03/04": the day first in French (and German, Spanish, Italian, Russian), the month first in English. */
 export type DateOrder = "dmy" | "mdy";
 
 // prettier-ignore
@@ -27,6 +27,10 @@ const WEEKDAYS: Record<string, number> = {
   jeudi: 4, jeu: 4, thursday: 4, thu: 4, thur: 4, thurs: 4, donnerstag: 4, jueves: 4, jue: 4, giovedi: 4, gio: 4,
   vendredi: 5, ven: 5, friday: 5, fri: 5, freitag: 5, viernes: 5, vie: 5, venerdi: 5,
   samedi: 6, sam: 6, saturday: 6, sat: 6, samstag: 6, sonnabend: 6, sabado: 6, sabato: 6, sab: 6,
+  воскресенье: 0, воскресенья: 0, вс: 0, понедельник: 1, понедельника: 1, пн: 1,
+  вторник: 2, вторника: 2, вт: 2, среда: 3, среду: 3, среды: 3, ср: 3,
+  четверг: 4, четверга: 4, чт: 4, пятница: 5, пятницу: 5, пятницы: 5, пт: 5,
+  суббота: 6, субботу: 6, субботы: 6, сб: 6,
 };
 
 // prettier-ignore
@@ -43,6 +47,11 @@ const MONTHS: Record<string, number> = {
   octobre: 10, october: 10, oct: 10, oktober: 10, okt: 10, octubre: 10, ottobre: 10, ott: 10,
   novembre: 11, november: 11, nov: 11, noviembre: 11,
   decembre: 12, december: 12, dec: 12, dezember: 12, dez: 12, diciembre: 12, dicembre: 12, dic: 12,
+  январь: 1, января: 1, янв: 1, февраль: 2, февраля: 2, фев: 2,
+  март: 3, марта: 3, апрель: 4, апреля: 4, апр: 4, май: 5, маи: 5, мая: 5,
+  июнь: 6, июня: 6, июл: 7, июль: 7, июля: 7, август: 8, августа: 8, авг: 8,
+  сентябрь: 9, сентября: 9, сен: 9, сент: 9, октябрь: 10, октября: 10, окт: 10,
+  ноябрь: 11, ноября: 11, ноя: 11, декабрь: 12, декабря: 12, дек: 12,
 };
 
 // prettier-ignore
@@ -53,6 +62,8 @@ const NUMBERS: Record<string, number> = {
   zehn: 10, funfzehn: 15,
   uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, quince: 15,
   due: 2, tre: 3, quattro: 4, cinque: 5, sei: 6, sette: 7, otto: 8, nove: 9, dieci: 10, quindici: 15,
+  один: 1, одна: 1, одно: 1, одну: 1, два: 2, две: 2, три: 3, четыре: 4, пять: 5,
+  шесть: 6, семь: 7, восемь: 8, девять: 9, десять: 10, пятнадцать: 15,
 };
 
 // prettier-ignore
@@ -68,9 +79,15 @@ const UNITS: Record<string, "minute" | "hour" | "day" | "week" | "month" | "year
   mes: "month", meses: "month", mese: "month", mesi: "month",
   an: "year", ans: "year", annee: "year", annees: "year", year: "year", years: "year", jahr: "year", jahre: "year",
   jahren: "year", ano: "year", anos: "year", anno: "year", anni: "year",
+  минута: "minute", минуты: "minute", минут: "minute", минуту: "minute",
+  час: "hour", часа: "hour", часов: "hour",
+  день: "day", дня: "day", дней: "day", дни: "day",
+  неделя: "week", недели: "week", недель: "week", неделю: "week",
+  месяц: "month", месяца: "month", месяцев: "month",
+  год: "year", года: "year", лет: "year",
 };
 
-const TONIGHT = /^(ce soir|tonight|heute abend|esta noche|stasera)$/;
+const TONIGHT = /^(ce soir|tonight|heute abend|esta noche|stasera|сегодня вечером)$/;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -122,14 +139,14 @@ function normalize(text: string): string {
 function takeTime(text: string): { time: [number, number] | null; rest: string } {
   const patterns: [RegExp, (m: RegExpMatchArray) => [number, number] | null][] = [
     [
-      /(?:^| )(?:a |at |@ ?|vers |around |um |gegen |a las |a la |alle |all'|verso )?(\d{1,2})(?:h(\d{2})?|:(\d{2})|\.(\d{2})(?= uhr)) ?(am|pm|uhr)?(?= |$)/,
+      /(?:^| )(?:a |at |@ ?|vers |around |um |gegen |a las |a la |alle |all'|verso |в |во )?(\d{1,2})(?:h(\d{2})?|:(\d{2})|\.(\d{2})(?= uhr)) ?(am|pm|uhr)?(?= |$)/,
       (m) => clock(Number(m[1]), Number(m[2] ?? m[3] ?? m[4] ?? 0), m[5]),
     ],
-    [/(?:^| )(?:a |at |@ ?|vers |around |um |gegen |a las |a la |alle |all'|verso )?(\d{1,2}) ?(am|pm|uhr)(?= |$)/, (m) => clock(Number(m[1]), 0, m[2])],
-    // "a las 9", "alle 15", "um 9": a whole hour after the little word that says it's a time.
-    [/(?:^| )(?:um|a las|a la|alle ore|alle|all'|ore) ?(\d{1,2})(?= |$)/, (m) => clock(Number(m[1]), 0)],
-    [/(?:^| )(?:a |at |a las |a |am )?(midi|noon|mittag|mediodia|mezzogiorno)(?= |$)/, () => [12, 0]],
-    [/(?:^| )(?:a |at |um |a |a la )?(minuit|midnight|mitternacht|medianoche|mezzanotte)(?= |$)/, () => [0, 0]],
+    [/(?:^| )(?:a |at |@ ?|vers |around |um |gegen |a las |a la |alle |all'|verso |в |во )?(\d{1,2}) ?(am|pm|uhr)(?= |$)/, (m) => clock(Number(m[1]), 0, m[2])],
+    // "a las 9", "alle 15", "um 9", "в 9": a whole hour after the little word that says it's a time.
+    [/(?:^| )(?:um|a las|a la|alle ore|alle|all'|ore|в|во) ?(\d{1,2})(?= |$)/, (m) => clock(Number(m[1]), 0)],
+    [/(?:^| )(?:a |at |a las |a |am |в |во )?(midi|noon|mittag|mediodia|mezzogiorno|полдень)(?= |$)/, () => [12, 0]],
+    [/(?:^| )(?:a |at |um |a |a la |в |во )?(minuit|midnight|mitternacht|medianoche|mezzanotte|полночь)(?= |$)/, () => [0, 0]],
   ];
   for (const [re, read] of patterns) {
     const m = text.match(re);
@@ -154,28 +171,35 @@ function takeDay(text: string, today: Date, now: Date, order: DateOrder): Date |
   if (TONIGHT.test(text)) return today;
   // Little words around the date: "le 15", "on friday", "the 15th", "for tomorrow", "am Freitag", "el 15", "per il 15".
   const t = text
-    .replace(/^(pour|for|fur|para|per|bis|entro|hasta) /, "")
-    .replace(/^(le|on|the|this|ce|cette|am|diesen|el|este|il(?! y a)|questo|questa|la) /, "")
+    .replace(/^(pour|for|fur|para|per|bis|entro|hasta|на) /, "")
+    .replace(/^(le|on|the|this|ce|cette|am|diesen|el|este|il(?! y a)|questo|questa|la|в|во) /, "")
     .replace(/ (le|on|the)$/, "")
     .trim();
-  if (t === "" || /^(aujourd'?hui|auj|today|tdy|now|maintenant|heute|jetzt|hoy|ahora|oggi|adesso|ora)$/.test(t)) return today;
-  if (/^(demain|tomorrow|tmrw?|tmw|morgen|manana|domani)$/.test(t)) return addDays(today, 1);
-  if (/^(hier|yesterday|gestern|ayer|ieri)$/.test(t)) return addDays(today, -1);
-  if (/^(apres[- ]demain|(the )?day after tomorrow|ubermorgen|pasado manana|dopodomani)$/.test(t)) return addDays(today, 2);
-  if (/^(avant[- ]hier|(the )?day before yesterday|vorgestern|anteayer|antes de ayer|l'altro ieri|altroieri)$/.test(t)) return addDays(today, -2);
+  if (t === "" || /^(aujourd'?hui|auj|today|tdy|now|maintenant|heute|jetzt|hoy|ahora|oggi|adesso|ora|сегодня|сеичас)$/.test(t)) return today;
+  if (/^(demain|tomorrow|tmrw?|tmw|morgen|manana|domani|завтра)$/.test(t)) return addDays(today, 1);
+  if (/^(hier|yesterday|gestern|ayer|ieri|вчера)$/.test(t)) return addDays(today, -1);
+  if (/^(apres[- ]demain|(the )?day after tomorrow|ubermorgen|pasado manana|dopodomani|послезавтра)$/.test(t)) return addDays(today, 2);
+  if (/^(avant[- ]hier|(the )?day before yesterday|vorgestern|anteayer|antes de ayer|l'altro ieri|altroieri|позавчера)$/.test(t)) return addDays(today, -2);
 
   // Monday of next week, first day of next month.
-  const next = "(?:nachste[nrs]?|kommende[nrs]?|proxim[oa]|prossim[oa])";
+  const next = "(?:nachste[nrs]?|kommende[nrs]?|proxim[oa]|prossim[oa]|следующ(?:ии|ая|ее|ую|еи|его))";
   const after = "(?:prochaine?|que viene|prossim[oa]|proxim[oa])";
   const nextOne = (words: string) => new RegExp(`^(?:${next} (?:${words})|(?:${words}) ${after})$`);
-  if (/^((la )?semaine prochaine|next week)$/.test(t) || nextOne("woche|semana|settimana").test(t)) return addDays(today, 7 - ((today.getDay() + 6) % 7));
-  if (/^((le )?mois prochain|next month)$/.test(t) || nextOne("monat|mes|mese").test(t)) return day(today.getFullYear(), today.getMonth() + 2, 1);
-  if (/^((l')?annee prochaine|next year)$/.test(t) || nextOne("jahr|ano|anno").test(t)) return day(today.getFullYear() + 1, 1, 1);
-  if (/^((ce )?week-?end|(this )?weekend|wochenende|fin de semana|fine settimana)$/.test(t)) return addDays(today, (6 - today.getDay() + 7) % 7);
+  if (
+    /^((la )?semaine prochaine|next week|следующ(?:ая|еи|ую) недел[яиюе]|на следующ(?:еи|ую) неделе)$/.test(t) ||
+    nextOne("woche|semana|settimana|неделя|неделе|недели|неделю").test(t)
+  )
+    return addDays(today, 7 - ((today.getDay() + 6) % 7));
+  if (/^((le )?mois prochain|next month|следующ(?:ии|ем|его) месяц[ае]?)$/.test(t) || nextOne("monat|mes|mese|месяц|месяца|месяце").test(t))
+    return day(today.getFullYear(), today.getMonth() + 2, 1);
+  if (/^((l')?annee prochaine|next year|следующ(?:ии|ем|его) год[ауе]?)$/.test(t) || nextOne("jahr|ano|anno|год|года|году").test(t))
+    return day(today.getFullYear() + 1, 1, 1);
+  if (/^((ce )?week-?end|(this )?weekend|wochenende|fin de semana|fine settimana|выходные|выходных)$/.test(t))
+    return addDays(today, (6 - today.getDay() + 7) % 7);
 
   // Days of the week: the next one ("vendredi"), the one of next week ("vendredi prochain", "next friday",
   // "nächsten Freitag", "el próximo viernes", "venerdì prossimo").
-  let m = t.match(new RegExp(`^(?:(next|prochain|${next}) )?([a-z]+)(?: (prochain|next|${after}))?$`));
+  let m = t.match(new RegExp(`^(?:(next|prochain|${next}) )?([a-zа-я]+)(?: (prochain|next|${after}))?$`));
   if (m && WEEKDAYS[m[2]!] !== undefined) {
     const wd = WEEKDAYS[m[2]!]!;
     if (m[1] || m[3]) {
@@ -187,12 +211,12 @@ function takeDay(text: string, today: Date, now: Date, order: DateOrder): Date |
 
   // "dans 3 jours", "in 2 weeks", "dans une heure", "3 days ago", "il y a 2 jours", "vor 2 Tagen", "en 3 días",
   // "dentro de una semana", "hace 2 días", "tra 3 giorni", "2 giorni fa".
-  m = t.match(/^(dans|in|il y a|vor|en|dentro de|hace|tra|fra) ([a-z0-9]+) ([a-z]+)$/) ?? t.match(/^()([a-z0-9]+) ([a-z]+) (ago|fa)$/);
+  m = t.match(/^(dans|in|il y a|vor|en|dentro de|hace|tra|fra|через) ([a-zа-я0-9]+) ([a-zа-я]+)$/) ?? t.match(/^()([a-zа-я0-9]+) ([a-zа-я]+) (ago|fa|назад)$/);
   if (m) {
     const n = numberOf(m[2]!);
     const unit = UNITS[m[3]!];
     if (n === null || !unit) return null;
-    const sign = ["il y a", "vor", "hace"].includes(m[1]!) || m[4] === "ago" || m[4] === "fa" ? -1 : 1;
+    const sign = ["il y a", "vor", "hace"].includes(m[1]!) || m[4] === "ago" || m[4] === "fa" || m[4] === "назад" ? -1 : 1;
     if (unit === "minute" || unit === "hour") {
       const at = new Date(now.getTime() + sign * n * (unit === "hour" ? 3_600_000 : 60_000));
       at.setSeconds(0, 0);
@@ -228,8 +252,8 @@ function takeDay(text: string, today: Date, now: Date, order: DateOrder): Date |
   // "15 novembre", "1er nov 2026", "15th of november", "november 15", "nov 15th, 2026", "15. November",
   // "15 de noviembre", "15 novembre".
   const named =
-    t.match(/^(?<d>\d{1,2})(?:er|st|nd|rd|th|\.|º)?(?: of| de)? (?<mo>[a-z]+)(?:(?: de)? (?<y>\d{4}))?$/) ??
-    t.match(/^(?<mo>[a-z]+) (?<d>\d{1,2})(?:st|nd|rd|th)?(?: (?<y>\d{4}))?$/);
+    t.match(/^(?<d>\d{1,2})(?:er|st|nd|rd|th|\.|º)?(?: of| de)? (?<mo>[a-zа-я]+)(?:(?: de)? (?<y>\d{4}))?$/) ??
+    t.match(/^(?<mo>[a-zа-я]+) (?<d>\d{1,2})(?:st|nd|rd|th)?(?: (?<y>\d{4}))?$/);
   if (named?.groups) {
     const d = Number(named.groups.d);
     const mo = MONTHS[named.groups.mo!];
@@ -241,7 +265,7 @@ function takeDay(text: string, today: Date, now: Date, order: DateOrder): Date |
 
   // "le 15", "the 15th": this month's if still to come, else next month's.
   m = t.match(/^(\d{1,2})(?:er|st|nd|rd|th)?$/);
-  if (m && /^(le|the|am|el|il) /.test(text)) {
+  if (m && /^(le|the|am|el|il|в|во) /.test(text)) {
     const d = Number(m[1]);
     for (let k = 0; k < 3; k++) {
       const c = day(today.getFullYear(), today.getMonth() + 1 + k, d);
@@ -259,7 +283,7 @@ export function parseNaturalDate(input: string, now: Date = new Date(), order: D
   let text = normalize(input);
   let remind = false;
   const r = text.match(
-    /^(rappelle[- ]moi|rappel(?:er)?|remind(?: me)?|reminder|erinnere mich|erinnerung|recuerdame|recordatorio|ricordami|promemoria)(?: (?:de |to |on |le |a |at |an |am |el |il ))?(.*)$/,
+    /^(rappelle[- ]moi|rappel(?:er)?|remind(?: me)?|reminder|erinnere mich|erinnerung|recuerdame|recordatorio|ricordami|promemoria|напомни(?: мне)?|напоминание)(?: (?:de |to |on |le |a |at |an |am |el |il |о |об |про ))?(.*)$/,
   );
   if (r) {
     remind = true;

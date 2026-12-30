@@ -44,6 +44,21 @@ const TEXTS = {
     adminClient: "L'administrateur a configuré Google Agenda : tout le monde utilise son client OAuth.",
     badClient: "Collez l'ID client et le code secret d'un client OAuth Google.",
   },
+  ru: {
+    notConfigured: "Администратор ещё не настроил Google Calendar (Администрирование › Плагины).",
+    notConnected: "Сначала подключите свою учётную запись Google.",
+    expired: "Подключение к Google заняло слишком много времени или было отклонено: начните снова.",
+    google: "Google ответил: {error}",
+    unreachable: "Не удаётся связаться с Google: {error}",
+    noSync: "Этой синхронизации больше нет.",
+    notOwner: "Эту синхронизацию может изменить только {name}, кто её настроил.",
+    notDate: "Выберите столбец даты.",
+    needEditor: "Нужно право редактировать базу данных.",
+    revoked: "Учётная запись Google пользователя {name} больше не подключена: нужно подключить её снова.",
+    link: "Открыть в Nootion",
+    adminClient: "Администратор настроил Google Calendar: все используют его клиент OAuth.",
+    badClient: "Вставьте идентификатор и секрет клиента OAuth Google.",
+  },
 };
 
 export function activate(nootion) {

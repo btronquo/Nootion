@@ -113,6 +113,24 @@ const TEXTS = {
     noAsk: "Le domande su tutto non sono attivate.",
     noResults: "Non ho trovato nulla su questo nelle pagine che puoi leggere. Prova con altre parole, o con il nome di una pagina.",
   },
+  ru: {
+    notConfigured: "ИИ-помощник ещё не настроен: администратор должен указать ключ в Администрирование › Плагины.",
+    guests: "ИИ-помощник доступен только участникам.",
+    noPage: "Вы не можете читать эту страницу.",
+    pageTooLong: "Страница слишком длинная для отправки (не больше {max} символов).",
+    noAccess: "Вы не можете редактировать эту страницу.",
+    empty: "Сначала выделите текст.",
+    tooLong: "Выделение слишком длинное (не больше {max} символов).",
+    noQuestion: "Введите вопрос.",
+    noLanguage: "Выберите язык.",
+    limit: "Вы использовали сегодняшние {n} запросов. Счёт начинается заново в полночь.",
+    unreachable: "Не удаётся связаться с моделью ({detail}).",
+    refused: "Сервис ответил ошибкой: {detail}",
+    declined: "Модель отказалась отвечать на этот запрос.",
+    cut: "Ответ обрезан: он слишком длинный.",
+    noAsk: "Вопросы по всему не включены.",
+    noResults: "Я ничего не нашёл об этом на страницах, которые вы можете читать. Попробуйте другие слова или название страницы.",
+  },
 };
 
 /** Marks, in the streamed text, the start of an error met after the answer had begun. */

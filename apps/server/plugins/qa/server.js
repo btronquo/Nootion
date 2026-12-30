@@ -55,7 +55,7 @@ const TEXTS = {
     r_done: "Done",
     noSet: "These test databases are no longer set up (or you can't open them).",
     noRun: "This run no longer exists.",
-    noCases: "No test case matches: add some to the \"{cases}\" database first.",
+    noCases: 'No test case matches: add some to the "{cases}" database first.',
     tooMany: "This run would hold {n} results; at most {max} are allowed. Pick fewer suites or products.",
     needPage: "Put the block in a page you can edit to create the databases there.",
     badStatus: "Unknown status.",
@@ -102,6 +102,49 @@ const TEXTS = {
     tooMany: "Ce run contiendrait {n} résultats, au plus {max} sont permis. Choisissez moins de suites ou de produits.",
     needPage: "Placez le bloc dans une page que vous pouvez modifier pour y créer les bases.",
     badStatus: "Statut inconnu.",
+  },
+  ru: {
+    cases: "Тест-кейсы",
+    products: "Продукты",
+    runs: "Тестовые прогоны",
+    results: "Результаты",
+    suite: "Набор",
+    priority: "Приоритет",
+    preconditions: "Предусловия",
+    expected: "Ожидаемый результат",
+    version: "Версия",
+    status: "Статус",
+    started: "Начало",
+    finished: "Окончание",
+    run: "Прогон",
+    case: "Кейс",
+    product: "Продукт",
+    tester: "Тестировщик",
+    testedAt: "Проверено",
+    comment: "Комментарий",
+    bug: "Баг",
+    ticket: "Тикет",
+    adoOff: "Azure DevOps не настроен (Администрирование › Плагины › Управление тестами).",
+    adoError: "Azure DevOps ответил: {error}",
+    adoUnreachable: "Не удаётся связаться с Azure DevOps: {error}",
+    badTicket: "Тикет — это номер рабочего элемента.",
+    s_untested: "Не проверен",
+    s_passed: "Пройден",
+    s_failed: "Провален",
+    s_blocked: "Заблокирован",
+    s_skipped: "Пропущен",
+    p_critical: "Критический",
+    p_high: "Высокий",
+    p_medium: "Средний",
+    p_low: "Низкий",
+    r_open: "В процессе",
+    r_done: "Завершён",
+    noSet: "Эти тестовые базы больше не настроены (или вы не можете их открыть).",
+    noRun: "Этого прогона больше нет.",
+    noCases: "Нет подходящих тест-кейсов: сначала добавьте их в базу «{cases}».",
+    tooMany: "В этом прогоне было бы {n} результатов; допускается не больше {max}. Выберите меньше наборов или продуктов.",
+    needPage: "Поместите блок на страницу, которую вы можете редактировать, чтобы создать там базы.",
+    badStatus: "Неизвестный статус.",
   },
 };
 
@@ -191,7 +234,14 @@ export function activate(nootion) {
     set.cases.expected = (await prop(cases.id, text("expected"), "text")).id;
 
     set.runs.version = (await prop(runs.id, text("version"), "text")).id;
-    set.runs.status = (await prop(runs.id, text("status"), "select", { options: [{ id: "open", name: text("r_open"), color: "blue" }, { id: "done", name: text("r_done"), color: "green" }] })).id;
+    set.runs.status = (
+      await prop(runs.id, text("status"), "select", {
+        options: [
+          { id: "open", name: text("r_open"), color: "blue" },
+          { id: "done", name: text("r_done"), color: "green" },
+        ],
+      })
+    ).id;
     set.runs.started = (await prop(runs.id, text("started"), "date", { includeTime: false })).id;
     set.runs.finished = (await prop(runs.id, text("finished"), "date", { includeTime: false })).id;
 
@@ -223,7 +273,9 @@ export function activate(nootion) {
   // --- Azure DevOps -------------------------------------------------------------------------------
 
   const ado = {
-    url: String(nootion.settings.adoUrl ?? "").trim().replace(/\/+$/, ""),
+    url: String(nootion.settings.adoUrl ?? "")
+      .trim()
+      .replace(/\/+$/, ""),
     project: String(nootion.settings.adoProject ?? "").trim(),
     token: String(nootion.settings.adoToken ?? "").trim(),
   };
@@ -256,7 +308,9 @@ export function activate(nootion) {
         const w = found.get(id);
         ticketCache.set(id, {
           at: now,
-          ticket: w ? { title: w.fields?.["System.Title"] ?? "", state: w.fields?.["System.State"] ?? "", type: w.fields?.["System.WorkItemType"] ?? "" } : null,
+          ticket: w
+            ? { title: w.fields?.["System.Title"] ?? "", state: w.fields?.["System.State"] ?? "", type: w.fields?.["System.WorkItemType"] ?? "" }
+            : null,
         });
       }
     }
@@ -266,7 +320,7 @@ export function activate(nootion) {
   /** "1234", "#1234", 1234 or a work item address: its number. */
   function parseTicket(v) {
     if (v === null || v === "") return null;
-    const m = typeof v === "number" ? [null, String(v)] : /^\s*#?\s*(\d{1,10})\s*$/.exec(String(v)) ?? /_workitems\/edit\/(\d{1,10})/.exec(String(v));
+    const m = typeof v === "number" ? [null, String(v)] : (/^\s*#?\s*(\d{1,10})\s*$/.exec(String(v)) ?? /_workitems\/edit\/(\d{1,10})/.exec(String(v)));
     const n = m ? Number(m[1]) : NaN;
     if (!Number.isSafeInteger(n) || n <= 0) throw fail(400, "qa_bad_ticket", "badTicket");
     return n;
@@ -274,7 +328,8 @@ export function activate(nootion) {
 
   // --- Reading --------------------------------------------------------------------------------
 
-  const optionsOf = (properties, propId) => (properties.find((p) => p.id === propId)?.config.options ?? []).map((o) => ({ id: o.id, name: o.name, color: o.color }));
+  const optionsOf = (properties, propId) =>
+    (properties.find((p) => p.id === propId)?.config.options ?? []).map((o) => ({ id: o.id, name: o.name, color: o.color }));
   const one = (v) => (Array.isArray(v) ? (v[0] ?? null) : null);
 
   /** Cases matching a run's scope: some suites and priorities (none chosen: all of them). */
@@ -400,17 +455,29 @@ export function activate(nootion) {
     const productRows = products.rows.filter((r) => wanted.has(r.id));
     const total = caseRows.length * Math.max(1, productRows.length);
     if (total > MAX_RESULTS) throw fail(400, "qa_too_many", "tooMany", { n: total, max: MAX_RESULTS });
-    const title = String(input.title ?? "").trim().slice(0, 500);
+    const title = String(input.title ?? "")
+      .trim()
+      .slice(0, 500);
     const { row } = await api(user, "POST", `/databases/${set.runs.id}/rows`, {
       title,
       templateId: null,
       values: {
-        [set.runs.version]: String(input.version ?? "").trim().slice(0, 200) || null,
+        [set.runs.version]:
+          String(input.version ?? "")
+            .trim()
+            .slice(0, 200) || null,
         [set.runs.status]: "open",
         [set.runs.started]: { start: new Date().toISOString().slice(0, 10) },
       },
     });
-    await addResults(user, set, row.id, caseRows, productRows.map((r) => ({ id: r.id, title: r.title || "—" })), []);
+    await addResults(
+      user,
+      set,
+      row.id,
+      caseRows,
+      productRows.map((r) => ({ id: r.id, title: r.title || "—" })),
+      [],
+    );
     return row.id;
   }
 
@@ -478,7 +545,14 @@ export function activate(nootion) {
 
   // Title, state and type of Azure DevOps work items: /tickets?ids=12,345
   nootion.route("GET", "/tickets", async ({ query }) => {
-    const ids = [...new Set(String(query.ids ?? "").split(",").map((x) => Number(x)).filter((n) => Number.isSafeInteger(n) && n > 0))].slice(0, 500);
+    const ids = [
+      ...new Set(
+        String(query.ids ?? "")
+          .split(",")
+          .map((x) => Number(x))
+          .filter((n) => Number.isSafeInteger(n) && n > 0),
+      ),
+    ].slice(0, 500);
     return { tickets: ids.length ? await readTickets(ids) : {} };
   });
 

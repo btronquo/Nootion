@@ -15,7 +15,7 @@ const TEXTS = {
     visited: "Seen",
     needPage: "Put the map in a page you can edit to create the database there.",
     noDatabase: "This database no longer exists, or you can't open it.",
-    noCoords: "This database has no column for the coordinates: add a \"Place\" column (type Place), or two number columns named Latitude and Longitude.",
+    noCoords: 'This database has no column for the coordinates: add a "Place" column (type Place), or two number columns named Latitude and Longitude.',
     badCoords: "Those aren't coordinates on Earth.",
     badQuery: "Type at least two characters.",
     geocoderDown: "The address search can't be reached: {error}",
@@ -31,11 +31,28 @@ const TEXTS = {
     visited: "Vu",
     needPage: "Placez la carte dans une page que vous pouvez modifier pour y créer la base.",
     noDatabase: "Cette base n'existe plus, ou vous ne pouvez pas l'ouvrir.",
-    noCoords: "Cette base n'a pas de colonne pour les coordonnées : ajoutez une colonne « Lieu » (type Lieu), ou deux colonnes nombre nommées Latitude et Longitude.",
+    noCoords:
+      "Cette base n'a pas de colonne pour les coordonnées : ajoutez une colonne « Lieu » (type Lieu), ou deux colonnes nombre nommées Latitude et Longitude.",
     badCoords: "Ce ne sont pas des coordonnées terrestres.",
     badQuery: "Tapez au moins deux caractères.",
     geocoderDown: "Impossible de joindre la recherche d'adresse : {error}",
     geocoderError: "La recherche d'adresse a répondu : {error}",
+  },
+  ru: {
+    database: "Места для посещения",
+    place: "Место",
+    address: "Адрес",
+    country: "Страна",
+    status: "Статус",
+    todo: "Посмотреть",
+    visited: "Просмотрено",
+    needPage: "Поместите карту на страницу, которую вы можете редактировать, чтобы создать там базу.",
+    noDatabase: "Этой базы больше нет, или вы не можете её открыть.",
+    noCoords: "В этой базе нет столбца для координат: добавьте столбец «Место» (тип «Место») или два числовых столбца с именами Latitude и Longitude.",
+    badCoords: "Это не координаты на Земле.",
+    badQuery: "Введите хотя бы два символа.",
+    geocoderDown: "Не удаётся связаться с поиском адреса: {error}",
+    geocoderError: "Поиск адреса ответил: {error}",
   },
 };
 
@@ -102,14 +119,21 @@ export function detectColumns(properties, pluginId = "map") {
   // also a text "Coordinates" column, or latitude and longitude, filled by hand or by an import.
   const sources = [
     ...properties
-      .filter((p) => (p.type === "plugin" && p.config?.plugin?.id === pluginId && p.config.plugin.type === "place") || (isText(p) && named(p, /coord|gps|position|location|lieu|place|lat.*lon/)))
+      .filter(
+        (p) =>
+          (p.type === "plugin" && p.config?.plugin?.id === pluginId && p.config.plugin.type === "place") ||
+          (isText(p) && named(p, /coord|gps|position|location|lieu|place|lat.*lon/)),
+      )
       .sort((a, b) => (a.id === place ? -1 : b.id === place ? 1 : 0))
       .map((p) => ({ place: p.id })),
     ...(latCol && lngCol ? [{ lat: latCol, lng: lngCol }] : []),
   ];
   const address = pick((p) => isText(p) && p.id !== place && named(p, /adres|address|addr/));
   const country = pick((p) => (isText(p) || p.type === "select") && named(p, /^(pays|country)/));
-  const status = pick((p) => p.type === "select" && named(p, /statu|etat|state/), (p) => p.type === "select" && p.id !== country);
+  const status = pick(
+    (p) => p.type === "select" && named(p, /statu|etat|state/),
+    (p) => p.type === "select" && p.id !== country,
+  );
   return { title, place, lat: lat && lng ? lat : null, lng: lat && lng ? lng : null, address, country, status, sources };
 }
 
@@ -154,7 +178,8 @@ export function activate(nootion) {
     }
     if (!coords) return null;
     const country = columns.country ? v[columns.country] : null;
-    const countryName = typeof country === "string" ? (properties.find((p) => p.id === columns.country)?.config?.options?.find((o) => o.id === country)?.name ?? country) : null;
+    const countryName =
+      typeof country === "string" ? (properties.find((p) => p.id === columns.country)?.config?.options?.find((o) => o.id === country)?.name ?? country) : null;
     return {
       id: row.id,
       title: row.title ?? "",
@@ -217,7 +242,10 @@ export function activate(nootion) {
     await slot();
     let res;
     try {
-      res = await fetch(url, { headers: { "user-agent": "Nootion map plugin (self-hosted notes app)", accept: "application/json" }, signal: AbortSignal.timeout(15000) });
+      res = await fetch(url, {
+        headers: { "user-agent": "Nootion map plugin (self-hosted notes app)", accept: "application/json" },
+        signal: AbortSignal.timeout(15000),
+      });
     } catch (e) {
       throw fail(502, "map_geocoder_down", "geocoderDown", { error: e?.cause?.code ?? e?.message ?? String(e) });
     }
@@ -239,7 +267,9 @@ export function activate(nootion) {
   // --- Routes ---------------------------------------------------------------------------------------
 
   // The map's tiles: shared pages need them too.
-  nootion.route("GET", "/config", () => ({ tileUrl: setting("tileUrl", DEFAULT_TILES), attribution: setting("tileAttribution", DEFAULT_ATTRIBUTION) }), { public: true });
+  nootion.route("GET", "/config", () => ({ tileUrl: setting("tileUrl", DEFAULT_TILES), attribution: setting("tileAttribution", DEFAULT_ATTRIBUTION) }), {
+    public: true,
+  });
 
   // Databases the map can show.
   nootion.route("GET", "/databases", async ({ user }) => {
@@ -279,9 +309,12 @@ export function activate(nootion) {
     if (columns.address && body.address) values[columns.address] = String(body.address).slice(0, 2000);
     const country = columns.country && db.properties.find((p) => p.id === columns.country);
     if (country && body.country && country.type !== "select") values[columns.country] = String(body.country).slice(0, 200);
-    if (country?.type === "select" && body.country && country.config?.options?.some((o) => norm(o.name) === norm(body.country))) values[columns.country] = String(body.country);
+    if (country?.type === "select" && body.country && country.config?.options?.some((o) => norm(o.name) === norm(body.country)))
+      values[columns.country] = String(body.country);
     if (columns.status && body.status) values[columns.status] = String(body.status);
-    const title = String(body.title ?? "").trim().slice(0, 500);
+    const title = String(body.title ?? "")
+      .trim()
+      .slice(0, 500);
     const { row } = await api(user, "POST", `/databases/${db.id}/rows`, { title, values });
     return { place: toPlace(row, columns, db.properties) };
   });
@@ -296,9 +329,12 @@ export function activate(nootion) {
 
   // Looks up an address or a place's name. Coordinates typed or pasted (a Google Maps link…) are read as they are.
   nootion.route("GET", "/search", async ({ query }) => {
-    const q = String(query.q ?? "").trim().slice(0, 300);
+    const q = String(query.q ?? "")
+      .trim()
+      .slice(0, 300);
     const coords = parseCoords(q);
-    if (coords) return { results: [{ name: formatCoords(coords.lat, coords.lng), label: "", lat: coords.lat, lng: coords.lng, country: null, kind: "coordinates" }] };
+    if (coords)
+      return { results: [{ name: formatCoords(coords.lat, coords.lng), label: "", lat: coords.lat, lng: coords.lng, country: null, kind: "coordinates" }] };
     if (q.length < 2) throw fail(400, "map_bad_query", "badQuery");
     const data = await geocoder("search", { q, limit: "6" });
     return { results: (Array.isArray(data) ? data : []).map(toResult).filter((r) => validCoords(r.lat, r.lng)) };

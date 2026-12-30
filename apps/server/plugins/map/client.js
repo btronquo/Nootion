@@ -6,8 +6,9 @@
 const TEXTS = {
   en: {
     title: "Map",
-    intro: "Show the places of a database on a map. A new database holds a name, a place (coordinates), an address, a country and a status (to see / seen) for each place.",
-    create: "Create a \"Places to visit\" database here",
+    intro:
+      "Show the places of a database on a map. A new database holds a name, a place (coordinates), an address, a country and a status (to see / seen) for each place.",
+    create: 'Create a "Places to visit" database here',
     creating: "Creating the database…",
     existing: "Or show a database that already has coordinates:",
     choose: "Choose…",
@@ -66,7 +67,8 @@ const TEXTS = {
   },
   fr: {
     title: "Carte",
-    intro: "Affichez les lieux d'une base sur une carte. Une nouvelle base garde pour chaque lieu un nom, un lieu (coordonnées), une adresse, un pays et un statut (à voir / vu).",
+    intro:
+      "Affichez les lieux d'une base sur une carte. Une nouvelle base garde pour chaque lieu un nom, un lieu (coordonnées), une adresse, un pays et un statut (à voir / vu).",
     create: "Créer une base « Lieux à visiter » ici",
     creating: "Création de la base…",
     existing: "Ou afficher une base qui a déjà des coordonnées :",
@@ -123,6 +125,67 @@ const TEXTS = {
     showOnMap: "Voir sur une carte",
     km: "{n} km",
     m: "{n} m",
+  },
+  ru: {
+    title: "Карта",
+    intro:
+      "Покажите места из базы на карте. В новой базе для каждого места хранятся название, место (координаты), адрес, страна и статус (посмотреть / просмотрено).",
+    create: "Создать здесь базу «Места для посещения»",
+    creating: "Создание базы…",
+    existing: "Или показать базу, в которой уже есть координаты:",
+    choose: "Выбрать…",
+    use: "Показать",
+    notSetUp: "Эта карта ещё не настроена.",
+    signIn: "Войдите, чтобы увидеть эту карту.",
+    loading: "Загрузка карты…",
+    search: "Найти адрес, город, место…",
+    inList: "В списке",
+    searching: "Поиск…",
+    noResult: "Ничего не найдено.",
+    nearMe: "Рядом со мной",
+    locating: "Определение местоположения…",
+    add: "Добавить место",
+    addHint: "Щёлкните на карте там, где находится место, или найдите его адрес выше.",
+    cancel: "Отмена",
+    name: "Название",
+    namePlaceholder: "Название места",
+    status: "Статус",
+    addToList: "Добавить в список",
+    adding: "Добавление…",
+    lookingUp: "Поиск адреса…",
+    all: "Все",
+    nearby: "Ближайшие места",
+    aroundMe: "вокруг вас",
+    aroundCenter: "вокруг центра карты",
+    within: "в радиусе",
+    anywhere: "везде",
+    none: "Здесь пока нет мест.",
+    noneNear: "На этом расстоянии нет мест.",
+    more: "Показать ещё",
+    open: "Открыть",
+    directions: "Маршрут",
+    move: "Переместить метку",
+    moveHint: "Перетащите метку и отпустите, чтобы сохранить новое место.",
+    fullscreen: "На весь экран",
+    exitFullscreen: "Выйти из полноэкранного режима",
+    fit: "Показать все места",
+    openDb: "Открыть базу",
+    otherDb: "Показать другую базу",
+    unplaced: "Строк без координат, которых нет на карте: {n}.",
+    insecure: "Для определения вашего местоположения нужно защищённое (https) соединение с Nootion.",
+    denied: "Местоположение не передано (проверьте разрешение браузера).",
+    noGeo: "Этот браузер не сообщает своё местоположение.",
+    readOnly: "Вы не можете добавлять места в эту базу.",
+    placeDialog: "Место",
+    coords: "Координаты",
+    coordsHelp: "Широта, долгота: 48.85837, 2.29448. Подойдёт и ссылка Google Maps или OpenStreetMap.",
+    myPosition: "Использовать моё местоположение",
+    save: "Сохранить",
+    clear: "Очистить",
+    badCoords: "Это не координаты.",
+    showOnMap: "Показать на карте",
+    km: "{n} км",
+    m: "{n} м",
   },
 };
 
@@ -260,7 +323,15 @@ export function activate(nootion) {
   const message = (e) => (e instanceof Error ? e.message : String(e));
   const pageUrl = (id) => `/page/${id}`;
   const assets = `/api/plugins/${nootion.id}/assets/leaflet`;
-  const distanceText = (km) => (km < 1 ? fmt(T.m, { n: Math.round(km * 100) * 10 }) : fmt(T.km, { n: km < 10 ? km.toFixed(1).replace(".", nootion.locale === "fr" ? "," : ".") : Math.round(km).toLocaleString(nootion.locale) }));
+  const distanceText = (km) =>
+    km < 1
+      ? fmt(T.m, { n: Math.round(km * 100) * 10 })
+      : fmt(T.km, {
+          n:
+            km < 10
+              ? km.toFixed(1).replace(".", nootion.locale === "fr" || nootion.locale === "ru" ? "," : ".")
+              : Math.round(km).toLocaleString(nootion.locale),
+        });
   const isEmoji = (icon) => typeof icon === "string" && icon.length > 0 && icon.length <= 8 && !icon.includes("/");
 
   if (!document.getElementById("nootion-map-css")) {
@@ -376,7 +447,11 @@ export function activate(nootion) {
             React.Fragment,
             null,
             h("div", { className: "mp-note" }, T.intro),
-            h("div", { className: "mp-row" }, h("button", { type: "button", className: "mp-btn mp-primary", disabled: busy || !pageId, onClick: create }, busy ? T.creating : `📍 ${T.create}`)),
+            h(
+              "div",
+              { className: "mp-row" },
+              h("button", { type: "button", className: "mp-btn mp-primary", disabled: busy || !pageId, onClick: create }, busy ? T.creating : `📍 ${T.create}`),
+            ),
             dbs &&
               dbs.length > 0 &&
               h(
@@ -543,7 +618,11 @@ export function activate(nootion) {
       const m = map.current;
       if (!m || places.length === 0) return;
       if (places.length === 1) m.setView([places[0].lat, places[0].lng], 12, { animate });
-      else m.fitBounds(places.map((p) => [p.lat, p.lng]), { padding: [30, 30], maxZoom: 13, animate });
+      else
+        m.fitBounds(
+          places.map((p) => [p.lat, p.lng]),
+          { padding: [30, 30], maxZoom: 13, animate },
+        );
     }
 
     function popupFor(p, marker) {
@@ -614,7 +693,17 @@ export function activate(nootion) {
     // The place being added: a dashed pin that can be dragged, and a card to name it.
     function startDraft(at, found) {
       setAdding(false);
-      setDraft({ lat: at.lat, lng: at.lng, title: found?.name ?? "", address: found?.label ?? "", country: found?.country ?? null, status: defaultStatus(), looking: !found, busy: false, error: null });
+      setDraft({
+        lat: at.lat,
+        lng: at.lng,
+        title: found?.name ?? "",
+        address: found?.label ?? "",
+        country: found?.country ?? null,
+        status: defaultStatus(),
+        looking: !found,
+        busy: false,
+        error: null,
+      });
       if (!found) {
         nootion
           .api(`/reverse?lat=${at.lat}&lng=${at.lng}`)
@@ -653,7 +742,15 @@ export function activate(nootion) {
       try {
         await nootion.api("/places", {
           method: "POST",
-          body: { db: data.databaseId, title: draft.title.trim(), lat: draft.lat, lng: draft.lng, address: draft.address || null, country: draft.country, status: draft.status },
+          body: {
+            db: data.databaseId,
+            title: draft.title.trim(),
+            lat: draft.lat,
+            lng: draft.lng,
+            address: draft.address || null,
+            country: draft.country,
+            status: draft.status,
+          },
         });
         setDraft(null);
         await load();
@@ -686,7 +783,13 @@ export function activate(nootion) {
       const lib = L.current;
       if (!ready || !lib || !me) return;
       meMarker.current?.remove();
-      meMarker.current = lib.marker([me.lat, me.lng], { icon: lib.divIcon({ className: "", html: '<div class="mp-me"></div>', iconSize: [14, 14], iconAnchor: [7, 7] }), interactive: false, zIndexOffset: 500 }).addTo(map.current);
+      meMarker.current = lib
+        .marker([me.lat, me.lng], {
+          icon: lib.divIcon({ className: "", html: '<div class="mp-me"></div>', iconSize: [14, 14], iconAnchor: [7, 7] }),
+          interactive: false,
+          zIndexOffset: 500,
+        })
+        .addTo(map.current);
     }, [ready, me]);
 
     const flyTo = (p, zoom = 14) => {
@@ -749,7 +852,8 @@ export function activate(nootion) {
       } else if (e.key === "Escape") setFocus(false);
     };
 
-    if (signIn) return h("div", { className: "mp-box mp-pad" }, h("div", { className: "mp-head" }, "🗺️ ", T.title), h("div", { className: "mp-note" }, T.signIn));
+    if (signIn)
+      return h("div", { className: "mp-box mp-pad" }, h("div", { className: "mp-head" }, "🗺️ ", T.title), h("div", { className: "mp-note" }, T.signIn));
 
     const btn = (props, ...children) => h("button", { type: "button", className: "mp-btn", ...props }, ...children);
 
@@ -788,7 +892,7 @@ export function activate(nootion) {
                   "button",
                   { key: o.kind === "place" ? `p${o.p.id}` : `r${i}`, type: "button", role: "option", "data-active": i === active, onClick: () => choose(o) },
                   o.kind === "place" ? `📍 ${o.p.title || "—"}` : o.r.name,
-                  h("small", null, o.kind === "place" ? o.p.address ?? o.p.country ?? "" : o.r.label),
+                  h("small", null, o.kind === "place" ? (o.p.address ?? o.p.country ?? "") : o.r.label),
                 ),
               ),
               search.busy && h("div", { className: "mp-empty" }, T.searching),
@@ -799,7 +903,15 @@ export function activate(nootion) {
         btn({ onClick: locate, disabled: locating || !ready, "aria-pressed": !!me, title: T.nearMe }, "📍 ", locating ? T.locating : T.nearMe),
         canAdd && btn({ onClick: () => (setDraft(null), setAdding(!adding)), "aria-pressed": adding }, "＋ ", T.add),
         btn({ className: "mp-btn mp-icon", onClick: () => fitAll(), disabled: !visible.length, title: T.fit, "aria-label": T.fit }, "⤢"),
-        btn({ className: "mp-btn mp-icon", onClick: () => setFull(!full), title: full ? T.exitFullscreen : T.fullscreen, "aria-label": full ? T.exitFullscreen : T.fullscreen }, full ? "✕" : "⛶"),
+        btn(
+          {
+            className: "mp-btn mp-icon",
+            onClick: () => setFull(!full),
+            title: full ? T.exitFullscreen : T.fullscreen,
+            "aria-label": full ? T.exitFullscreen : T.fullscreen,
+          },
+          full ? "✕" : "⛶",
+        ),
       ),
       statuses.length > 1 &&
         h(
@@ -855,7 +967,13 @@ export function activate(nootion) {
               statuses.length > 0 &&
                 h(
                   "select",
-                  { className: "mp-input", style: { width: "auto" }, value: draft.status ?? "", "aria-label": T.status, onChange: (e) => setDraft({ ...draft, status: e.target.value || null }) },
+                  {
+                    className: "mp-input",
+                    style: { width: "auto" },
+                    value: draft.status ?? "",
+                    "aria-label": T.status,
+                    onChange: (e) => setDraft({ ...draft, status: e.target.value || null }),
+                  },
                   statuses.map((s) => h("option", { key: s.id, value: s.id }, s.name)),
                 ),
               h("span", { style: { flex: 1 } }),
@@ -1028,13 +1146,34 @@ export function activate(nootion) {
       if (r) setValue(r.value);
     };
     if (!editable) {
-      return value ? h("span", { className: "mp-cell" }, osm ? h("a", { href: osm, target: "_blank", rel: "noopener noreferrer", title: T.showOnMap, onClick: (e) => e.stopPropagation() }, `📍 ${label}`) : label) : null;
+      return value
+        ? h(
+            "span",
+            { className: "mp-cell" },
+            osm
+              ? h("a", { href: osm, target: "_blank", rel: "noopener noreferrer", title: T.showOnMap, onClick: (e) => e.stopPropagation() }, `📍 ${label}`)
+              : label,
+          )
+        : null;
     }
     return h(
       "span",
       { className: "mp-cell" },
       h("button", { type: "button", onClick: edit }, value ? `📍 ${label}` : h("span", { className: "mp-ph" }, "📍")),
-      osm && h("a", { href: osm, target: "_blank", rel: "noopener noreferrer", title: T.showOnMap, "aria-label": T.showOnMap, onClick: (e) => e.stopPropagation(), style: { opacity: 0.55, fontSize: 11 } }, "↗"),
+      osm &&
+        h(
+          "a",
+          {
+            href: osm,
+            target: "_blank",
+            rel: "noopener noreferrer",
+            title: T.showOnMap,
+            "aria-label": T.showOnMap,
+            onClick: (e) => e.stopPropagation(),
+            style: { opacity: 0.55, fontSize: 11 },
+          },
+          "↗",
+        ),
     );
   }
 

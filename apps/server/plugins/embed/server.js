@@ -12,7 +12,11 @@ export function activate(nootion) {
       throw new nootion.HttpError(
         400,
         "bad_url",
-        nootion.locale() === "fr" ? "Adresse invalide (http ou https uniquement)." : "Invalid address (http or https only).",
+        nootion.locale() === "fr"
+          ? "Adresse invalide (http ou https uniquement)."
+          : nootion.locale() === "ru"
+            ? "Недопустимый адрес (только http или https)."
+            : "Invalid address (http or https only).",
       );
     const hit = cache.get(url.href);
     if (hit && Date.now() - hit.at < 60 * 60 * 1000) return hit.data;

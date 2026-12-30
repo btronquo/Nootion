@@ -49,6 +49,23 @@ const TEXTS = {
     revoked: "Le serveur CalDAV refuse la connexion de {name} : il faut reconnecter le compte.",
     link: "Ouvrir dans Nootion",
   },
+  ru: {
+    notConnected: "Сначала подключите свою учётную запись CalDAV.",
+    badUrl: "Укажите адрес сервера CalDAV, начинающийся с https:// (или http://).",
+    badLogin: "Сервер отклонил это имя пользователя или пароль.",
+    noCalendars: "По этому адресу календари не найдены. Попробуйте адрес календарей из документации вашего сервера.",
+    private: "Этот адрес находится в локальной сети сервера, а администратор это не разрешил.",
+    refused: "Сервер CalDAV отклонил запрос ({status}).",
+    unreachable: "Не удаётся связаться с сервером CalDAV: {error}",
+    noSync: "Этой синхронизации больше нет.",
+    noCalendar: "Этого календаря больше нет, или он больше не ваш.",
+    notOwner: "Эту синхронизацию может изменить только {name}, кто её настроил.",
+    notDate: "Выберите столбец даты.",
+    badTimeZone: "Выберите часовой пояс.",
+    needEditor: "Нужно право редактировать базу данных.",
+    revoked: "Сервер CalDAV отклоняет вход {name}: нужно снова подключить учётную запись.",
+    link: "Открыть в Nootion",
+  },
 };
 
 export function activate(nootion) {

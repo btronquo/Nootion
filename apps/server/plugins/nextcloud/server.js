@@ -27,6 +27,16 @@ const TEXTS = {
     notFound: "Ce fichier ou dossier n'existe plus dans Nextcloud.",
     tooMany: "Choisissez au plus 20 fichiers à la fois.",
   },
+  ru: {
+    notConfigured: "Администратор ещё не указал адрес Nextcloud (Администрирование › Плагины).",
+    notConnected: "Сначала подключите свою учётную запись Nextcloud.",
+    unreachable: "Не удаётся связаться с Nextcloud: {error}",
+    refused: "Nextcloud отклонил запрос ({status}).",
+    badLogin: "Nextcloud отклонил этот логин или пароль приложения.",
+    expired: "Подключение заняло слишком много времени: начните снова.",
+    notFound: "Этого файла или папки больше нет в Nextcloud.",
+    tooMany: "Выберите не больше 20 файлов за раз.",
+  },
 };
 
 export function activate(nootion) {
