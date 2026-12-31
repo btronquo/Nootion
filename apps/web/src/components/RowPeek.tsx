@@ -17,11 +17,11 @@ import { useClosing } from "./ui";
 import { focusTitle, takeNewPage, useNameNewPages } from "../lib/newPage";
 import { useTitleDraft } from "../lib/titleDraft";
 import { stepBack } from "../lib/backClose";
-import { peekDepth, stepsToClose } from "../lib/peekHistory";
+import { PEEK_PARAM, peekDepth, stepsToClose, withoutPeek } from "../lib/peekHistory";
 import { usePeekScrollMemory } from "../lib/scrollMemory";
+import { useIsMobile } from "../lib/mobile";
 
-/** The address parameter that holds the row shown beside the page: "?peek=<row id>". */
-const PARAM = "peek";
+const PARAM = PEEK_PARAM;
 
 /** Set where rows may open beside the page (the signed-in app); elsewhere (public pages) they open as pages. */
 const PeekContext = createContext(false);
@@ -34,10 +34,12 @@ export function plainClick(e: { button: number; metaKey: boolean; ctrlKey: boole
 
 /**
  * Opens a database row: beside the page, in a side panel, when the row is a page of the app ("/page/<id>"),
- * otherwise by going to it.
+ * otherwise by going to it. On a phone the panel would cover the whole screen with less than the page has (no
+ * favourite, no menu, no comments): the row opens as its page, and back returns to the database.
  */
 export function useOpenRow() {
-  const enabled = useContext(PeekContext);
+  const mobile = useIsMobile();
+  const enabled = useContext(PeekContext) && !mobile;
   const navigate = useNavigate();
   const [, setSearch] = useSearchParams();
   const { state } = useLocation();
@@ -62,10 +64,22 @@ export function useOpenRow() {
 /** The row named in the address, in a panel on the right, over the page. */
 export function RowPeek() {
   const [search, setSearch] = useSearchParams();
-  const { state } = useLocation();
+  const { pathname, hash, state } = useLocation();
+  const navigate = useNavigate();
+  const mobile = useIsMobile();
   const id = search.get(PARAM);
+  // On a phone, an address with a row beside the page (a link copied on a computer, a reload) opens the row as its
+  // page, with the page alone behind it, so that back returns to the database as after a tap on the row.
+  const sent = useRef<string | null>(null);
+  useEffect(() => {
+    if (!id) sent.current = null;
+    if (!mobile || !id || sent.current === id) return;
+    sent.current = id;
+    navigate({ pathname, search: withoutPeek(window.location.search), hash }, { replace: true });
+    navigate(`/page/${id}`);
+  }, [mobile, id, pathname, hash, navigate]);
   // Keyed by the row: another row opened while one is shown slides in afresh.
-  return id ? (
+  return id && !mobile ? (
     <PeekPanel
       key={id}
       id={id}
