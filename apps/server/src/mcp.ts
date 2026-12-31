@@ -4,11 +4,31 @@ import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import type { CallToolResult, ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
-import { OPTION_COLORS, SEARCH_KINDS, uniqueIdText, type CellValue, type CommentThread, type DatabaseProperty, type PageVersion, type RelatedRow, type TrashedPage, type WorkspaceSummary } from "@nootion/shared";
+import {
+  FILTER_OPERATORS,
+  FILTER_OPERATORS_BY_KIND,
+  OPTION_COLORS,
+  SEARCH_KINDS,
+  STATUS_GROUPS,
+  filterKind,
+  hasOptions,
+  uniqueIdText,
+  type CellValue,
+  type CommentThread,
+  type DatabaseProperty,
+  type DatabaseViewInfo,
+  type PageVersion,
+  type RelatedRow,
+  type SelectOption,
+  type TrashedPage,
+  type ViewConfig,
+  type ViewFilter,
+  type WorkspaceSummary,
+} from "@nootion/shared";
 import { findTokenUser, type TokenScope } from "./api-tokens.js";
 import { fileBlock } from "./html-in.js";
 
-const VERSION = "1.6.0";
+const VERSION = "1.7.0";
 
 const INSTRUCTIONS = `Nootion is a self-hosted notes and databases app, like Notion. Content is organised in spaces; a space holds a tree of pages.
 A page can be a plain page, a database (a table whose rows are pages with cell values) or a database row.
@@ -18,6 +38,7 @@ Columns and select options are named by their names. Changes show at once to peo
 Prefer append_to_page to add to a page; replace_page_content rewrites all of it.
 attach_file adds a file (a screenshot, a PDF, a sound…) to a page, shown at its end unless you place it yourself with the url it returns.
 To undo a mistake: list_trash and restore_page bring back a page moved to the trash; list_page_history, read_page with a versionId and restore_page_version put back an earlier version of a page (the current one stays in its history).
+Reshape a database with add_column and update_column (renaming a column or adding options keeps every value), and its views with create_view, update_view and delete_view; get_database shows both. duplicate_row copies a row, move_database_row reorders rows.
 People review pages with comments: list_comments reads them, add_comment comments or replies (marked as written by you, not by your user). Resolve a comment with resolve_comment only when your user asks you to: otherwise reply to say what you changed and leave it to them.`;
 
 /** An error to show the agent: what the API answered. */
@@ -159,7 +180,169 @@ const columns = (properties: DatabaseProperty[]) =>
   properties.map((p) => ({ id: p.id, name: p.name, type: p.type, ...(p.config.options ? { options: p.config.options.map((o) => o.name) } : {}) }));
 
 interface DatabaseAnswer {
-  database: { id: string; title: string; properties: DatabaseProperty[]; views: { id: string; name: string; type: string }[]; rows: unknown[] };
+  database: { id: string; title: string; locked: boolean; properties: DatabaseProperty[]; views: DatabaseViewInfo[]; rows: unknown[] };
+}
+
+/** A column named by the agent: by its name (any case) or its id. */
+function findColumn(properties: DatabaseProperty[], key: string): DatabaseProperty {
+  const found = properties.find((p) => p.id === key) ?? properties.find((p) => p.name.toLowerCase() === key.trim().toLowerCase());
+  if (!found) throw new ApiError(`No column "${key}": the columns are ${properties.map((p) => `"${p.name}"`).join(", ")}.`);
+  return found;
+}
+
+/** Refuses a column name another column already has: columns are named by their names. */
+function assertFreeName(properties: DatabaseProperty[], name: string, except?: string) {
+  const taken = properties.find((p) => p.id !== except && p.name.toLowerCase() === name.trim().toLowerCase());
+  if (taken) throw new ApiError(`There is already a column "${taken.name}": give another name.`);
+}
+
+/** An option of a column named by the agent: by its name (any case) or its id. */
+function findOption(prop: DatabaseProperty, key: string): SelectOption {
+  const options = prop.config.options ?? [];
+  const found = options.find((o) => o.id === key) ?? options.find((o) => o.name.toLowerCase() === key.trim().toLowerCase());
+  if (!found) throw new ApiError(`"${prop.name}" has no option "${key}": its options are ${options.map((o) => `"${o.name}"`).join(", ") || "none"}.`);
+  return found;
+}
+
+const optionInput = z.union([
+  z.string().trim().min(1).max(100),
+  z.object({
+    name: z.string().trim().min(1).max(100),
+    color: z.enum(OPTION_COLORS).optional(),
+    group: z.enum(STATUS_GROUPS).optional().describe("Status columns: the category (todo, in_progress, done); todo by default."),
+  }),
+]);
+
+/** New options, with ids of their own and, unless given, colours following the ones the column already has. */
+function newOptions(given: z.infer<typeof optionInput>[], existing: SelectOption[]): SelectOption[] {
+  const names = new Set(existing.map((o) => o.name.toLowerCase()));
+  return given.map((o, i) => {
+    const option = typeof o === "string" ? { name: o } : o;
+    if (names.has(option.name.toLowerCase())) throw new ApiError(`There is already an option "${option.name}".`);
+    names.add(option.name.toLowerCase());
+    return {
+      id: randomUUID().slice(0, 8),
+      name: option.name,
+      color: option.color ?? OPTION_COLORS[(existing.length + i + 1) % OPTION_COLORS.length]!,
+      ...("group" in option && option.group ? { group: option.group } : {}),
+    };
+  });
+}
+
+/** The column types an agent can create or turn a column into. */
+const COLUMN_TYPES = [
+  "text",
+  "number",
+  "currency",
+  "percent",
+  "checkbox",
+  "date",
+  "select",
+  "multi_select",
+  "status",
+  "person",
+  "url",
+  "email",
+  "phone",
+  "file",
+  "created_time",
+  "last_edited_time",
+  "created_by",
+  "last_edited_by",
+  "unique_id",
+  "formula",
+] as const;
+
+const viewFilterInput = z.object({
+  column: z.string().min(1).describe("Column name."),
+  operator: z
+    .enum(FILTER_OPERATORS)
+    .describe(
+      "text: contains, not_contains, is, is_not, starts_with, ends_with; number: eq, neq, gt, lt, gte, lte; date: is, before, after, on_or_before, on_or_after, between, within; checkbox: checked, unchecked; select, status: is, is_not; multi-select, person, relation: contains, not_contains; any: is_empty, is_not_empty.",
+    ),
+  value: z
+    .union([z.string().max(500), z.number()])
+    .nullable()
+    .optional()
+    .describe(
+      "Text, number, option name, a date (2026-11-15, today, tomorrow, one_week_ago…), between: 2026-11-01/2026-11-30; within (relative to today): this:week, this:month, past:7:day, next:2:week…; person: a user id or me; relation: a row id.",
+    ),
+});
+
+/** A view's settings that an agent can give, by column and option names. */
+const viewSettings = {
+  filters: z
+    .array(viewFilterInput)
+    .max(50)
+    .optional()
+    .describe("The rows the view shows. Replaces the view's filters, the quick filters above its rows included; [] shows every row."),
+  filterMode: z.enum(["and", "or"]).optional().describe("and (default): rows match every filter; or: at least one."),
+  sorts: z
+    .array(z.object({ column: z.string().min(1), direction: z.enum(["asc", "desc"]) }))
+    .max(20)
+    .optional()
+    .describe("The first sort decides, the next ones break ties; [] keeps the rows in their own order."),
+  groupBy: z.string().nullable().optional().describe("The column whose values split the rows into groups (a board's columns); null for none."),
+  dateColumn: z.string().nullable().optional().describe("Calendar and timeline: the date column rows are placed on; null for the first one."),
+  hiddenColumns: z.array(z.string()).max(500).optional().describe("The columns the view hides (the others are shown); [] shows them all."),
+};
+type ViewSettings = { [K in keyof typeof viewSettings]?: z.infer<(typeof viewSettings)[K]> };
+
+/** A view's config with the settings given, named columns and options turned into ids. */
+function viewConfig(properties: DatabaseProperty[], base: ViewConfig, s: ViewSettings): ViewConfig {
+  const config: ViewConfig = structuredClone(base);
+  if (s.filters) {
+    config.filters = s.filters.map((f): ViewFilter => {
+      const p = findColumn(properties, f.column);
+      // Computed columns filter as what they produce, which only their rows tell.
+      if (p.type !== "formula" && p.type !== "rollup" && !FILTER_OPERATORS_BY_KIND[filterKind(p, { rows: [] })].includes(f.operator)) {
+        throw new ApiError(`"${f.operator}" doesn't apply to "${p.name}" (${p.type}): use ${FILTER_OPERATORS_BY_KIND[filterKind(p, { rows: [] })].join(", ")}.`);
+      }
+      const value = hasOptions(p.type) && typeof f.value === "string" ? findOption(p, f.value).id : f.value;
+      return { propertyId: p.id, operator: f.operator, ...(value !== undefined ? { value } : {}) };
+    });
+    config.simpleFilters = [];
+  }
+  if (s.filterMode) config.filterMode = s.filterMode;
+  if (s.sorts) config.sorts = s.sorts.map((x) => ({ propertyId: findColumn(properties, x.column).id, direction: x.direction }));
+  if (s.groupBy !== undefined) config.groupBy = s.groupBy === null ? null : findColumn(properties, s.groupBy).id;
+  if (s.dateColumn !== undefined) {
+    const p = s.dateColumn === null ? null : findColumn(properties, s.dateColumn);
+    if (p && !["date", "created_time", "last_edited_time"].includes(p.type)) throw new ApiError(`"${p.name}" is not a date column.`);
+    config.dateProperty = p?.id ?? null;
+  }
+  if (s.hiddenColumns) {
+    const hidden = new Set(s.hiddenColumns.map((c) => findColumn(properties, c).id));
+    const cols = (config.columns ?? []).map((c) => ({ ...c, hidden: hidden.has(c.propertyId) }));
+    for (const id of hidden) if (!cols.some((c) => c.propertyId === id)) cols.push({ propertyId: id, hidden: true });
+    config.columns = cols;
+  }
+  return config;
+}
+
+/** A view as an agent reads it: its settings by column and option names. */
+function viewForAgent(properties: DatabaseProperty[], v: DatabaseViewInfo) {
+  const c = v.config ?? {};
+  const prop = (id: string) => properties.find((p) => p.id === id);
+  const name = (id: string) => prop(id)?.name ?? id;
+  const filter = (f: ViewFilter) => {
+    const p = prop(f.propertyId);
+    const value = p && hasOptions(p.type) && typeof f.value === "string" ? (p.config.options?.find((o) => o.id === f.value)?.name ?? f.value) : f.value;
+    return { column: name(f.propertyId), operator: f.operator, ...(value !== undefined && value !== null ? { value } : {}) };
+  };
+  const hidden = (c.columns ?? []).filter((x) => x.hidden && prop(x.propertyId)).map((x) => name(x.propertyId));
+  return {
+    id: v.id,
+    name: v.name,
+    type: v.type,
+    ...(c.filters?.length ? { filters: c.filters.map(filter), ...(c.filterMode === "or" ? { filterMode: "or" } : {}) } : {}),
+    // The filters shown as chips above the rows: always all of them, besides the filters above.
+    ...(c.simpleFilters?.length ? { quickFilters: c.simpleFilters.map(filter) } : {}),
+    ...(c.sorts?.length ? { sorts: c.sorts.map((x) => ({ column: name(x.propertyId), direction: x.direction })) } : {}),
+    ...(c.groupBy ? { groupBy: name(c.groupBy) } : {}),
+    ...(c.dateProperty ? { dateColumn: name(c.dateProperty) } : {}),
+    ...(hidden.length ? { hiddenColumns: hidden } : {}),
+  };
 }
 interface QueryAnswer {
   properties: DatabaseProperty[];
@@ -445,7 +628,9 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
     "get_database",
     {
       title: "Get a database",
-      description: "A database's columns (name, type, select options) and views, and how many rows it has.",
+      description:
+        "A database's columns (name, type, select options), its views with their filters, sorts, grouping and hidden columns, and how many rows it has. " +
+        "locked: its columns and views can't be changed (its rows still can).",
       inputSchema: { databaseId: id("database") },
       annotations: read,
     },
@@ -454,8 +639,9 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
       return json({
         id: database.id,
         title: database.title,
+        ...(database.locked ? { locked: true } : {}),
         columns: columns(database.properties),
-        views: database.views.map((v) => ({ id: v.id, name: v.name, type: v.type })),
+        views: database.views.map((v) => viewForAgent(database.properties, v)),
         rowCount: database.rows.length,
       });
     },
@@ -813,14 +999,23 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
     "add_database_row",
     {
       title: "Add a row",
-      description: "Adds a row to a database, with its cell values by column name and, optionally, page content in Markdown (or the editor's JSON).",
-      inputSchema: { databaseId: id("database"), values: cellValues, markdown: markdown.optional(), content: content.optional() },
+      description:
+        "Adds a row to a database, with its cell values by column name and, optionally, page content in Markdown (or the editor's JSON). " +
+        "It goes last, or right after the row given as after (views without a sort show the rows in that order).",
+      inputSchema: {
+        databaseId: id("database"),
+        values: cellValues,
+        markdown: markdown.optional(),
+        content: content.optional(),
+        after: z.string().min(1).nullable().optional().describe("The id of the row to put it right after; null puts it first. By default, last."),
+      },
       annotations: write,
     },
-    async ({ databaseId, values, markdown: md, content: doc }) => {
+    async ({ databaseId, values, markdown: md, content: doc, after }) => {
       const { row } = await call<{ row: { id: string } }>("POST", `/databases/${encodeURIComponent(databaseId)}/rows`, {
         values,
         ...(md ? { markdown: md } : doc ? { content: doc } : {}),
+        ...(after !== undefined ? { after } : {}),
       });
       return json({ id: row.id, created: true });
     },
@@ -836,6 +1031,224 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
     },
     async ({ databaseId, rowId, values }) => {
       await call("PATCH", `/databases/${encodeURIComponent(databaseId)}/rows/${encodeURIComponent(rowId)}`, { values });
+      return json({ ok: true });
+    },
+  );
+
+  tool(
+    "duplicate_row",
+    {
+      title: "Duplicate a row",
+      description: "Copies a database row (its cells, page content, subpages and files) right after it. The copy gets a number of its own and no sub-items.",
+      inputSchema: { databaseId: id("database"), rowId: id("row") },
+      annotations: write,
+    },
+    async ({ databaseId, rowId }) => {
+      const { row } = await call<{ row: { id: string; title: string } }>(
+        "POST",
+        `/databases/${encodeURIComponent(databaseId)}/rows/${encodeURIComponent(rowId)}/duplicate`,
+      );
+      return json({ id: row.id, title: row.title, created: true });
+    },
+  );
+
+  tool(
+    "move_database_row",
+    {
+      title: "Move a row",
+      description: "Puts a row right after another one, or first, in the database's own order: the one views without a sort show.",
+      inputSchema: {
+        databaseId: id("database"),
+        rowId: id("row"),
+        after: z.string().min(1).nullable().describe("The id of the row to put it right after; null puts it first."),
+      },
+      annotations: { ...write, idempotentHint: true },
+    },
+    async ({ databaseId, rowId, after }) => {
+      await call("POST", `/databases/${encodeURIComponent(databaseId)}/rows/${encodeURIComponent(rowId)}/move`, { after });
+      return json({ ok: true });
+    },
+  );
+
+  const getDatabase = async (databaseId: string) => (await call<DatabaseAnswer>("GET", `/databases/${encodeURIComponent(databaseId)}`)).database;
+  const columnAnswer = async (databaseId: string, columnId: string) => {
+    const database = await getDatabase(databaseId);
+    return columns(database.properties).find((c) => c.id === columnId);
+  };
+
+  tool(
+    "add_column",
+    {
+      title: "Add a column",
+      description:
+        "Adds a column at the end of a database. select and multi_select take their options; a status column starts with Not started, In progress and Done unless options are given. " +
+        "formula takes its expression; unique_id numbers the rows, after an optional prefix.",
+      inputSchema: {
+        databaseId: id("database"),
+        name: z.string().trim().min(1).max(100),
+        type: z.enum(COLUMN_TYPES),
+        options: z.array(optionInput).max(100).optional().describe("select, multi_select, status: the options, as names or {name, color, group}."),
+        description: z.string().max(1000).optional().describe("A short note on what the column is for, shown when its header is hovered."),
+        expression: z.string().max(5000).optional().describe('formula: the expression, e.g. prop("Price") * 1.2.'),
+        prefix: z.string().max(20).optional().describe("unique_id: written before the number (TASK for TASK-12)."),
+      },
+      annotations: write,
+    },
+    async ({ databaseId, name, type, options, description, expression, prefix }) => {
+      const database = await getDatabase(databaseId);
+      assertFreeName(database.properties, name);
+      if (options?.length && !hasOptions(type)) throw new ApiError(`A ${type} column has no options.`);
+      const config: Record<string, unknown> = {
+        ...(options?.length ? { options: newOptions(options, []) } : {}),
+        ...(description ? { description } : {}),
+        ...(type === "formula" && expression ? { expression } : {}),
+        ...(type === "unique_id" && prefix ? { prefix } : {}),
+      };
+      const { property } = await call<{ property: DatabaseProperty }>("POST", `/databases/${encodeURIComponent(databaseId)}/properties`, { name, type, config });
+      return json({ created: true, column: await columnAnswer(databaseId, property.id) });
+    },
+  );
+
+  tool(
+    "update_column",
+    {
+      title: "Change a column",
+      description:
+        "Renames a column, changes its description or formula, and adds, renames or recolours options of a select, multi-select or status column. " +
+        "The other options, and the cells that use them, stay as they are.",
+      inputSchema: {
+        databaseId: id("database"),
+        column: z.string().min(1).describe("The column's name (or id)."),
+        name: z.string().trim().min(1).max(100).optional().describe("Its new name."),
+        description: z.string().max(1000).optional().describe('A short note on what it is for; "" removes it.'),
+        expression: z.string().max(5000).optional().describe("formula: the new expression."),
+        addOptions: z.array(optionInput).max(100).optional().describe("Options to add, after the others: names, or {name, color, group}."),
+        renameOptions: z.record(z.string(), z.string().trim().min(1).max(100)).optional().describe('New names of options, by their current name: {"Todo": "To do"}.'),
+        optionColors: z.record(z.string(), z.enum(OPTION_COLORS)).optional().describe('New colours of options, by name: {"Urgent": "red"}.'),
+      },
+      annotations: { ...write, idempotentHint: true },
+    },
+    async ({ databaseId, column, name, description, expression, addOptions, renameOptions, optionColors }) => {
+      const database = await getDatabase(databaseId);
+      const prop = findColumn(database.properties, column);
+      const body: { name?: string; config?: Record<string, unknown> } = {};
+      if (name !== undefined && name !== prop.name) {
+        assertFreeName(database.properties, name, prop.id);
+        body.name = name;
+      }
+      const config: Record<string, unknown> = structuredClone(prop.config);
+      let configChanged = false;
+      if (description !== undefined) {
+        if (description.trim()) config.description = description;
+        else delete config.description;
+        configChanged = true;
+      }
+      if (expression !== undefined) {
+        if (prop.type !== "formula") throw new ApiError(`"${prop.name}" is not a formula column.`);
+        config.expression = expression;
+        configChanged = true;
+      }
+      if (addOptions?.length || renameOptions || optionColors) {
+        if (!hasOptions(prop.type)) throw new ApiError(`"${prop.name}" (${prop.type}) has no options.`);
+        const options = (prop.config.options ?? []).map((o) => ({ ...o }));
+        for (const [from, to] of Object.entries(renameOptions ?? {})) {
+          const option = options.find((o) => o.id === findOption(prop, from).id)!;
+          if (options.some((o) => o !== option && o.name.toLowerCase() === to.toLowerCase())) throw new ApiError(`There is already an option "${to}".`);
+          option.name = to;
+        }
+        for (const [key, color] of Object.entries(optionColors ?? {})) options.find((o) => o.id === findOption(prop, key).id)!.color = color;
+        config.options = [...options, ...newOptions(addOptions ?? [], options)];
+        configChanged = true;
+      }
+      if (configChanged) body.config = config;
+      if (!Object.keys(body).length) throw new ApiError("Nothing to change: give a new name, a description, an expression or option changes.");
+      await call("PATCH", `/databases/${encodeURIComponent(databaseId)}/properties/${encodeURIComponent(prop.id)}`, body);
+      return json({ ok: true, column: await columnAnswer(databaseId, prop.id) });
+    },
+  );
+
+  tool(
+    "create_view",
+    {
+      title: "Create a view",
+      description:
+        "Adds a view to a database (a table, board, list, gallery, calendar or timeline), with its filters, sorts, grouping and hidden columns given by column and option names. " +
+        "copyOf starts from another view's settings. Views only change how rows are shown: no row is changed.",
+      inputSchema: {
+        databaseId: id("database"),
+        name: z.string().trim().min(1).max(100),
+        type: z.enum(["table", "board", "list", "gallery", "calendar", "timeline"]).optional().describe("table by default."),
+        copyOf: z.string().min(1).optional().describe("The id of a view whose settings to start from."),
+        ...viewSettings,
+      },
+      annotations: write,
+    },
+    async ({ databaseId, name, type, copyOf, ...settings }) => {
+      const database = await getDatabase(databaseId);
+      const source = copyOf ? database.views.find((v) => v.id === copyOf) : undefined;
+      if (copyOf && !source) throw new ApiError(`No view ${copyOf} in this database: see get_database.`);
+      // Names are checked before the view is made, so that a mistake leaves nothing behind.
+      const config = viewConfig(database.properties, source?.config ?? {}, settings);
+      const dbId = encodeURIComponent(databaseId);
+      const { view } = await call<{ view: DatabaseViewInfo }>("POST", `/databases/${dbId}/views`, {
+        name,
+        type: type ?? source?.type ?? "table",
+        ...(copyOf ? { duplicateOf: copyOf } : {}),
+      });
+      if (Object.values(settings).some((v) => v !== undefined)) {
+        try {
+          await call("PATCH", `/databases/${dbId}/views/${encodeURIComponent(view.id)}`, { config });
+        } catch (err) {
+          await call("DELETE", `/databases/${dbId}/views/${encodeURIComponent(view.id)}`).catch(() => undefined);
+          throw err;
+        }
+      }
+      const done = await getDatabase(databaseId);
+      return json({ created: true, view: viewForAgent(done.properties, done.views.find((v) => v.id === view.id) ?? view) });
+    },
+  );
+
+  tool(
+    "update_view",
+    {
+      title: "Change a view",
+      description:
+        "Renames a view, changes its type, or its filters, sorts, grouping and hidden columns (by column and option names). Settings not given stay as they are. No row is changed.",
+      inputSchema: {
+        databaseId: id("database"),
+        viewId: id("view"),
+        name: z.string().trim().min(1).max(100).optional(),
+        type: z.enum(["table", "board", "list", "gallery", "calendar", "timeline"]).optional(),
+        ...viewSettings,
+      },
+      annotations: { ...write, idempotentHint: true },
+    },
+    async ({ databaseId, viewId, name, type, ...settings }) => {
+      const database = await getDatabase(databaseId);
+      const view = database.views.find((v) => v.id === viewId);
+      if (!view) throw new ApiError(`No view ${viewId} in this database: see get_database.`);
+      const changed = Object.values(settings).some((v) => v !== undefined);
+      if (!name && !type && !changed) throw new ApiError("Nothing to change: give a name, a type or settings.");
+      await call("PATCH", `/databases/${encodeURIComponent(databaseId)}/views/${encodeURIComponent(viewId)}`, {
+        ...(name ? { name } : {}),
+        ...(type ? { type } : {}),
+        ...(changed ? { config: viewConfig(database.properties, view.config ?? {}, settings) } : {}),
+      });
+      const done = await getDatabase(databaseId);
+      return json({ ok: true, view: viewForAgent(done.properties, done.views.find((v) => v.id === viewId)!) });
+    },
+  );
+
+  tool(
+    "delete_view",
+    {
+      title: "Delete a view",
+      description: "Deletes a view of a database: its settings go, its rows stay. A database keeps at least one view.",
+      inputSchema: { databaseId: id("database"), viewId: id("view") },
+      annotations: { ...write, destructiveHint: true, idempotentHint: true },
+    },
+    async ({ databaseId, viewId }) => {
+      await call("DELETE", `/databases/${encodeURIComponent(databaseId)}/views/${encodeURIComponent(viewId)}`);
       return json({ ok: true });
     },
   );
