@@ -16,6 +16,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   an earlier one with its `versionId`, and `restore_page_version` puts it back. The current content is kept in the
   history first, and the version put back is marked with the agent's name. Over the REST API, tokens can list a space's
   trash (`GET /api/workspaces/:id/trash`), and reading a version also gives it as Markdown.
+- Assistants connected over MCP can take part in a review with comments (#154): `list_comments` reads a page's threads,
+  `add_comment` comments on a page or replies in a thread, and `resolve_comment` resolves one, which agents are told to
+  do only when asked, so that a remark doesn't disappear before you have checked the change. A comment written or a
+  thread resolved with a token shows *via Claude* (the token's name) next to the person's name, in the app and over
+  the API (`agent`, `resolvedByAgent`).
 
 ### Fixed
 

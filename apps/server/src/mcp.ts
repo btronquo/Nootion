@@ -4,11 +4,11 @@ import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import type { CallToolResult, ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
-import { OPTION_COLORS, SEARCH_KINDS, uniqueIdText, type CellValue, type DatabaseProperty, type PageVersion, type RelatedRow, type TrashedPage, type WorkspaceSummary } from "@nootion/shared";
+import { OPTION_COLORS, SEARCH_KINDS, uniqueIdText, type CellValue, type CommentThread, type DatabaseProperty, type PageVersion, type RelatedRow, type TrashedPage, type WorkspaceSummary } from "@nootion/shared";
 import { findTokenUser, type TokenScope } from "./api-tokens.js";
 import { fileBlock } from "./html-in.js";
 
-const VERSION = "1.5.0";
+const VERSION = "1.6.0";
 
 const INSTRUCTIONS = `Nootion is a self-hosted notes and databases app, like Notion. Content is organised in spaces; a space holds a tree of pages.
 A page can be a plain page, a database (a table whose rows are pages with cell values) or a database row.
@@ -17,7 +17,8 @@ Find things with search or list_pages, read pages as Markdown with read_page, an
 Columns and select options are named by their names. Changes show at once to people who have the page open, and each version you write is kept in the page's history, marked with your name.
 Prefer append_to_page to add to a page; replace_page_content rewrites all of it.
 attach_file adds a file (a screenshot, a PDF, a sound…) to a page, shown at its end unless you place it yourself with the url it returns.
-To undo a mistake: list_trash and restore_page bring back a page moved to the trash; list_page_history, read_page with a versionId and restore_page_version put back an earlier version of a page (the current one stays in its history).`;
+To undo a mistake: list_trash and restore_page bring back a page moved to the trash; list_page_history, read_page with a versionId and restore_page_version put back an earlier version of a page (the current one stays in its history).
+People review pages with comments: list_comments reads them, add_comment comments or replies (marked as written by you, not by your user). Resolve a comment with resolve_comment only when your user asks you to: otherwise reply to say what you changed and leave it to them.`;
 
 /** An error to show the agent: what the API answered. */
 class ApiError extends Error {}
@@ -207,6 +208,25 @@ const filterSchema = z.object({
     ),
 });
 
+/** A comment thread as an agent reads it: who wrote what, and which app or agent did it for them. */
+function threadForAgent(th: CommentThread) {
+  return {
+    id: th.id,
+    ...(th.quote ? { quote: th.quote } : {}),
+    ...(th.pdf ? { pdf: true } : {}),
+    ...(th.resolvedAt ? { resolved: { at: th.resolvedAt, by: th.resolvedByName, ...(th.resolvedByAgent ? { agent: th.resolvedByAgent } : {}) } } : {}),
+    comments: th.comments.map((c) => ({
+      id: c.id,
+      author: c.authorName,
+      authorId: c.authorId,
+      ...(c.agent ? { agent: c.agent } : {}),
+      at: c.createdAt,
+      ...(c.editedAt ? { edited: c.editedAt } : {}),
+      text: c.body,
+    })),
+  };
+}
+
 /** The body of a content request: the Markdown, or else the editor's JSON. */
 function contentBody(md: string | undefined, doc: Record<string, unknown> | undefined) {
   if (md !== undefined) return { markdown: md };
@@ -388,6 +408,31 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
           ...(v.agent ? { agent: v.agent } : {}),
           ...(v.restoredFrom ? { restoredFrom: v.restoredFrom } : {}),
         })),
+      });
+    },
+  );
+
+  tool(
+    "list_comments",
+    {
+      title: "Read comments",
+      description:
+        "The comment threads of a page or database row, the open ones first: what each is about (quote, the passage commented on; empty for the whole page), " +
+        "and its comments in order with their author, the app or agent that wrote it for them (agent: you, or another one) and when. " +
+        "In a comment, <@userId> mentions someone. Reply with add_comment and the thread's id.",
+      inputSchema: {
+        pageId: id("page"),
+        includeResolved: z.boolean().optional().describe("Also the resolved threads (default: only the open ones)."),
+      },
+      annotations: read,
+    },
+    async ({ pageId, includeResolved }) => {
+      const { threads } = await call<{ threads: CommentThread[] }>("GET", `/pages/${encodeURIComponent(pageId)}/comments`);
+      const shown = threads.filter((th) => includeResolved || !th.resolvedAt);
+      return json({
+        open: threads.filter((th) => !th.resolvedAt).length,
+        resolved: threads.length - threads.filter((th) => !th.resolvedAt).length,
+        threads: shown.map(threadForAgent),
       });
     },
   );
@@ -677,6 +722,51 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
     async ({ pageId }) => {
       await call("POST", `/pages/${encodeURIComponent(pageId)}/restore`);
       return json({ ok: true, restored: true });
+    },
+  );
+
+  tool(
+    "add_comment",
+    {
+      title: "Comment or reply",
+      description:
+        "Comments on a page or database row (pageId: a new thread about the whole page), or replies in a thread (threadId, from list_comments; " +
+        "a reply to a resolved thread opens it again). Plain text; <@userId> mentions someone, who is told. People see that you wrote it, not your user. " +
+        "To answer a review, reply in its thread with what you changed; don't resolve it unless asked.",
+      inputSchema: {
+        pageId: z.string().min(1).optional().describe("The page to comment on, for a new thread."),
+        threadId: z.string().min(1).optional().describe("The thread to reply in, instead."),
+        text: z.string().trim().min(1).max(10_000).describe("The comment."),
+      },
+      annotations: write,
+    },
+    async ({ pageId, threadId, text: body }) => {
+      if (!pageId === !threadId) throw new ApiError("Give pageId to start a thread, or threadId to reply in one (not both).");
+      const { thread } = threadId
+        ? await call<{ thread: CommentThread }>("POST", `/comments/threads/${encodeURIComponent(threadId)}/replies`, { body })
+        : await call<{ thread: CommentThread }>("POST", `/pages/${encodeURIComponent(pageId!)}/comments`, { body });
+      return json({ ok: true, threadId: thread.id, commentId: thread.comments.at(-1)?.id });
+    },
+  );
+
+  tool(
+    "resolve_comment",
+    {
+      title: "Resolve a comment",
+      description:
+        "Marks a comment thread as resolved (resolved: false opens it again). Only when your user asks you to: a resolved thread is hidden from the page, " +
+        "and they may want to check your change first. People see that you resolved it.",
+      inputSchema: {
+        threadId: z.string().min(1).describe("The thread's id, from list_comments."),
+        resolved: z.boolean().optional().describe("false to open it again (default true)."),
+      },
+      annotations: { ...write, idempotentHint: true },
+    },
+    async ({ threadId, resolved }) => {
+      const { thread } = await call<{ thread: CommentThread }>("POST", `/comments/threads/${encodeURIComponent(threadId)}/resolve`, {
+        resolved: resolved ?? true,
+      });
+      return json({ ok: true, threadId: thread.id, resolved: !!thread.resolvedAt });
     },
   );
 

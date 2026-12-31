@@ -942,6 +942,7 @@ export const en = {
   "command.audio": "Audio player: voice note, interview, recording",
   "command.weather": "Weather",
   "comments.addPlaceholder": "Add a comment…",
+  "comments.agentHint": "By an app or AI agent, with this person's access",
   "comments.comment": "Comment",
   "comments.confirmDelete": "Delete this comment?",
   "comments.delete": "Delete",

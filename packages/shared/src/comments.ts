@@ -11,6 +11,8 @@ export interface CommentInfo {
   authorName: string;
   authorAvatarUrl: string | null;
   body: string;
+  /** Written by an app or AI agent with the author's token: the token's name. */
+  agent: string | null;
   createdAt: string;
   editedAt: string | null;
 }
@@ -26,6 +28,8 @@ export interface CommentThread {
   pdf?: PdfHighlightRef | null;
   resolvedAt: string | null;
   resolvedByName: string | null;
+  /** Resolved by an app or AI agent with a token: the token's name. */
+  resolvedByAgent: string | null;
   comments: CommentInfo[];
 }
 

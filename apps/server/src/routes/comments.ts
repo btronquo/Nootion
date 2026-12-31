@@ -22,6 +22,7 @@ import { listPageMentions } from "../mentions.js";
 import { HttpError, notFound, parseBody, requireUser } from "../http.js";
 import { getPageRole, requirePageRole } from "../permissions.js";
 import { avatarUrl } from "../users.js";
+import { currentTokenScope } from "../api-tokens.js";
 import type { Db } from "../db/index.js";
 
 const EXCERPT = 200;
@@ -81,7 +82,8 @@ export const commentRoutes: FastifyPluginAsync = async (app) => {
     pageAccess(user.id, thread.pageId, true);
     const { body } = parseBody(commentBodyInput, req.body);
     // Answering a resolved thread opens it again.
-    if (thread.resolvedAt) db.update(commentThreads).set({ resolvedAt: null, resolvedBy: null }).where(eq(commentThreads.id, thread.id)).run();
+    if (thread.resolvedAt)
+      db.update(commentThreads).set({ resolvedAt: null, resolvedBy: null, resolvedAgent: null }).where(eq(commentThreads.id, thread.id)).run();
     await addComment(thread.id, user.id, body);
     return { thread: listThreads(db, thread.pageId, thread.id)[0] };
   });
@@ -92,7 +94,11 @@ export const commentRoutes: FastifyPluginAsync = async (app) => {
     pageAccess(user.id, thread.pageId, true);
     const { resolved } = parseBody(resolveThreadInput, req.body);
     db.update(commentThreads)
-      .set(resolved ? { resolvedAt: new Date(), resolvedBy: user.id } : { resolvedAt: null, resolvedBy: null })
+      .set(
+        resolved
+          ? { resolvedAt: new Date(), resolvedBy: user.id, resolvedAgent: currentTokenScope()?.name ?? null }
+          : { resolvedAt: null, resolvedBy: null, resolvedAgent: null },
+      )
       .where(eq(commentThreads.id, thread.id))
       .run();
     return { thread: listThreads(db, thread.pageId, thread.id)[0] };
@@ -112,7 +118,12 @@ export const commentRoutes: FastifyPluginAsync = async (app) => {
     const user = requireUser(req);
     const { comment, thread } = ownComment(user.id, req.params.id);
     const { body } = parseBody(commentBodyInput, req.body);
-    db.update(comments).set({ body, editedAt: new Date() }).where(eq(comments.id, comment.id)).run();
+    // Changed by an app or agent with a token: marked with its name, as the comments it writes are.
+    const agent = currentTokenScope()?.name;
+    db.update(comments)
+      .set({ body, editedAt: new Date(), ...(agent ? { agent } : {}) })
+      .where(eq(comments.id, comment.id))
+      .run();
     // Only the people newly mentioned hear about it.
     await notify(comment.id, user.id, body, thread.id, { reply: false, skip: commentMentions(comment.body) });
     return { thread: listThreads(db, thread.pageId, thread.id)[0] };
@@ -152,7 +163,10 @@ export const commentRoutes: FastifyPluginAsync = async (app) => {
   async function addComment(threadId: string, authorId: string, body: string) {
     const reply = !!db.select({ id: comments.id }).from(comments).where(eq(comments.threadId, threadId)).get();
     const id = randomUUID();
-    db.insert(comments).values({ id, threadId, authorId, body }).run();
+    // Written by an app or AI agent with the user's token: marked with the token's name, so that people tell it apart.
+    db.insert(comments)
+      .values({ id, threadId, authorId, body, agent: currentTokenScope()?.name ?? null })
+      .run();
     await notify(id, authorId, body, threadId, { reply, skip: [] });
   }
 
@@ -247,6 +261,7 @@ export function listThreads(db: Db, pageId: string, onlyThread?: string): Commen
       pdf: pdf.get(th.id) ?? null,
       resolvedAt: th.resolvedAt?.toISOString() ?? null,
       resolvedByName: th.resolvedBy ? (names.get(th.resolvedBy)?.name ?? null) : null,
+      resolvedByAgent: th.resolvedAt ? th.resolvedAgent : null,
       comments: list
         .filter((c) => c.threadId === th.id)
         .map((c) => {
@@ -257,6 +272,7 @@ export function listThreads(db: Db, pageId: string, onlyThread?: string): Commen
             authorName: author?.name ?? "?",
             authorAvatarUrl: author ? avatarUrl(author) : null,
             body: c.body,
+            agent: c.agent,
             createdAt: c.createdAt.toISOString(),
             editedAt: c.editedAt?.toISOString() ?? null,
           };
