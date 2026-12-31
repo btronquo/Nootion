@@ -28,7 +28,7 @@ import {
 import { findTokenUser, type TokenScope } from "./api-tokens.js";
 import { fileBlock } from "./html-in.js";
 
-const VERSION = "1.7.0";
+const VERSION = "1.8.0";
 
 const INSTRUCTIONS = `Nootion is a self-hosted notes and databases app, like Notion. Content is organised in spaces; a space holds a tree of pages.
 A page can be a plain page, a database (a table whose rows are pages with cell values) or a database row.
@@ -39,6 +39,7 @@ Prefer append_to_page to add to a page; replace_page_content rewrites all of it.
 attach_file adds a file (a screenshot, a PDF, a sound…) to a page, shown at its end unless you place it yourself with the url it returns.
 To undo a mistake: list_trash and restore_page bring back a page moved to the trash; list_page_history, read_page with a versionId and restore_page_version put back an earlier version of a page (the current one stays in its history).
 Reshape a database with add_column and update_column (renaming a column or adding options keeps every value), and its views with create_view, update_view and delete_view; get_database shows both. duplicate_row copies a row, move_database_row reorders rows.
+Deleting a column (delete_column), changing its type or removing options (update_column) can erase cell values for good: the tool then refuses and says how many would be lost. Ask your user before calling it again with confirm: true; never confirm on your own.
 People review pages with comments: list_comments reads them, add_comment comments or replies (marked as written by you, not by your user). Resolve a comment with resolve_comment only when your user asks you to: otherwise reply to say what you changed and leave it to them.`;
 
 /** An error to show the agent: what the API answered. */
@@ -1114,8 +1115,10 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
     {
       title: "Change a column",
       description:
-        "Renames a column, changes its description or formula, and adds, renames or recolours options of a select, multi-select or status column. " +
-        "The other options, and the cells that use them, stay as they are.",
+        "Renames a column, changes its description or formula, and adds, renames or recolours options of a select, multi-select or status column: " +
+        "the other options, and the cells that use them, stay as they are. " +
+        "Changing its type converts every value, and removing options empties the cells that use them: values can be lost for good, so the tool refuses " +
+        "and says how many cells would be cleared or converted; ask your user, and only then call again with confirm: true.",
       inputSchema: {
         databaseId: id("database"),
         column: z.string().min(1).describe("The column's name (or id)."),
@@ -1125,12 +1128,19 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
         addOptions: z.array(optionInput).max(100).optional().describe("Options to add, after the others: names, or {name, color, group}."),
         renameOptions: z.record(z.string(), z.string().trim().min(1).max(100)).optional().describe('New names of options, by their current name: {"Todo": "To do"}.'),
         optionColors: z.record(z.string(), z.enum(OPTION_COLORS)).optional().describe('New colours of options, by name: {"Urgent": "red"}.'),
+        removeOptions: z.array(z.string()).max(500).optional().describe("Options to remove, by name: the cells that use them are emptied."),
+        type: z.enum(COLUMN_TYPES).optional().describe("A new type: every value is converted, and those that don't fit are emptied. Not with option changes."),
+        confirm: z.boolean().optional().describe("true once your user has agreed to lose the values the tool said would be cleared or converted."),
       },
-      annotations: { ...write, idempotentHint: true },
+      annotations: { ...write, destructiveHint: true, idempotentHint: true },
     },
-    async ({ databaseId, column, name, description, expression, addOptions, renameOptions, optionColors }) => {
+    async ({ databaseId, column, name, description, expression, addOptions, renameOptions, optionColors, removeOptions, type, confirm }) => {
       const database = await getDatabase(databaseId);
       const prop = findColumn(database.properties, column);
+      const retype = type !== undefined && type !== prop.type;
+      if (retype && (addOptions?.length || renameOptions || optionColors || removeOptions?.length || expression !== undefined)) {
+        throw new ApiError("Change the type on its own, then the options or the formula.");
+      }
       const body: { name?: string; config?: Record<string, unknown> } = {};
       if (name !== undefined && name !== prop.name) {
         assertFreeName(database.properties, name, prop.id);
@@ -1148,9 +1158,10 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
         config.expression = expression;
         configChanged = true;
       }
-      if (addOptions?.length || renameOptions || optionColors) {
+      if (addOptions?.length || renameOptions || optionColors || removeOptions?.length) {
         if (!hasOptions(prop.type)) throw new ApiError(`"${prop.name}" (${prop.type}) has no options.`);
-        const options = (prop.config.options ?? []).map((o) => ({ ...o }));
+        const removed = new Set((removeOptions ?? []).map((key) => findOption(prop, key).id));
+        const options = (prop.config.options ?? []).filter((o) => !removed.has(o.id)).map((o) => ({ ...o }));
         for (const [from, to] of Object.entries(renameOptions ?? {})) {
           const option = options.find((o) => o.id === findOption(prop, from).id)!;
           if (options.some((o) => o !== option && o.name.toLowerCase() === to.toLowerCase())) throw new ApiError(`There is already an option "${to}".`);
@@ -1161,9 +1172,62 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
         configChanged = true;
       }
       if (configChanged) body.config = config;
-      if (!Object.keys(body).length) throw new ApiError("Nothing to change: give a new name, a description, an expression or option changes.");
-      await call("PATCH", `/databases/${encodeURIComponent(databaseId)}/properties/${encodeURIComponent(prop.id)}`, body);
-      return json({ ok: true, column: await columnAnswer(databaseId, prop.id) });
+      const changes: { name?: string; type?: string; config?: Record<string, unknown> } = { ...body };
+      if (retype) {
+        // The note on the column and where it shows stay; the rest of its settings are the new type's.
+        changes.type = type;
+        changes.config = Object.fromEntries(Object.entries(config).filter(([k]) => k === "description" || k === "pageVisibility"));
+      }
+      if (!Object.keys(changes).length) throw new ApiError("Nothing to change: give a new name, a description, an expression, option changes or a type.");
+      const url = `/databases/${encodeURIComponent(databaseId)}/properties/${encodeURIComponent(prop.id)}`;
+      let impact: { rows: number; cleared: number; converted: number } | undefined;
+      if (retype || removeOptions?.length) {
+        impact = await call<{ rows: number; cleared: number; converted: number }>("PATCH", url, { ...changes, dryRun: true });
+        if ((impact.cleared || impact.converted) && !confirm) {
+          const what = retype ? `Changing "${prop.name}" from ${prop.type} to ${type}` : `Removing ${removeOptions!.length === 1 ? "this option" : "these options"} from "${prop.name}"`;
+          const lost = [impact.cleared ? `empty ${impact.cleared} cell${impact.cleared > 1 ? "s" : ""}` : "", impact.converted ? `change ${impact.converted}` : ""]
+            .filter(Boolean)
+            .join(" and ");
+          throw new ApiError(
+            `${what} would ${lost} of its ${impact.rows} rows. Nothing was changed. The values lost can't be brought back: neither the trash nor the page history keeps them. ` +
+              "Tell your user what would be lost and ask them; only if they agree, call again with confirm: true.",
+          );
+        }
+      }
+      await call("PATCH", url, changes);
+      return json({ ok: true, column: await columnAnswer(databaseId, prop.id), ...(impact ? { cleared: impact.cleared, converted: impact.converted } : {}) });
+    },
+  );
+
+  tool(
+    "delete_column",
+    {
+      title: "Delete a column",
+      description:
+        "Deletes a column of a database, and its values in every row, for good: no trash or history keeps them. " +
+        "Deleting a sub-items or dependencies column also deletes the column paired with it. While the column holds values, the tool refuses and says how many rows would lose one; " +
+        "ask your user, and only then call again with confirm: true.",
+      inputSchema: {
+        databaseId: id("database"),
+        column: z.string().min(1).describe("The column's name (or id)."),
+        confirm: z.boolean().optional().describe("true once your user has agreed to lose the values the tool said would be erased."),
+      },
+      annotations: { ...write, destructiveHint: true },
+    },
+    async ({ databaseId, column, confirm }) => {
+      const database = await getDatabase(databaseId);
+      const prop = findColumn(database.properties, column);
+      const url = `/databases/${encodeURIComponent(databaseId)}/properties/${encodeURIComponent(prop.id)}`;
+      const impact = await call<{ rows: number; cleared: number; alsoDeletes?: { name: string } }>("DELETE", `${url}?dryRun=true`);
+      const pair = impact.alsoDeletes ? `, and the column "${impact.alsoDeletes.name}" paired with it` : "";
+      if (impact.cleared && !confirm) {
+        throw new ApiError(
+          `Deleting "${prop.name}" would erase its values in ${impact.cleared} of the ${impact.rows} rows${pair}. Nothing was deleted. ` +
+            "The values can't be brought back: neither the trash nor the page history keeps them. Tell your user what would be lost and ask them; only if they agree, call again with confirm: true.",
+        );
+      }
+      await call("DELETE", url);
+      return json({ ok: true, deleted: prop.name, ...(impact.alsoDeletes ? { alsoDeleted: impact.alsoDeletes.name } : {}), cleared: impact.cleared });
     },
   );
 

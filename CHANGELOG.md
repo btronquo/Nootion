@@ -28,6 +28,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   and `get_database` now shows those settings. `duplicate_row` copies a row right after it, `move_database_row`
   reorders rows and `add_database_row` takes the row to put the new one after. A locked database keeps its columns and
   views.
+- Assistants connected over MCP can delete a column (`delete_column`), change its type or remove options
+  (`update_column`), which can erase values for good (#155). The tool first refuses and says how many cells would be
+  emptied or converted, and agents are told to ask you before calling again with `confirm: true`; a column without
+  values goes at once. Over the REST API, `PATCH` and `DELETE /api/databases/:id/properties/:propId` take a dry run that
+  tells the same without changing anything.
 
 ### Fixed
 
