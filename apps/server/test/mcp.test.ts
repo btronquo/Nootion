@@ -448,6 +448,73 @@ describe("MCP server", () => {
     expect((await call(client, "query_database", { databaseId: db.id })).json().rows[1].values).toMatchObject({ Nom: "A", Qté: 1 });
   });
 
+  it("deletes columns, changes types and removes options only once confirmed, saying what would be lost (#155)", async () => {
+    const client = await connect(await token([personal], false));
+    const db = (
+      await call(client, "create_database", {
+        spaceId: personal,
+        title: "Stock",
+        columns: [
+          { name: "Catégorie", type: "select", options: ["Outils", "Pièces", "Divers"] },
+          { name: "Qté", type: "text" },
+          { name: "Vide", type: "text" },
+        ],
+      })
+    ).json();
+    const a = (await call(client, "add_database_row", { databaseId: db.id, values: { Nom: "Clé", Catégorie: "Outils", Qté: "12" } })).json();
+    await call(client, "add_database_row", { databaseId: db.id, values: { Nom: "Joint", Catégorie: "Pièces", Qté: "beaucoup" } });
+    await call(client, "add_database_row", { databaseId: db.id, values: { Nom: "Ruban", Catégorie: "Outils" } });
+    const values = async () => (await call(client, "query_database", { databaseId: db.id })).json().rows.map((r: { values: Record<string, unknown> }) => r.values);
+
+    // Removing an option that cells use: refused, with the count, until confirmed.
+    const remove = await call(client, "update_column", { databaseId: db.id, column: "Catégorie", removeOptions: ["Outils"] });
+    expect(remove.error).toBe(true);
+    expect(remove.text).toMatch(/empty 2 cells of its 3 rows\. Nothing was changed/);
+    expect((await values())[0]).toMatchObject({ Catégorie: "Outils" });
+    // An option no cell uses goes at once.
+    const unused = (await call(client, "update_column", { databaseId: db.id, column: "Catégorie", removeOptions: ["Divers"] })).json();
+    expect(unused).toMatchObject({ cleared: 0, column: { options: ["Outils", "Pièces"] } });
+    const confirmed = (await call(client, "update_column", { databaseId: db.id, column: "Catégorie", removeOptions: ["Outils"], confirm: true })).json();
+    expect(confirmed).toMatchObject({ cleared: 2, column: { options: ["Pièces"] } });
+    expect((await values()).map((v: Record<string, unknown>) => v.Catégorie ?? null)).toEqual([null, "Pièces", null]);
+
+    // A type change says how many values it would empty or convert.
+    const retype = await call(client, "update_column", { databaseId: db.id, column: "Qté", type: "number" });
+    expect(retype.text).toMatch(/from text to number would empty 1 cell and change 1 of its 3 rows/);
+    expect((await call(client, "update_column", { databaseId: db.id, column: "Qté", type: "number", addOptions: ["x"] })).text).toMatch(/type on its own/);
+    expect((await call(client, "update_column", { databaseId: db.id, column: "Qté", type: "number", confirm: true })).json()).toMatchObject({
+      cleared: 1,
+      converted: 1,
+      column: { type: "number" },
+    });
+    expect((await values())[0]).toMatchObject({ Qté: 12 });
+    // An empty column changes type without asking.
+    expect((await call(client, "update_column", { databaseId: db.id, column: "Vide", type: "checkbox" })).json()).toMatchObject({ cleared: 0, converted: 0 });
+
+    // Deleting a column with values: refused until confirmed; an empty one goes at once.
+    const del = await call(client, "delete_column", { databaseId: db.id, column: "Qté" });
+    expect(del.text).toMatch(/erase its values in 1 of the 3 rows\. Nothing was deleted/);
+    expect((await call(client, "delete_column", { databaseId: db.id, column: "Vide" })).json()).toMatchObject({ ok: true, deleted: "Vide", cleared: 0 });
+    expect((await call(client, "delete_column", { databaseId: db.id, column: "Qté", confirm: true })).json()).toMatchObject({ deleted: "Qté", cleared: 1 });
+    expect((await call(client, "get_database", { databaseId: db.id })).json().columns.map((c: { name: string }) => c.name)).toEqual(["Nom", "Catégorie"]);
+    expect((await call(client, "delete_column", { databaseId: db.id, column: "Nom", confirm: true })).error).toBe(true);
+    expect((await boris.get(`/api/pages/${a.id}`)).statusCode).toBe(200);
+  });
+
+  it("deletes a sub-items column with the one paired with it, saying so (#155)", async () => {
+    const client = await connect(await token([personal], false));
+    const db = (await call(client, "create_database", { spaceId: personal, title: "Arbre" })).json();
+    await boris.put(`/api/databases/${db.id}/structure`, { subItems: true });
+    const columns = (await call(client, "get_database", { databaseId: db.id })).json().columns.filter((c: { type: string }) => c.type === "relation");
+    expect(columns).toHaveLength(2);
+    const parent = (await call(client, "add_database_row", { databaseId: db.id, values: { Nom: "Parent" } })).json();
+    await call(client, "add_database_row", { databaseId: db.id, values: { Nom: "Enfant", [columns[0].name]: [parent.id] } });
+    const del = await call(client, "delete_column", { databaseId: db.id, column: columns[0].name });
+    expect(del.text).toContain(`and the column "${columns[1].name}" paired with it`);
+    expect((await call(client, "delete_column", { databaseId: db.id, column: columns[0].name, confirm: true })).json()).toMatchObject({ alsoDeleted: columns[1].name });
+    expect((await call(client, "get_database", { databaseId: db.id })).json().columns.filter((c: { type: string }) => c.type === "relation")).toHaveLength(0);
+  });
+
   it("reports API errors to the agent", async () => {
     const client = await connect(await token([personal], false));
     const res = await call(client, "read_page", { pageId: "nope" });
