@@ -2009,6 +2009,10 @@ export const fr: Messages = {
   "print.title": "Imprimer ou enregistrer en PDF",
   "property.confirmDelete": "Supprimer la colonne « {name} » et toutes ses valeurs ?",
   "property.confirmType": "Changer « {name} » en {type} ? Les valeurs existantes seront converties quand c'est possible.",
+  "property.confirmTypeClears": {
+    one: "Changer « {name} » en {type} ? {count} valeur sur {total} ne peut pas être convertie et sera effacée. Les autres seront gardées.",
+    other: "Changer « {name} » en {type} ? {count} valeurs sur {total} ne peuvent pas être converties et seront effacées. Les autres seront gardées.",
+  },
   "property.currency": "Devise",
   "property.decimals": "Décimales",
   "property.decimalsAuto": "Automatique",

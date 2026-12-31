@@ -123,3 +123,45 @@ describe("frozen columns", () => {
     expect((await reload(d.id)).views[0]!.config.frozenUntil).toBe(title.id);
   });
 });
+
+describe("a text column becoming a date column", () => {
+  it("keeps the dates written out in full, as other tools export them", async () => {
+    const d = await createDb();
+    const when = await addProp(d.id, "Date", "text");
+    const texts = ["18 October 2018", "October 20, 2018", "2018/10/21", "October 22, 2018 3:00 PM", "October 23, 2018 → October 25, 2018", "pas une date"];
+    const ids: string[] = [];
+    for (const [i, text] of texts.entries()) {
+      ids.push((await boris.post(`/api/databases/${d.id}/rows`, { title: `Ligne ${i}`, values: { [when.id]: text } })).json().row.id);
+    }
+
+    // A dry run says what would be lost, and changes nothing.
+    const dry = await boris.patch(`/api/databases/${d.id}/properties/${when.id}`, { type: "date", dryRun: true });
+    expect(dry.statusCode, dry.body).toBe(200);
+    expect(dry.json()).toMatchObject({ dryRun: true, cleared: 1, converted: 5 });
+    expect((await reload(d.id)).properties.find((p) => p.id === when.id)!.type).toBe("text");
+
+    const res = await boris.patch(`/api/databases/${d.id}/properties/${when.id}`, { type: "date" });
+    expect(res.statusCode, res.body).toBe(200);
+    const data = await reload(d.id);
+    const value = (id: string) => data.rows.find((r) => r.id === id)!.values[when.id] ?? null;
+    expect(ids.map(value)).toEqual([
+      { start: "2018-10-18", end: null },
+      { start: "2018-10-20", end: null },
+      { start: "2018-10-21", end: null },
+      { start: "2018-10-22T15:00", end: null },
+      { start: "2018-10-23", end: "2018-10-25" },
+      null,
+    ]);
+  });
+
+  it("reads the month first when the column's dates can only be read that way", async () => {
+    const d = await createDb();
+    const when = await addProp(d.id, "Date", "text");
+    const a = (await boris.post(`/api/databases/${d.id}/rows`, { title: "A", values: { [when.id]: "03/15/2026" } })).json().row.id;
+    const b = (await boris.post(`/api/databases/${d.id}/rows`, { title: "B", values: { [when.id]: "04/05/2026" } })).json().row.id;
+    await boris.patch(`/api/databases/${d.id}/properties/${when.id}`, { type: "date" });
+    const data = await reload(d.id);
+    expect(data.rows.find((r) => r.id === a)!.values[when.id]).toEqual({ start: "2026-03-15", end: null });
+    expect(data.rows.find((r) => r.id === b)!.values[when.id]).toEqual({ start: "2026-04-05", end: null });
+  });
+});

@@ -1991,6 +1991,10 @@ export const en = {
   "print.title": "Print or save as PDF",
   "property.confirmDelete": "Delete the column “{name}” and all its values?",
   "property.confirmType": "Change “{name}” to {type}? Existing values will be converted when possible.",
+  "property.confirmTypeClears": {
+    one: "Change “{name}” to {type}? {count} value out of {total} can't be converted and will be erased. Others will be kept.",
+    other: "Change “{name}” to {type}? {count} values out of {total} can't be converted and will be erased. Others will be kept.",
+  },
   "property.currency": "Currency",
   "property.decimals": "Decimals",
   "property.decimalsAuto": "Automatic",
