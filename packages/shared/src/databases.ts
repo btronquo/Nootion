@@ -379,6 +379,8 @@ export const updatePropertyInput = z.object({
   type: z.enum(PROPERTY_TYPES).optional(),
   config: propertyConfigSchema.optional(),
   position: z.number().int().min(0).optional(),
+  /** Changes nothing: tells how many cells a change of type or of options would clear or convert. */
+  dryRun: z.boolean().optional(),
 });
 
 /** A copy of a column: the copy's name (the client picks one that is free). */

@@ -392,6 +392,14 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
       checkFormula(properties, prop.id, input.config.expression);
     }
 
+    // A dry run counts the cells the change would clear or convert, and writes nothing.
+    const impact = { cleared: 0, converted: 0 };
+    const isEmpty = (v: CellValue | undefined) => v === undefined || v === null || v === "" || (Array.isArray(v) && v.length === 0);
+    const count = (before: CellValue | undefined, after: CellValue | undefined) => {
+      if (isEmpty(before) || JSON.stringify(before) === JSON.stringify(after)) return;
+      if (isEmpty(after)) impact.cleared++;
+      else impact.converted++;
+    };
     db.transaction((tx) => {
       const rows = listRowPages(tx, req.params.id);
       const set: Partial<typeof databaseProperties.$inferInsert> = {};
@@ -401,7 +409,7 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
         for (const f of properties) {
           if (f.type !== "formula" || !f.config.expression || f.id === prop.id) continue;
           const expression = renameFormulaReference(f.config.expression, prop.name, input.name);
-          if (expression !== f.config.expression) tx.update(databaseProperties).set({ config: { ...f.config, expression } }).where(eq(databaseProperties.id, f.id)).run();
+          if (expression !== f.config.expression && !input.dryRun) tx.update(databaseProperties).set({ config: { ...f.config, expression } }).where(eq(databaseProperties.id, f.id)).run();
         }
       }
       if (input.position !== undefined) set.position = input.position;
@@ -416,9 +424,11 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
         });
         rows.forEach((r, i) => {
           const props = { ...(r.props ?? {}) } as Record<string, CellValue>;
+          const before = props[prop.id];
           if (values[i] === null || ["created_time", "last_edited_time", "created_by", "last_edited_by", "unique_id"].includes(target)) delete props[prop.id];
           else props[prop.id] = values[i];
-          tx.update(pages).set({ props }).where(eq(pages.id, r.id)).run();
+          count(before, props[prop.id]);
+          if (!input.dryRun) tx.update(pages).set({ props }).where(eq(pages.id, r.id)).run();
         });
         set.type = target;
         set.config = config;
@@ -435,12 +445,15 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
             if (JSON.stringify(next) === JSON.stringify(v)) continue;
             if (next === null || (Array.isArray(next) && next.length === 0)) delete props[prop.id];
             else props[prop.id] = next;
-            tx.update(pages).set({ props }).where(eq(pages.id, r.id)).run();
+            // A multi-select cell that keeps some of its options is changed, not cleared.
+            count(v, props[prop.id]);
+            if (!input.dryRun) tx.update(pages).set({ props }).where(eq(pages.id, r.id)).run();
           }
         }
       }
-      if (Object.keys(set).length) tx.update(databaseProperties).set(set).where(eq(databaseProperties.id, prop.id)).run();
+      if (Object.keys(set).length && !input.dryRun) tx.update(databaseProperties).set(set).where(eq(databaseProperties.id, prop.id)).run();
     });
+    if (input.dryRun) return { dryRun: true, rows: listRowPages(db, req.params.id).length, ...impact };
     if (input.type === "unique_id") assignUniqueIds(db, req.params.id);
     return {
       property: listProperties(db, req.params.id).find((p) => p.id === prop.id),
@@ -493,7 +506,8 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
     return { property: listProperties(db, req.params.id).find((p) => p.id === id) };
   });
 
-  app.delete<{ Params: { id: string; propId: string } }>("/:id/properties/:propId", async (req) => {
+  // `?dryRun=true` deletes nothing: it tells how many rows have a value the deletion would erase.
+  app.delete<{ Params: { id: string; propId: string }; Querystring: { dryRun?: string } }>("/:id/properties/:propId", async (req) => {
     const user = requireUser(req);
     requireDatabase(db, user.id, req.params.id, "editor", { structure: true });
     const properties = listProperties(db, req.params.id);
@@ -502,6 +516,16 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
     if (prop.type === "title") throw new HttpError(400, "title_delete", t("error.titleDelete"));
     // The columns of sub-items and dependencies go in pairs: deleting one turns the option off.
     const pair = roleTwin(properties, prop);
+    if (req.query.dryRun === "true" || req.query.dryRun === "1") {
+      const filled = (v: unknown) => v !== undefined && v !== null && v !== "" && !(Array.isArray(v) && v.length === 0);
+      const rows = listRowPages(db, req.params.id);
+      return {
+        dryRun: true,
+        rows: rows.length,
+        cleared: rows.filter((r) => filled(r.props?.[prop.id]) || (pair && filled(r.props?.[pair.id]))).length,
+        ...(pair ? { alsoDeletes: { id: pair.id, name: pair.name } } : {}),
+      };
+    }
     db.transaction((tx) => {
       for (const r of listRowPages(tx, req.params.id)) {
         if (!r.props || !(prop.id in r.props || (pair && pair.id in r.props))) continue;

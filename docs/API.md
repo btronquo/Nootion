@@ -141,7 +141,7 @@ A database is a page of kind `database`; its rows are pages of kind `row`, with 
 | `POST /api/databases/:id/rows/:rowId/move` | Changes the manual order of the rows: `{ "after": rowId \| null }` (`null`: first). Views without a sort show this order. |
 | `POST /api/databases/:id/rows/delete` | Moves rows to the trash: `{ "ids": [ … ] }`. |
 | `POST /api/databases/:id/rows/update` | Sets one column on several rows: `{ "ids": [ … ], "propertyId", "value" }` (`null` empties it). Multi-select, relation and person columns also take `"mode": "add"` or `"remove"`, to add options, related rows or people to each row's own or take some away (a two-way relation follows on the other side). Nothing changes if any row can't be. |
-| `POST /api/databases/:id/properties` | Adds a column: `{ "name", "type", "config" }`. `PATCH`/`DELETE …/properties/:propId` change or remove one. |
+| `POST /api/databases/:id/properties` | Adds a column: `{ "name", "type", "config" }`. `PATCH`/`DELETE …/properties/:propId` change or remove one. With `"dryRun": true` in the body, `PATCH` changes nothing and answers how many cells a change of type or of options would empty (`cleared`) or convert (`converted`); `DELETE …?dryRun=true` answers how many rows have a value the deletion would erase (`cleared`) and the paired column it would delete too (`alsoDeletes`). |
 
 ### Cell values
 

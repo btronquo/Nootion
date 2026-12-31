@@ -72,11 +72,13 @@ Agents that only know OAuth connect as Claude does above.
 | `add_database_row`, `update_database_row` | Adds a row (with its page content), last or right after another one (`after`), or changes cells. |
 | `duplicate_row`, `move_database_row` | Copies a row (cells, content, subpages, files) right after it, or puts a row right after another one, or first, in the order views without a sort show. |
 | `add_column`, `update_column` | Adds a column (with its options, description, formula or prefix), or renames a column, changes its description or formula, and adds, renames or recolours options. The other options, and the cells that use them, stay as they are. |
+| `delete_column`, and `update_column` with `type` or `removeOptions` | Deletes a column, changes its type or removes options. These can erase cell values for good, so the tool first refuses and says how many cells would be emptied or converted; agents are told to ask you before calling again with `confirm: true`. A column without values goes at once. |
 | `create_view`, `update_view`, `delete_view` | Adds a view (table, board, list, gallery, calendar, timeline), possibly starting from another one's settings, changes one, or deletes one, with filters, sorts, grouping, date column and hidden columns given by column and option names. Views only change how rows are shown; a database keeps at least one. |
 
 With read-only access, an agent only gets the reading tools. It acts as you: it can't reach what you can't, and its
 changes show at once to people who have the page open. It can't delete anything for good, change sharing, public
-links, your account or the administration. A locked database keeps its columns and views (its rows can still be
+links, your account or the administration, and the values that deleting a column, changing its type or removing
+options would erase are first counted for you to agree to. A locked database keeps its columns and views (its rows can still be
 filled in).
 
 ## Keeping an eye on agents
