@@ -142,7 +142,7 @@ A table view is driven like a spreadsheet:
 
 ## Choosing options on a phone
 
-On a phone, a select, multi-select, status, person or relation cell opens its choices in a sheet that comes up from
+On a phone, a select, multi-select, status, person, relation, date or file cell opens in a sheet that comes up from
 the bottom of the screen, rather than in a small menu next to the cell:
 
 ![The Priority options of a row in a sheet at the bottom of a phone screen, High ticked, with "New option" and Done](screenshots/mobile-option-sheet.png)
@@ -154,6 +154,8 @@ the bottom of the screen, rather than in a small menu next to the cell:
 - The search field only appears when a column has more than 8 options, and only opens the keyboard when it is tapped.
   Otherwise **New option** opens it to type the name of a new one (not in a locked database).
 - Relations always show their search, which is often needed in a long list of rows, without opening the keyboard.
+- A date shows its fields, the end date and time switches and Clear in large rows. The phone's date picker only opens
+  when a field is tapped. A file cell has large buttons to add, remove or delete files.
 
 On a computer and a tablet, the menu next to the cell doesn't change.
 

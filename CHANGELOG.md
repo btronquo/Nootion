@@ -37,7 +37,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - On phones, cells open their choices in a sheet from the bottom of the screen (#157): select, multi-select, status,
   person and relation cells show a full-width list with large rows, without opening the keyboard first. One tap picks
   a single choice and closes the sheet; Done closes a multi-select. The search only appears from 9 options, and a
-  "New option" row creates one. Relations keep their search in sight, unfocused. Computers and tablets are unchanged.
+  "New option" row creates one. Relations keep their search in sight, unfocused. Date and file cells open in the same sheet, with large rows and
+  buttons, and the phone's date picker only opens when a date is tapped. Computers and tablets are unchanged.
 
 ### Fixed
 

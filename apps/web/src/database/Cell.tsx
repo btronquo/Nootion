@@ -75,8 +75,8 @@ const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-inset focus-
 const INLINE_TYPES = ["title", "text", "number", "currency", "percent", "url", "email", "phone", "plugin"];
 /** Column types edited in an option picker, whose search a typed character starts. */
 const PICKER_TYPES = ["select", "multi_select", "status"];
-/** Column types chosen from a list: on a phone, in a sheet from the bottom of the screen rather than in a popover. */
-const SHEET_TYPES = [...PICKER_TYPES, "person", "relation"];
+/** Column types edited in a popup: on a phone, in a sheet from the bottom of the screen rather than in a popover. */
+const SHEET_TYPES = [...PICKER_TYPES, "person", "relation", "date", "file"];
 
 /** After a popup editor closes: the cell takes the focus back, unless the user clicked something else that took it. */
 const focusLeftWithPopup = () => {
@@ -536,7 +536,11 @@ function DateEditor({ prop, value, onChange }: CellProps) {
   const [endTime, setEndTime] = useState(current?.end ? timePart(current.end) : "");
   const [withTime, setWithTime] = useState(!!prop.config.includeTime || timePart(current?.start ?? "") !== "" || timePart(current?.end ?? "") !== "");
   const first = useRef<HTMLInputElement>(null);
-  useEffect(() => first.current?.focus(), []);
+  // In a phone's sheet, nothing takes the focus: the phone's date picker only opens when a field is tapped.
+  const inSheet = useInSheet();
+  useEffect(() => {
+    if (!inSheet) first.current?.focus();
+  }, [inSheet]);
 
   const save = (next: { start: string; startTime: string; hasEnd: boolean; end: string; endTime: string; withTime: boolean }) => {
     if (!next.start) return onChange(null);
@@ -553,8 +557,7 @@ function DateEditor({ prop, value, onChange }: CellProps) {
   const state = { start, startTime, hasEnd, end, endTime, withTime };
   const update = (patch: Partial<typeof state>) => save({ ...state, ...patch });
 
-  const input =
-    "min-w-0 rounded border border-neutral-300 bg-transparent px-2 py-1 text-sm outline-none focus:border-blue-500 dark:border-neutral-700 dark:[color-scheme:dark]";
+  const input = `min-w-0 rounded border border-neutral-300 bg-transparent px-2 outline-none focus:border-blue-500 dark:border-neutral-700 dark:[color-scheme:dark] ${inSheet ? "min-h-11 py-2 text-base" : "py-1 text-sm"}`;
   const row = (
     label: string,
     day: string,
@@ -564,8 +567,8 @@ function DateEditor({ prop, value, onChange }: CellProps) {
     key: "start" | "end",
     ref?: React.Ref<HTMLInputElement>,
   ) => (
-    <label className="flex items-center gap-2 text-xs text-neutral-500">
-      <span className="w-12 shrink-0">{label}</span>
+    <label className={`flex items-center gap-2 text-neutral-500 ${inSheet ? "text-sm" : "text-xs"}`}>
+      <span className={`shrink-0 ${inSheet ? "w-14" : "w-12"}`}>{label}</span>
       <input
         ref={ref}
         type="date"
@@ -586,7 +589,7 @@ function DateEditor({ prop, value, onChange }: CellProps) {
             setTime(e.target.value);
             update({ [key === "start" ? "startTime" : "endTime"]: e.target.value });
           }}
-          className={`${input} w-[6.5rem]`}
+          className={`${input} ${inSheet ? "w-28" : "w-[6.5rem]"}`}
         />
       )}
     </label>
@@ -597,7 +600,7 @@ function DateEditor({ prop, value, onChange }: CellProps) {
       role="switch"
       aria-checked={on}
       onClick={flip}
-      className="flex w-full items-center justify-between rounded px-1 py-1 text-sm hover:bg-neutral-100 dark:hover:bg-neutral-800"
+      className={`flex w-full items-center justify-between rounded px-1 hover:bg-neutral-100 dark:hover:bg-neutral-800 ${inSheet ? `${SHEET_ROW} text-base` : "py-1 text-sm"}`}
     >
       {label}
       <span className={`relative h-4 w-7 rounded-full transition-colors ${on ? "bg-[#2383e2]" : "bg-neutral-300 dark:bg-neutral-600"}`}>
@@ -632,7 +635,7 @@ function DateEditor({ prop, value, onChange }: CellProps) {
             setHasEnd(false);
             onChange(null);
           }}
-          className="w-full rounded px-1 py-1 text-left text-sm text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+          className={`w-full rounded px-1 text-left text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800 ${inSheet ? `${SHEET_ROW} text-base` : "py-1 text-sm"}`}
         >
           {t("cell.clearDate")}
         </button>
@@ -730,10 +733,18 @@ export function PersonPicker({ selected, onChange }: { selected: string[]; onCha
 function FileEditor({ value, rowId, onChange }: CellProps) {
   const files = (value as FileValue[] | null) ?? [];
   const [busy, setBusy] = useState(false);
+  // In a phone's sheet: finger-sized rows and buttons.
+  const inSheet = useInSheet();
+  const row = `flex w-full items-center gap-2 rounded px-2 text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800 ${inSheet ? SHEET_ROW : "py-1.5"}`;
+  const iconButton = `text-neutral-400 hover:text-red-600 ${inSheet ? "flex size-10 items-center justify-center" : ""}`;
+  const icon = inSheet ? 18 : 14;
   return (
     <div className="space-y-1">
       {files.map((f) => (
-        <div key={f.id} className="flex items-center justify-between gap-2 rounded px-2 py-1 hover:bg-neutral-100 dark:hover:bg-neutral-800">
+        <div
+          key={f.id}
+          className={`flex items-center justify-between gap-2 rounded px-2 hover:bg-neutral-100 dark:hover:bg-neutral-800 ${inSheet ? "min-h-11 py-0.5" : "py-1"}`}
+        >
           <a href={`/api/attachments/${f.id}`} target="_blank" rel="noopener" className="truncate hover:underline">
             {f.name}
           </a>
@@ -743,9 +754,9 @@ function FileEditor({ value, rowId, onChange }: CellProps) {
               onClick={() => onChange(files.filter((x) => x.id !== f.id))}
               title={t("common.remove")}
               aria-label={t("common.remove")}
-              className="text-neutral-400 hover:text-red-600"
+              className={iconButton}
             >
-              <X size={14} />
+              <X size={icon} />
             </button>
             <button
               onClick={() =>
@@ -755,9 +766,9 @@ function FileEditor({ value, rowId, onChange }: CellProps) {
               }
               title={t("cell.deleteFile")}
               aria-label={t("cell.deleteFile")}
-              className="text-neutral-400 hover:text-red-600"
+              className={iconButton}
             >
-              <FileX size={14} />
+              <FileX size={icon} />
             </button>
           </div>
         </div>
@@ -777,9 +788,9 @@ function FileEditor({ value, rowId, onChange }: CellProps) {
             setBusy(false);
           }
         }}
-        className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
+        className={row}
       >
-        <Upload size={14} /> {busy ? t("common.uploading") : t("cell.addFile")}
+        <Upload size={icon} /> {busy ? t("common.uploading") : t("cell.addFile")}
       </button>
       {fileSources().map((source) => (
         <button
@@ -793,7 +804,7 @@ function FileEditor({ value, rowId, onChange }: CellProps) {
               alert(err instanceof Error ? err.message : String(err));
             }
           }}
-          className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
+          className={row}
         >
           <span className="w-3.5 text-center leading-none">{source.icon ?? "📁"}</span> {t("cell.addFileFrom", { source: source.label })}
         </button>
