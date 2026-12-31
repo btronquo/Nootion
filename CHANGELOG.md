@@ -34,6 +34,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   values goes at once. Over the REST API, `PATCH` and `DELETE /api/databases/:id/properties/:propId` take a dry run that
   tells the same without changing anything.
 
+- On phones, cells open their choices in a sheet from the bottom of the screen (#157): select, multi-select, status,
+  person and relation cells show a full-width list with large rows, without opening the keyboard first. One tap picks
+  a single choice and closes the sheet; Done closes a multi-select. The search only appears from 9 options, and a
+  "New option" row creates one. Relations keep their search in sight, unfocused. Computers and tablets are unchanged.
+
 ### Fixed
 
 - The side panel, where a database row opens beside its page, comes back where you left it too (#131): going back or

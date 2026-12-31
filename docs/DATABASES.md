@@ -140,6 +140,23 @@ A table view is driven like a spreadsheet:
 - **Tab** and **Shift+Tab** walk along the row, then on to the next one. The table is a single tab stop: Tab from
   before it lands on the cell last visited, and Tab from its last cell goes on to what follows.
 
+## Choosing options on a phone
+
+On a phone, a select, multi-select, status, person or relation cell opens its choices in a sheet that comes up from
+the bottom of the screen, rather than in a small menu next to the cell:
+
+![The Priority options of a row in a sheet at the bottom of a phone screen, High ticked, with "New option" and Done](screenshots/mobile-option-sheet.png)
+
+- The keyboard stays closed: the list is ready to scroll and tap, with one large row per choice and a tick on the
+  chosen ones. **Done**, a tap above the sheet, or Escape closes it.
+- In a select or status, one tap picks the option and closes the sheet. A multi-select, a person or a relation stays
+  open to tick several, until **Done**.
+- The search field only appears when a column has more than 8 options, and only opens the keyboard when it is tapped.
+  Otherwise **New option** opens it to type the name of a new one (not in a locked database).
+- Relations always show their search, which is often needed in a long list of rows, without opening the keyboard.
+
+On a computer and a tablet, the menu next to the cell doesn't change.
+
 ## Filling cells by dragging
 
 ![A category cell's handle pulled down a column, the cells to fill outlined in blue](screenshots/table-fill-handle.png)

@@ -5,6 +5,7 @@ import { OPTION_CLASSES } from "./format";
 import { t } from "@nootion/shared";
 import { randomId } from "../lib/browser";
 import { usePopoverSide } from "./Popover";
+import { useInSheet } from "./BottomSheet";
 import { pinnedFirst, placeOption, startIndex } from "./optionOrder";
 import { useOptionDrag } from "./useOptionDrag";
 
@@ -22,6 +23,13 @@ export function OptionChip({ option, status }: { option: SelectOption; status?: 
 }
 
 export const statusGroupLabel = (g: StatusGroup) => t(`status.group.${g}`);
+
+/** A row of a picker in a phone's bottom sheet: a finger-sized touch target. */
+export const SHEET_ROW = "min-h-11 py-2";
+/** The search field of a picker in a phone's bottom sheet. */
+export const SHEET_SEARCH = "py-2.5 text-base";
+/** In a phone's sheet, the search is only shown from this many options: a handful never needs a filter. */
+export const SHEET_SEARCH_FROM = 9;
 
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
@@ -50,6 +58,9 @@ export function OptionPicker({
   onReorder?: (options: SelectOption[]) => void;
 }) {
   const [query, setQuery] = useState(initialQuery);
+  // In a phone's sheet: no keyboard on opening. The search is shown for a long list (unfocused), or once "New option" is tapped.
+  const inSheet = useInSheet();
+  const [searching, setSearching] = useState(false);
   // The selection as the picker opened: those options lead a multi-select list, and stay put while they are ticked.
   const [pinned] = useState(() => (multi ? selected : []));
   const status = prop.type === "status";
@@ -83,6 +94,9 @@ export function OptionPicker({
     return true;
   });
   const uid = useId();
+  const showSearch = !inSheet || searching || !!query || options.length >= SHEET_SEARCH_FROM;
+  // Without a search in sight, a row offers to create an option: it shows the search, focused, to type its name.
+  const offerNew = inSheet && !showSearch && !!onCreate;
 
   useEffect(() => {
     listRef.current?.querySelector(`[data-index="${current}"]`)?.scrollIntoView({ block: "nearest" });
@@ -119,51 +133,62 @@ export function OptionPicker({
     return false;
   };
 
-  const rowClass = (i: number) => `flex w-full items-center rounded px-2 py-1 text-left ${i === current ? "bg-neutral-100 dark:bg-neutral-800" : ""}`;
+  // In a sheet there is no highlight to move with the arrow keys: a finger taps the row it wants.
+  const rowClass = (i: number) =>
+    `flex w-full items-center rounded px-2 text-left ${inSheet ? `${SHEET_ROW} active:bg-neutral-100 dark:active:bg-neutral-800` : `py-1 ${i === current ? "bg-neutral-100 dark:bg-neutral-800" : ""}`}`;
 
   return (
     <div className={above ? "flex flex-col-reverse" : undefined}>
-      <input
-        autoFocus
-        value={query}
-        onChange={(e) => {
-          const q = e.target.value;
-          setQuery(q);
-          const match = options.find((o) => norm(o.name) === norm(q));
-          setActive(
-            startIndex(
-              options.filter((o) => norm(o.name).includes(norm(q))),
-              match?.id,
-            ),
-          );
-        }}
-        onKeyDown={(e) => {
-          if (e.nativeEvent.isComposing) return;
-          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-            if (count) setActive((current + (e.key === "ArrowDown" ? 1 : count - 1)) % count);
-          } else if (e.key === "Enter" && count) {
-            const chosen = pick(current);
-            // A single choice is made: back to the cell, as in a spreadsheet.
-            if (!multi && onDone)
-              void Promise.resolve(chosen).then(
-                (ok) => ok && onDone(),
-                () => undefined,
-              );
-          } else return;
-          e.preventDefault();
-        }}
-        spellCheck={false}
-        autoCorrect="off"
-        autoCapitalize="off"
-        autoComplete="off"
-        role="combobox"
-        aria-expanded
-        aria-controls={`${uid}-list`}
-        aria-activedescendant={count ? `${uid}-${current}` : undefined}
-        placeholder={multi ? t("option.searchMany") : t("option.searchOne")}
-        className={`${above ? "mt-1" : "mb-1"} w-full rounded border border-neutral-200 bg-transparent px-2 py-1.5 outline-none focus:border-neutral-400 dark:border-neutral-700`}
-      />
-      <div ref={listRef} id={`${uid}-list`} role="listbox" aria-multiselectable={multi || undefined} className="max-h-64 overflow-y-auto">
+      {showSearch && (
+        <input
+          autoFocus={!inSheet || searching}
+          value={query}
+          onChange={(e) => {
+            const q = e.target.value;
+            setQuery(q);
+            const match = options.find((o) => norm(o.name) === norm(q));
+            setActive(
+              startIndex(
+                options.filter((o) => norm(o.name).includes(norm(q))),
+                match?.id,
+              ),
+            );
+          }}
+          onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) return;
+            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+              if (count) setActive((current + (e.key === "ArrowDown" ? 1 : count - 1)) % count);
+            } else if (e.key === "Enter" && count) {
+              const chosen = pick(current);
+              // A single choice is made: back to the cell, as in a spreadsheet.
+              if (!multi && onDone)
+                void Promise.resolve(chosen).then(
+                  (ok) => ok && onDone(),
+                  () => undefined,
+                );
+            } else return;
+            e.preventDefault();
+          }}
+          spellCheck={false}
+          autoCorrect="off"
+          autoCapitalize="off"
+          autoComplete="off"
+          role="combobox"
+          aria-expanded
+          aria-controls={`${uid}-list`}
+          aria-activedescendant={count ? `${uid}-${current}` : undefined}
+          placeholder={multi ? t("option.searchMany") : t("option.searchOne")}
+          className={`${above ? "mt-1" : "mb-1"} w-full rounded border border-neutral-200 bg-transparent px-2 outline-none focus:border-neutral-400 dark:border-neutral-700 ${inSheet ? SHEET_SEARCH : "py-1.5"}`}
+        />
+      )}
+      <div
+        ref={listRef}
+        id={`${uid}-list`}
+        role="listbox"
+        aria-multiselectable={multi || undefined}
+        // In a sheet, the sheet scrolls: the list takes its whole height.
+        className={inSheet ? undefined : "max-h-64 overflow-y-auto"}
+      >
         {groups.map(
           ({ g, list }) =>
             (!g || list.length > 0) && (
@@ -203,11 +228,15 @@ export function OptionPicker({
                         aria-selected={selected.includes(o.id)}
                         tabIndex={-1}
                         onMouseMove={() => !dragging && i !== current && setActive(i)}
-                        onClick={() => toggle(o.id)}
+                        onClick={() => {
+                          toggle(o.id);
+                          // In a sheet, a single choice is made with one tap: the sheet closes, as Enter does on a computer.
+                          if (inSheet && !multi) onDone?.();
+                        }}
                         className={`${rowClass(i)} justify-between gap-2 ${draggable ? "pl-4" : ""}`}
                       >
                         <OptionChip option={o} status={status} />
-                        {selected.includes(o.id) && <Check size={14} />}
+                        {selected.includes(o.id) && <Check size={inSheet ? 18 : 14} className="shrink-0" />}
                       </button>
                     </div>
                   );
@@ -223,13 +252,23 @@ export function OptionPicker({
             aria-selected={false}
             tabIndex={-1}
             onMouseMove={() => visible.length !== current && setActive(visible.length)}
-            onClick={() => void create()}
+            onClick={() =>
+              void create().then((ok) => {
+                // A single choice, made in a sheet: the sheet closes, as after a tap on an option.
+                if (ok && inSheet && !multi) onDone?.();
+              })
+            }
             className={`${rowClass(visible.length)} gap-2`}
           >
             <Plus size={14} /> {t("option.create", { name: query.trim() })}
           </button>
         )}
-        {!filtered.length && !query && <p className="px-2 py-1 text-neutral-500">{t("option.none")}</p>}
+        {offerNew && (
+          <button type="button" onClick={() => setSearching(true)} className={`${rowClass(-1)} gap-2 text-neutral-500`}>
+            <Plus size={16} /> {t("option.new")}
+          </button>
+        )}
+        {!filtered.length && !query && !offerNew && <p className="px-2 py-1 text-neutral-500">{t("option.none")}</p>}
       </div>
     </div>
   );

@@ -22,8 +22,10 @@ import { fileSources } from "../plugins/registry";
 import { formatCalc, formatDate, formatDateString, formatNumber, numberFormatOf, parseNumberInput } from "./format";
 import { useDatabase } from "./hooks";
 import { pageTitle } from "../lib/tree";
-import { OptionChip, OptionPicker } from "./OptionPicker";
+import { OptionChip, OptionPicker, SHEET_ROW, SHEET_SEARCH } from "./OptionPicker";
 import { Popover, usePopoverSide } from "./Popover";
+import { BottomSheet, useInSheet } from "./BottomSheet";
+import { useIsMobile } from "../lib/mobile";
 import { ButtonAction } from "../buttons/ButtonAction";
 import { pluginCell } from "../plugins/PluginCell";
 import { linkHref, phoneHref, t, uniqueIdText } from "@nootion/shared";
@@ -73,11 +75,13 @@ const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-inset focus-
 const INLINE_TYPES = ["title", "text", "number", "currency", "percent", "url", "email", "phone", "plugin"];
 /** Column types edited in an option picker, whose search a typed character starts. */
 const PICKER_TYPES = ["select", "multi_select", "status"];
+/** Column types chosen from a list: on a phone, in a sheet from the bottom of the screen rather than in a popover. */
+const SHEET_TYPES = [...PICKER_TYPES, "person", "relation"];
 
 /** After a popup editor closes: the cell takes the focus back, unless the user clicked something else that took it. */
 const focusLeftWithPopup = () => {
   const el = document.activeElement;
-  return !el || el === document.body || !!el.closest(".nt-pop");
+  return !el || el === document.body || !!el.closest(".nt-pop, .nt-sheet");
 };
 
 /** In a table: Enter or Space presses the control of a cell that is only a control (a checkbox, a button). */
@@ -92,6 +96,7 @@ export function Cell(props: CellProps) {
   const ref = useRef<HTMLDivElement>(null);
   const canEdit = editable && !COMPUTED_TYPES.includes(prop.type);
   const panel = props.variant === "panel";
+  const sheet = useIsMobile() && SHEET_TYPES.includes(prop.type);
   // In a table, the grid's arrow keys reach this cell, and only its last focused cell is a tab stop.
   const grid = useGridCell(props.rowId, prop.id);
   const gridAttrs = grid ? { role: "gridcell", "aria-label": prop.name, "data-nav-key": grid.key, tabIndex: grid.tabStop ? 0 : -1 } : {};
@@ -223,7 +228,12 @@ export function Cell(props: CellProps) {
       className={`relative min-h-[34px] ${panel ? "rounded px-2 py-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-800" : "h-full px-2 py-1.5"} ${canEdit ? "cursor-text" : ""} ${FOCUS}`}
     >
       {editing && inline ? <InlineEditor {...props} seed={seed} onDone={stop} /> : <Display {...props} />}
-      {editing && !inline && (
+      {editing && sheet && (
+        <BottomSheet title={prop.name} onClose={() => stop(focusLeftWithPopup())}>
+          <PopupEditor {...props} seed={seed} onDone={() => stop(true)} />
+        </BottomSheet>
+      )}
+      {editing && !inline && !sheet && (
         <Popover anchor={ref.current} onClose={() => stop(focusLeftWithPopup())} width={prop.type === "date" ? 340 : prop.type === "file" ? 300 : 260}>
           <PopupEditor {...props} seed={seed} onDone={() => stop(true)} />
         </Popover>
@@ -647,28 +657,30 @@ export function RelatedRowsPicker({ databaseId, selected, onChange }: { database
   const rows = (target.data?.rows ?? []).filter((r) => norm(pageTitle(r.title)).includes(norm(query)));
   // Opened above the cell: the search input goes at the bottom, against the cell.
   const above = usePopoverSide() === "top";
+  // In a phone's sheet: the search stays in sight (these lists are often long) but the keyboard only opens when it is tapped.
+  const inSheet = useInSheet();
   return (
     <div className={above ? "flex flex-col-reverse" : undefined}>
       <input
-        autoFocus
+        autoFocus={!inSheet}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder={t("cell.searchIn", { title: pageTitle(target.data?.title ?? "") })}
-        className={`${above ? "mt-1" : "mb-1"} w-full rounded border border-neutral-200 bg-transparent px-2 py-1.5 outline-none focus:border-neutral-400 dark:border-neutral-700`}
+        className={`${above ? "mt-1" : "mb-1"} w-full rounded border border-neutral-200 bg-transparent px-2 outline-none focus:border-neutral-400 dark:border-neutral-700 ${inSheet ? SHEET_SEARCH : "py-1.5"}`}
       />
-      <div className="max-h-64 overflow-y-auto">
+      <div className={inSheet ? undefined : "max-h-64 overflow-y-auto"}>
         {target.isError && <p className="px-2 py-1 text-neutral-500">{t("cell.relatedUnavailable")}</p>}
         {rows.map((r) => (
           <button
             key={r.id}
             onClick={() => onChange(selected.includes(r.id) ? selected.filter((s) => s !== r.id) : [...selected, r.id])}
-            className="flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+            className={`flex w-full items-center justify-between gap-2 rounded px-2 hover:bg-neutral-100 dark:hover:bg-neutral-800 ${inSheet ? SHEET_ROW : "py-1.5"}`}
           >
             <span className="flex min-w-0 items-center gap-1.5">
               {pageIcon(r.icon) ?? <FileText size={14} className="shrink-0 text-neutral-400" />}
               <span className="truncate">{pageTitle(r.title)}</span>
             </span>
-            {selected.includes(r.id) && <Check size={14} />}
+            {selected.includes(r.id) && <Check size={inSheet ? 18 : 14} className="shrink-0" />}
           </button>
         ))}
         {target.data && !rows.length && <p className="px-2 py-1 text-neutral-500">{t("cell.noRows")}</p>}
@@ -698,16 +710,17 @@ function PersonChips({ ids, people }: { ids: string[]; people: Record<string, st
 
 export function PersonPicker({ selected, onChange }: { selected: string[]; onChange: (ids: string[]) => void }) {
   const users = useUserDirectory();
+  const inSheet = useInSheet();
   return (
-    <div className="max-h-64 overflow-y-auto">
+    <div className={inSheet ? undefined : "max-h-64 overflow-y-auto"}>
       {users.data?.map((u) => (
         <button
           key={u.id}
           onClick={() => onChange(selected.includes(u.id) ? selected.filter((s) => s !== u.id) : [...selected, u.id])}
-          className="flex w-full items-center justify-between rounded px-2 py-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+          className={`flex w-full items-center justify-between gap-2 rounded px-2 hover:bg-neutral-100 dark:hover:bg-neutral-800 ${inSheet ? SHEET_ROW : "py-1.5"}`}
         >
           <span className="truncate">{u.name}</span>
-          {selected.includes(u.id) && <Check size={14} />}
+          {selected.includes(u.id) && <Check size={inSheet ? 18 : 14} className="shrink-0" />}
         </button>
       ))}
     </div>

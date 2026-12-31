@@ -142,6 +142,16 @@ body {
   animation: nt-panel-out 200ms var(--nt-ease-in) forwards;
 }
 
+/* On a phone, a cell's options come up in a sheet from the bottom edge of the screen. */
+@keyframes nt-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+.nt-sheet {
+  animation: nt-sheet-in 260ms var(--nt-ease-out) backwards;
+}
+
 /* Smooth scrolling: the page (and the comments) glide to where a link, the table of contents or a search takes
    them, and follow the text being typed softly. Only when motion isn't reduced. */
 @media (prefers-reduced-motion: no-preference) {
@@ -229,6 +239,7 @@ body {
   .nt-slide,
   .nt-panel-right,
   .nt-panel-right[data-closing],
+  .nt-sheet,
   .nt-skeleton,
   .nt-skeleton-bar,
   .nt-dropcursor,
