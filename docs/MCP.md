@@ -54,7 +54,8 @@ Agents that only know OAuth connect as Claude does above.
 | `whoami` | The user it acts as (id, name, role) and what the connection may reach: its user id fills a person column or the author filter of `search`. |
 | `search` | Searches titles, content, values of database rows and attached files (PDFs, scans); filters: space, kind, database, author, edited since. |
 | `list_spaces`, `list_pages` | The spaces it can reach, and the tree of pages and databases of one. |
-| `read_page` | A page as Markdown (or the editor's JSON, with `format: "json"`), with its place in the tree; for a database row, its cell values too. |
+| `read_page` | A page as Markdown (or the editor's JSON, with `format: "json"`), with its place in the tree; for a database row, its cell values too. With a `versionId`, an earlier version of it. |
+| `list_page_history` | The saved versions of a page or row, latest first: when, its title then, who changed it, the agent that wrote it (`agent`), and for a restored version when the one it puts back was made (`restoredFrom`). |
 | `list_databases`, `get_database` | Databases, and a database's columns, select options and views. |
 | `query_database` | Rows filtered and sorted, with their values by column name. |
 | `create_page` | A new page, with its content in Markdown (callouts, toggles and highlights included) or as the editor's JSON (`content`), as `append_to_page`, `replace_page_content` and `add_database_row` also take it. |
@@ -62,6 +63,8 @@ Agents that only know OAuth connect as Claude does above.
 | `append_to_page`, `replace_page_content` | Adds to a page, or rewrites it (the previous content stays in its history). |
 | `attach_file` | Adds a file to a page or database row (an image, a screenshot, a PDF, a sound, any document), sent in base64 or as a `data:` URL, and shows it at the end of the page; or only uploads it (`show: false`) and returns its `url` and the Markdown (`![name](url)` or `[name](url)`) to place it with the writing tools. The server's upload size limit applies (`MAX_UPLOAD_MB`). |
 | `update_page`, `move_page`, `trash_page` | Renames or changes its settings (full width, font, a database's description), moves, or moves to the trash (from which you can restore it). |
+| `list_trash`, `restore_page` | What is in a space's trash, and takes a page, database or row out of it with its subpages, so that an agent can undo a `trash_page`. |
+| `restore_page_version` | Puts an earlier version of a page back (content and title), to undo a rewrite. The current content is saved in the history first, so a restore can be undone too. |
 | `create_database` | A new database with the columns asked for. |
 | `add_database_row`, `update_database_row` | Adds a row (with its page content), or changes cells. |
 
@@ -72,7 +75,7 @@ links, your account or the administration.
 ## Keeping an eye on agents
 
 - Every version of a page written by an agent is kept in the page's **history**, marked *via Claude* (the token's
-  name).
+  name), and so is a version an agent puts back.
 - **My account › API tokens** lists what apps and agents changed, latest first (the last 1000 changes): which page
   they created, completed, rewrote, which rows they added or changed.
 

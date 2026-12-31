@@ -4,11 +4,11 @@ import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import type { CallToolResult, ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
-import { OPTION_COLORS, SEARCH_KINDS, uniqueIdText, type CellValue, type DatabaseProperty, type RelatedRow, type WorkspaceSummary } from "@nootion/shared";
+import { OPTION_COLORS, SEARCH_KINDS, uniqueIdText, type CellValue, type DatabaseProperty, type PageVersion, type RelatedRow, type TrashedPage, type WorkspaceSummary } from "@nootion/shared";
 import { findTokenUser, type TokenScope } from "./api-tokens.js";
 import { fileBlock } from "./html-in.js";
 
-const VERSION = "1.4.0";
+const VERSION = "1.5.0";
 
 const INSTRUCTIONS = `Nootion is a self-hosted notes and databases app, like Notion. Content is organised in spaces; a space holds a tree of pages.
 A page can be a plain page, a database (a table whose rows are pages with cell values) or a database row.
@@ -16,7 +16,8 @@ whoami tells who you act as: your user id fills a person column or the author fi
 Find things with search or list_pages, read pages as Markdown with read_page, and query databases with query_database.
 Columns and select options are named by their names. Changes show at once to people who have the page open, and each version you write is kept in the page's history, marked with your name.
 Prefer append_to_page to add to a page; replace_page_content rewrites all of it.
-attach_file adds a file (a screenshot, a PDF, a sound…) to a page, shown at its end unless you place it yourself with the url it returns.`;
+attach_file adds a file (a screenshot, a PDF, a sound…) to a page, shown at its end unless you place it yourself with the url it returns.
+To undo a mistake: list_trash and restore_page bring back a page moved to the trash; list_page_history, read_page with a versionId and restore_page_version put back an earlier version of a page (the current one stays in its history).`;
 
 /** An error to show the agent: what the API answered. */
 class ApiError extends Error {}
@@ -328,15 +329,24 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
       inputSchema: {
         pageId: id("page"),
         format: z.enum(["markdown", "json"]).optional().describe("json: the content as the editor's JSON, as the content argument of the writing tools takes it."),
+        versionId: z.string().min(1).optional().describe("Read this earlier version of the page instead (see list_page_history)."),
       },
       annotations: read,
     },
-    async ({ pageId, format }) => {
+    async ({ pageId, format, versionId }) => {
       const pid = encodeURIComponent(pageId);
       const { page } = await call<{
         page: { id: string; kind: string; title: string; parentId: string | null; breadcrumb: { title: string }[]; updatedAt: string };
       }>("GET", `/pages/${pid}`);
       if (page.kind === "database") return text(`"${page.title}" is a database: use get_database and query_database with id ${page.id}.`);
+      if (versionId) {
+        const version = await call<{ title: string; markdown: string; content: unknown; createdAt: string }>(
+          "GET",
+          `/pages/${pid}/history/${encodeURIComponent(versionId)}`,
+        );
+        const head = { id: page.id, title: version.title, kind: page.kind, versionId, versionCreatedAt: version.createdAt };
+        return text(`${JSON.stringify(head, null, 1)}\n\n${format === "json" ? JSON.stringify(version.content) : version.markdown}`);
+      }
       const body = await call<{ markdown: string; content: unknown }>("GET", `/pages/${pid}/content`);
       const head: Record<string, unknown> = {
         id: page.id,
@@ -352,6 +362,33 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
         head.values = readable(r.properties, r.row.values, r.people, r.related);
       }
       return text(`${JSON.stringify(head, null, 1)}\n\n${format === "json" ? JSON.stringify(body.content) : body.markdown}`);
+    },
+  );
+
+  tool(
+    "list_page_history",
+    {
+      title: "Page history",
+      description:
+        "The saved versions of a page or database row, latest first: when, its title then, who changed it since the version before, " +
+        "the app or agent that wrote it (agent) and, for a restored version, when the version it puts back was made (restoredFrom). " +
+        "Read one with read_page and its versionId; put one back with restore_page_version.",
+      inputSchema: { pageId: id("page"), limit: z.number().int().min(1).max(100).optional().describe("At most this many versions (default 30).") },
+      annotations: read,
+    },
+    async ({ pageId, limit }) => {
+      const { versions } = await call<{ versions: PageVersion[] }>("GET", `/pages/${encodeURIComponent(pageId)}/history`);
+      return json({
+        total: versions.length,
+        versions: versions.slice(0, limit ?? 30).map((v) => ({
+          id: v.id,
+          createdAt: v.createdAt,
+          title: v.title,
+          ...(v.authors.length ? { authors: v.authors.map((a) => a.name) } : {}),
+          ...(v.agent ? { agent: v.agent } : {}),
+          ...(v.restoredFrom ? { restoredFrom: v.restoredFrom } : {}),
+        })),
+      });
     },
   );
 
@@ -568,6 +605,22 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
   );
 
   tool(
+    "restore_page_version",
+    {
+      title: "Put back a version",
+      description:
+        "Puts an earlier version of a page or database row back (see list_page_history): its content and its title. " +
+        "The current content is saved in the history first, so this can be undone the same way.",
+      inputSchema: { pageId: id("page"), versionId: z.string().min(1).describe("The version's id, from list_page_history.") },
+      annotations: { ...write, destructiveHint: true },
+    },
+    async ({ pageId, versionId }) => {
+      await call("POST", `/pages/${encodeURIComponent(pageId)}/history/${encodeURIComponent(versionId)}/restore`);
+      return json({ ok: true });
+    },
+  );
+
+  tool(
     "move_page",
     {
       title: "Move a page",
@@ -585,13 +638,45 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
     "trash_page",
     {
       title: "Move to the trash",
-      description: "Moves a page, a database or a database row to the trash, with its subpages. People can restore it from the trash.",
+      description: "Moves a page, a database or a database row to the trash, with its subpages. It can be brought back with restore_page.",
       inputSchema: { pageId: id("page") },
       annotations: { ...write, destructiveHint: true, idempotentHint: true },
     },
     async ({ pageId }) => {
       await call("DELETE", `/pages/${encodeURIComponent(pageId)}`);
       return json({ ok: true });
+    },
+  );
+
+  tool(
+    "list_trash",
+    {
+      title: "List the trash",
+      description:
+        "The pages, databases and database rows of a space that are in the trash and that you may restore, latest first, with when they were trashed. " +
+        "A page's subpages went with it and are not listed: restoring it brings them back.",
+      inputSchema: { spaceId: id("space") },
+      annotations: read,
+    },
+    async ({ spaceId }) => {
+      const { pages } = await call<{ pages: TrashedPage[] }>("GET", `/workspaces/${encodeURIComponent(spaceId)}/trash`);
+      return json(pages.map((p) => ({ id: p.id, title: p.title, ...(p.icon ? { icon: p.icon } : {}), trashedAt: p.deletedAt })));
+    },
+  );
+
+  tool(
+    "restore_page",
+    {
+      title: "Restore from the trash",
+      description:
+        "Takes a page, a database or a database row out of the trash (see list_trash), with its subpages, back where it was; " +
+        "at the root of its space if the page it was in is still in the trash.",
+      inputSchema: { pageId: id("page") },
+      annotations: { ...write, idempotentHint: true },
+    },
+    async ({ pageId }) => {
+      await call("POST", `/pages/${encodeURIComponent(pageId)}/restore`);
+      return json({ ok: true, restored: true });
     },
   );
 
