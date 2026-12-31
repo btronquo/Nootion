@@ -21,6 +21,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   do only when asked, so that a remark doesn't disappear before you have checked the change. A comment written or a
   thread resolved with a token shows *via Claude* (the token's name) next to the person's name, in the app and over
   the API (`agent`, `resolvedByAgent`).
+- Assistants connected over MCP can reshape a database, not only fill it (#155): `add_column` adds a column (with its
+  options, description, formula or prefix), `update_column` renames one, changes its description or formula, and adds,
+  renames or recolours options while keeping the others and the cells that use them; `create_view`, `update_view` and
+  `delete_view` manage views with their filters, sorts, grouping and hidden columns, given by column and option names,
+  and `get_database` now shows those settings. `duplicate_row` copies a row right after it, `move_database_row`
+  reorders rows and `add_database_row` takes the row to put the new one after. A locked database keeps its columns and
+  views.
 
 ### Fixed
 

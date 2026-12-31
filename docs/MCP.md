@@ -56,7 +56,7 @@ Agents that only know OAuth connect as Claude does above.
 | `list_spaces`, `list_pages` | The spaces it can reach, and the tree of pages and databases of one. |
 | `read_page` | A page as Markdown (or the editor's JSON, with `format: "json"`), with its place in the tree; for a database row, its cell values too. With a `versionId`, an earlier version of it. |
 | `list_page_history` | The saved versions of a page or row, latest first: when, its title then, who changed it, the agent that wrote it (`agent`), and for a restored version when the one it puts back was made (`restoredFrom`). |
-| `list_databases`, `get_database` | Databases, and a database's columns, select options and views. |
+| `list_databases`, `get_database` | Databases, and a database's columns, select options and views, with each view's filters, sorts, grouping and hidden columns by column and option names. |
 | `query_database` | Rows filtered and sorted, with their values by column name. |
 | `create_page` | A new page, with its content in Markdown (callouts, toggles and highlights included) or as the editor's JSON (`content`), as `append_to_page`, `replace_page_content` and `add_database_row` also take it. |
 | `capture_to_inbox` | Drops a quick note in your inbox, to file later. |
@@ -69,11 +69,15 @@ Agents that only know OAuth connect as Claude does above.
 | `add_comment` | Comments on a page (`pageId`, a new thread about the whole page) or replies in a thread (`threadId`). Plain text; `<@userId>` mentions someone. |
 | `resolve_comment` | Resolves a thread, or opens it again (`resolved: false`). Agents are told to do it only when you ask: otherwise they reply with what they changed and leave the thread for you to check. |
 | `create_database` | A new database with the columns asked for. |
-| `add_database_row`, `update_database_row` | Adds a row (with its page content), or changes cells. |
+| `add_database_row`, `update_database_row` | Adds a row (with its page content), last or right after another one (`after`), or changes cells. |
+| `duplicate_row`, `move_database_row` | Copies a row (cells, content, subpages, files) right after it, or puts a row right after another one, or first, in the order views without a sort show. |
+| `add_column`, `update_column` | Adds a column (with its options, description, formula or prefix), or renames a column, changes its description or formula, and adds, renames or recolours options. The other options, and the cells that use them, stay as they are. |
+| `create_view`, `update_view`, `delete_view` | Adds a view (table, board, list, gallery, calendar, timeline), possibly starting from another one's settings, changes one, or deletes one, with filters, sorts, grouping, date column and hidden columns given by column and option names. Views only change how rows are shown; a database keeps at least one. |
 
 With read-only access, an agent only gets the reading tools. It acts as you: it can't reach what you can't, and its
 changes show at once to people who have the page open. It can't delete anything for good, change sharing, public
-links, your account or the administration.
+links, your account or the administration. A locked database keeps its columns and views (its rows can still be
+filled in).
 
 ## Keeping an eye on agents
 

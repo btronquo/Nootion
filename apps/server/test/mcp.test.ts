@@ -335,6 +335,119 @@ describe("MCP server", () => {
     expect(names).not.toContain("resolve_comment");
   });
 
+  it("adds and renames columns and options without touching the other values (#155)", async () => {
+    const client = await connect(await token([personal], false));
+    const db = (await call(client, "create_database", { spaceId: personal, title: "Suivi", columns: [{ name: "Priorité", type: "select", options: ["Basse", "Haute"] }] })).json();
+    const row = (await call(client, "add_database_row", { databaseId: db.id, values: { Nom: "Devis", Priorité: "Haute" } })).json();
+
+    const status = (await call(client, "add_column", { databaseId: db.id, name: "Statut", type: "status" })).json();
+    expect(status.column).toMatchObject({ name: "Statut", type: "status", options: ["Pas commencé", "En cours", "Terminé"] });
+    const tags = (await call(client, "add_column", { databaseId: db.id, name: "Tags", type: "multi_select", options: ["Client", { name: "Urgent", color: "red" }] })).json();
+    expect(tags.column.options).toEqual(["Client", "Urgent"]);
+    expect((await call(client, "add_column", { databaseId: db.id, name: "statut", type: "text" })).text).toMatch(/already a column "Statut"/);
+    expect((await call(client, "add_column", { databaseId: db.id, name: "Note", type: "text", options: ["x"] })).error).toBe(true);
+
+    // Renaming an option and adding one keep the cells that use the others.
+    const changed = await call(client, "update_column", {
+      databaseId: db.id,
+      column: "priorité",
+      name: "Importance",
+      renameOptions: { Haute: "Élevée" },
+      addOptions: ["Moyenne"],
+      optionColors: { Basse: "green" },
+      description: "Pour trier",
+    });
+    expect(changed.error).toBe(false);
+    expect(changed.json().column).toMatchObject({ name: "Importance", options: ["Basse", "Élevée", "Moyenne"] });
+    const read = (await call(client, "query_database", { databaseId: db.id })).json();
+    expect(read.rows[0].values).toMatchObject({ Importance: "Élevée" });
+    const prop = (await boris.get(`/api/databases/${db.id}`)).json().database.properties.find((p: { name: string }) => p.name === "Importance");
+    expect(prop.config).toMatchObject({ description: "Pour trier" });
+    expect(prop.config.options.find((o: { name: string }) => o.name === "Basse").color).toBe("green");
+
+    expect((await call(client, "update_column", { databaseId: db.id, column: "Importance", renameOptions: { Nope: "X" } })).text).toMatch(/no option "Nope"/);
+    expect((await call(client, "update_column", { databaseId: db.id, column: "Importance", addOptions: ["basse"] })).text).toMatch(/already an option/);
+    expect((await call(client, "update_column", { databaseId: db.id, column: "Inconnue", name: "X" })).text).toMatch(/No column "Inconnue"/);
+    await call(client, "update_database_row", { databaseId: db.id, rowId: row.id, values: { Statut: "En cours" } });
+    expect((await call(client, "query_database", { databaseId: db.id })).json().rows[0].values).toMatchObject({ Importance: "Élevée", Statut: "En cours" });
+
+    // A locked database keeps its columns.
+    await boris.patch(`/api/pages/${db.id}`, { locked: true });
+    expect((await call(client, "get_database", { databaseId: db.id })).json().locked).toBe(true);
+    expect((await call(client, "add_column", { databaseId: db.id, name: "Plus", type: "text" })).error).toBe(true);
+  });
+
+  it("creates, changes and deletes views by column and option names (#155)", async () => {
+    const client = await connect(await token([personal], false));
+    const db = (
+      await call(client, "create_database", {
+        spaceId: personal,
+        title: "Projets",
+        columns: [
+          { name: "Projet", type: "select", options: ["Alpha", "Beta"] },
+          { name: "Échéance", type: "date" },
+          { name: "Notes", type: "text" },
+        ],
+      })
+    ).json();
+    await call(client, "add_database_row", { databaseId: db.id, values: { Nom: "A1", Projet: "Alpha", Échéance: { start: "2026-12-02" } } });
+    await call(client, "add_database_row", { databaseId: db.id, values: { Nom: "B1", Projet: "Beta" } });
+    await call(client, "add_database_row", { databaseId: db.id, values: { Nom: "A2", Projet: "Alpha", Échéance: { start: "2026-11-01" } } });
+
+    const created = (
+      await call(client, "create_view", {
+        databaseId: db.id,
+        name: "Alpha",
+        filters: [{ column: "Projet", operator: "is", value: "alpha" }],
+        sorts: [{ column: "Échéance", direction: "asc" }],
+        hiddenColumns: ["Notes"],
+      })
+    ).json();
+    expect(created.view).toMatchObject({
+      name: "Alpha",
+      type: "table",
+      filters: [{ column: "Projet", operator: "is", value: "Alpha" }],
+      sorts: [{ column: "Échéance", direction: "asc" }],
+      hiddenColumns: ["Notes"],
+    });
+    const rows = (await call(client, "query_database", { databaseId: db.id, viewId: created.view.id })).json().rows;
+    expect(rows.map((r: { title: string }) => r.title)).toEqual(["A2", "A1"]);
+
+    const board = (await call(client, "create_view", { databaseId: db.id, name: "Tableau", type: "board", copyOf: created.view.id, groupBy: "Projet" })).json();
+    expect(board.view).toMatchObject({ type: "board", groupBy: "Projet", filters: [{ column: "Projet", value: "Alpha" }] });
+
+    const updated = (await call(client, "update_view", { databaseId: db.id, viewId: created.view.id, name: "Tout", filters: [], hiddenColumns: [] })).json();
+    expect(updated.view).toEqual({ id: created.view.id, name: "Tout", type: "table", sorts: [{ column: "Échéance", direction: "asc" }] });
+    expect((await call(client, "query_database", { databaseId: db.id, viewId: created.view.id })).json().total).toBe(3);
+
+    // Mistakes are told, and leave no view behind.
+    expect((await call(client, "create_view", { databaseId: db.id, name: "X", filters: [{ column: "Projet", operator: "is", value: "Gamma" }] })).text).toMatch(/no option "Gamma"/);
+    expect((await call(client, "create_view", { databaseId: db.id, name: "X", filters: [{ column: "Notes", operator: "gt", value: 3 }] })).text).toMatch(/doesn't apply/);
+    expect((await call(client, "update_view", { databaseId: db.id, viewId: created.view.id, dateColumn: "Notes" })).text).toMatch(/not a date column/);
+    const views = (await call(client, "get_database", { databaseId: db.id })).json().views;
+    expect(views.map((v: { name: string }) => v.name)).toHaveLength(3);
+
+    for (const v of views.slice(1)) expect((await call(client, "delete_view", { databaseId: db.id, viewId: v.id })).error).toBe(false);
+    expect((await call(client, "delete_view", { databaseId: db.id, viewId: views[0].id })).error).toBe(true);
+    expect((await call(client, "query_database", { databaseId: db.id })).json().total).toBe(3);
+  });
+
+  it("duplicates rows and places them (#155)", async () => {
+    const client = await connect(await token([personal], false));
+    const db = (await call(client, "create_database", { spaceId: personal, title: "Liste", columns: [{ name: "Qté", type: "number" }] })).json();
+    const a = (await call(client, "add_database_row", { databaseId: db.id, values: { Nom: "A", Qté: 1 } })).json();
+    const b = (await call(client, "add_database_row", { databaseId: db.id, values: { Nom: "B" } })).json();
+    const first = (await call(client, "add_database_row", { databaseId: db.id, values: { Nom: "Premier" }, after: null })).json();
+    const between = (await call(client, "add_database_row", { databaseId: db.id, values: { Nom: "Entre" }, after: a.id })).json();
+    const copy = (await call(client, "duplicate_row", { databaseId: db.id, rowId: a.id })).json();
+    expect(copy).toMatchObject({ title: "A", created: true });
+    const order = async () => (await call(client, "query_database", { databaseId: db.id })).json().rows.map((r: { id: string }) => r.id);
+    expect(await order()).toEqual([first.id, a.id, copy.id, between.id, b.id]);
+    expect((await call(client, "move_database_row", { databaseId: db.id, rowId: first.id, after: b.id })).error).toBe(false);
+    expect(await order()).toEqual([a.id, copy.id, between.id, b.id, first.id]);
+    expect((await call(client, "query_database", { databaseId: db.id })).json().rows[1].values).toMatchObject({ Nom: "A", Qté: 1 });
+  });
+
   it("reports API errors to the agent", async () => {
     const client = await connect(await token([personal], false));
     const res = await call(client, "read_page", { pageId: "nope" });
