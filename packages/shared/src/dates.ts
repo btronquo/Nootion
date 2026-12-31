@@ -278,6 +278,86 @@ export function parseNaturalDate(input: string, now: Date = new Date(), order: D
   return { date: h === null ? dayString(found) : `${dayString(found)}T${pad(h)}:${pad(min!)}`, remind };
 }
 
+/**
+ * A date written out in full, as other tools and spreadsheets export it: "18 October 2018", "October 18, 2018",
+ * "Thursday, October 18, 2018", "18 de octubre de 2018", "2018/10/18", "18/10/2018", "2018-10-18 15:00",
+ * "@October 18, 2018 3:00 PM (GMT+2)"… in any of the interface's languages. The year must be there: words relative to
+ * today ("tomorrow") or a day without its year are not taken, so that converting a column never invents dates.
+ * `order` only decides how "03/04/2026" is read; "03/15/2026" can only have the month first.
+ * Returns "YYYY-MM-DD", or "YYYY-MM-DDTHH:mm" with a time, or null.
+ */
+export function parseWrittenDate(input: string, order: DateOrder = "dmy"): string | null {
+  const raw = input.trim();
+  // ISO, as written by Nootion itself and by most exports: the time, if any, is kept as written.
+  const iso = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(raw);
+  if (iso) {
+    const [y, mo, d] = [Number(iso[1]), Number(iso[2]), Number(iso[3])];
+    if (!valid(day(y, mo, d), y, mo, d)) return null;
+    const date = `${iso[1]}-${iso[2]}-${iso[3]}`;
+    return iso[4] && Number(iso[4]) < 24 && Number(iso[5]) < 60 ? `${date}T${iso[4]}:${iso[5]}` : date;
+  }
+  let text = normalize(raw)
+    .replace(/^@\s*/, "")
+    .replace(/\s*\((?:gmt|utc)[^)]*\)$/, "")
+    .replace(/\s+(?:gmt|utc)(?:[+-]\d{1,2}(?::?\d{2})?)?$/, "")
+    .trim();
+  const { time, rest } = takeTime(text);
+  if (rest === "\u0000") return null;
+  text = rest;
+  // A weekday before the date: "Thursday, October 18, 2018", "jeudi 18 octobre 2018".
+  const first = /^([a-z]+)\.? /.exec(text);
+  if (first && WEEKDAYS[first[1]!] !== undefined) text = text.slice(first[0].length);
+  text = text.replace(/^(?:le|the|am|el|il) /, "");
+
+  let found: [number, number, number] | null = null;
+  let m = text.match(/^(\d{4})[/.-](\d{1,2})[/.-](\d{1,2})$/);
+  if (m) found = [Number(m[1]), Number(m[2]), Number(m[3])];
+  m = found ? null : text.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})$/);
+  if (m) {
+    const [a, b] = [Number(m[1]), Number(m[2])];
+    const monthFirst = a > 12 ? false : b > 12 ? true : order === "mdy";
+    found = [year(m[3])!, monthFirst ? a : b, monthFirst ? b : a];
+  }
+  if (!found) {
+    const named =
+      text.match(/^(?<d>\d{1,2})(?:er|st|nd|rd|th|\.|º)?(?: of| de)? (?<mo>[a-z]+)\.?(?: de)? (?<y>\d{4})$/) ??
+      text.match(/^(?<mo>[a-z]+)\.? (?<d>\d{1,2})(?:st|nd|rd|th)? (?<y>\d{4})$/);
+    const mo = named?.groups ? MONTHS[named.groups.mo!] : undefined;
+    if (named?.groups && mo) found = [Number(named.groups.y), mo, Number(named.groups.d)];
+  }
+  if (!found) return null;
+  const [y, mo, d] = found;
+  if (!valid(day(y, mo, d), y, mo, d)) return null;
+  const date = `${y}-${pad(mo)}-${pad(d)}`;
+  return time ? `${date}T${pad(time[0])}:${pad(time[1])}` : date;
+}
+
+/**
+ * How the dates of a column are written, for "03/04/2026": month first only when some value can only be read that way
+ * ("03/15/2026") and none the other way ("15/03/2026").
+ */
+export function writtenDateOrder(texts: string[]): DateOrder {
+  let dayFirst = false;
+  let monthFirst = false;
+  for (const t of texts) {
+    const m = /^\s*(\d{1,2})[/.-](\d{1,2})[/.-]\d{2,4}\b/.exec(t);
+    if (!m) continue;
+    if (Number(m[1]) > 12) dayFirst = true;
+    if (Number(m[2]) > 12) monthFirst = true;
+  }
+  return monthFirst && !dayFirst ? "mdy" : "dmy";
+}
+
+/** Splits a written period, "18 October 2018 → 20 October 2018", into its start and end (null without one). */
+export function parseWrittenPeriod(input: string, order: DateOrder = "dmy"): { start: string; end: string | null } | null {
+  const [a, b, ...more] = input.split(/\s*(?:→|->)\s*/);
+  if (more.length) return null;
+  const start = parseWrittenDate(a!, order);
+  if (!start) return null;
+  // An end that can't be read leaves the start alone.
+  return { start, end: b === undefined ? null : parseWrittenDate(b, order) };
+}
+
 /** Reminder choices, in minutes before the date. For a day without a time, they count from 9:00 that day. */
 export const DAY_REMINDERS = [0, 1440, 2880, 10080] as const;
 export const TIME_REMINDERS = [0, 5, 15, 30, 60, 1440] as const;

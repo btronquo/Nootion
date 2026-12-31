@@ -1,7 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
-import { OPTION_COLORS, type CellValue, type DatabaseProperty, type PropertyConfig, type PropertyType, type SelectOption } from "@nootion/shared";
-import { parseDate, parseNumber, TRUE_WORDS } from "./databases.js";
+import {
+  OPTION_COLORS,
+  parseWrittenPeriod,
+  writtenDateOrder,
+  type CellValue,
+  type DatabaseProperty,
+  type DateOrder,
+  type PropertyConfig,
+  type PropertyType,
+  type SelectOption,
+} from "@nootion/shared";
+import { parseNumber, TRUE_WORDS } from "./databases.js";
 import type { DbLike } from "./db/index.js";
 import { pages, users } from "./db/schema.js";
 
@@ -152,6 +162,8 @@ export function planImport(
     ),
   ];
 
+  // How each column writes "03/04/2026", from all its values.
+  const orders = header.map((_, i) => writtenDateOrder(lines.slice(0, IMPORT_MAX_ROWS).map((l) => l[i] ?? "")));
   for (const line of lines.slice(0, IMPORT_MAX_ROWS)) {
     const values: Record<string, CellValue> = {};
     let rowTitle = "";
@@ -163,7 +175,7 @@ export function planImport(
         values[`new:${i}`] = raw.slice(0, 20000);
         return;
       }
-      const value = convert(target, raw);
+      const value = convert(target, raw, orders[i]);
       if (target.type === "title") rowTitle = String(value ?? "");
       else if (value !== null) values[target.id] = value;
     });
@@ -185,17 +197,17 @@ export function planImport(
           : { type: "number" },
       );
     } else if (every((v) => BOOLEAN_WORDS.has(v.toLowerCase()))) c.type = "checkbox";
-    else if (every((v) => !!parseDate(v.split(/\s*(?:→|->)\s*/)[0]!))) c.type = "date";
+    else if (every((v) => !!parseWrittenPeriod(v, orders[c.index]))) c.type = "date";
     if (c.type === "text") continue;
     const prop = { id: key, name: c.name, type: c.type, config: c.config, position: 0 } as DatabaseProperty;
     for (const row of plan.rows) {
       const raw = row.values[key] as string | undefined;
-      if (raw) row.values[key] = convert(prop, raw);
+      if (raw) row.values[key] = convert(prop, raw, orders[c.index]);
     }
   }
   return plan;
 
-  function convert(prop: DatabaseProperty, raw: string): CellValue {
+  function convert(prop: DatabaseProperty, raw: string, order: DateOrder = "dmy"): CellValue {
     switch (prop.type) {
       case "title":
         return raw.slice(0, 500);
@@ -210,10 +222,8 @@ export function planImport(
         return parseNumber(raw);
       case "checkbox":
         return TRUE_WORDS.has(raw.toLowerCase());
-      case "date": {
-        const [start, end] = raw.split(/\s*(?:→|->)\s*/).map(parseDate);
-        return start ? { start, end: end ?? null } : null;
-      }
+      case "date":
+        return parseWrittenPeriod(raw, order);
       case "select":
       case "status":
         return option(prop, raw);

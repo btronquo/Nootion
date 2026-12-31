@@ -2013,6 +2013,10 @@ export const de: Catalogue = {
   "print.title": "Drucken oder als PDF speichern",
   "property.confirmDelete": "Die Spalte „{name}“ und alle ihre Werte löschen?",
   "property.confirmType": "„{name}“ in {type} ändern? Vorhandene Werte werden nach Möglichkeit umgewandelt.",
+  "property.confirmTypeClears": {
+    one: "„{name}“ in {type} ändern? {count} von {total} Werten kann nicht umgewandelt werden und wird gelöscht. Die anderen bleiben erhalten.",
+    other: "„{name}“ in {type} ändern? {count} von {total} Werten können nicht umgewandelt werden und werden gelöscht. Die anderen bleiben erhalten.",
+  },
   "property.currency": "Währung",
   "property.decimals": "Dezimalstellen",
   "property.decimalsAuto": "Automatisch",

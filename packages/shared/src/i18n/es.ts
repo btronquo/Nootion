@@ -2006,6 +2006,10 @@ export const es: Catalogue = {
   "print.title": "Imprimir o guardar como PDF",
   "property.confirmDelete": "¿Eliminar la columna «{name}» y todos sus valores?",
   "property.confirmType": "¿Cambiar «{name}» a {type}? Los valores existentes se convertirán cuando sea posible.",
+  "property.confirmTypeClears": {
+    one: "¿Cambiar «{name}» a {type}? {count} valor de {total} no se puede convertir y se borrará. Los demás se conservarán.",
+    other: "¿Cambiar «{name}» a {type}? {count} valores de {total} no se pueden convertir y se borrarán. Los demás se conservarán.",
+  },
   "property.currency": "Moneda",
   "property.decimals": "Decimales",
   "property.decimalsAuto": "Automático",

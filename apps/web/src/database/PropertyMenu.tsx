@@ -35,7 +35,23 @@ import { pageTitle } from "../lib/tree";
 import { ButtonEditor } from "../buttons/ButtonEditor";
 import { newOption, statusGroupLabel } from "./OptionPicker";
 import { askConfirm } from "../lib/confirm";
+import { api } from "../lib/api";
 import { visibilityLabel } from "./propertyVisibility";
+
+/**
+ * Asks before changing a column's type. The server first counts, without changing anything, the values it couldn't
+ * convert: if some would be erased, the question says how many, so that nobody loses a column by surprise.
+ */
+async function confirmTypeChange(databaseId: string, prop: DatabaseProperty, next: PropertyType): Promise<boolean> {
+  const name = prop.name;
+  const type = typeLabel(next);
+  const impact = await api<{ rows: number; cleared: number; converted: number }>(`/databases/${databaseId}/properties/${prop.id}`, {
+    method: "PATCH",
+    body: { type: next, dryRun: true },
+  }).catch(() => null);
+  if (!impact?.cleared) return askConfirm(t("property.confirmType", { name, type }));
+  return askConfirm(t("property.confirmTypeClears", { name, type, count: impact.cleared, total: impact.cleared + impact.converted }), { danger: true });
+}
 
 /** Settings of a column: name, description, type, type options, wrap, hide, delete. */
 export function PropertyMenu({
@@ -117,7 +133,7 @@ export function PropertyMenu({
           disabled={prop.type === "title" || STRUCTURAL_TYPES.includes(prop.type)}
           onChange={(e) => {
             const next = e.target.value as PropertyType;
-            void askConfirm(t("property.confirmType", { name: prop.name, type: typeLabel(next) })).then((ok) => ok && onChangeType(next));
+            void confirmTypeChange(databaseId, prop, next).then((ok) => ok && onChangeType(next));
           }}
         >
           {(prop.type === "title" || STRUCTURAL_TYPES.includes(prop.type) ? [prop.type] : CREATABLE_TYPES.filter((t) => !STRUCTURAL_TYPES.includes(t))).map((t) => (

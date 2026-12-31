@@ -2007,6 +2007,10 @@ export const it: Catalogue = {
   "print.title": "Stampa o salva come PDF",
   "property.confirmDelete": "Eliminare la colonna «{name}» e tutti i suoi valori?",
   "property.confirmType": "Cambiare «{name}» in {type}? I valori esistenti verranno convertiti quando possibile.",
+  "property.confirmTypeClears": {
+    one: "Cambiare «{name}» in {type}? {count} valore su {total} non può essere convertito e verrà cancellato. Gli altri verranno mantenuti.",
+    other: "Cambiare «{name}» in {type}? {count} valori su {total} non possono essere convertiti e verranno cancellati. Gli altri verranno mantenuti.",
+  },
   "property.currency": "Valuta",
   "property.decimals": "Decimali",
   "property.decimalsAuto": "Automatico",

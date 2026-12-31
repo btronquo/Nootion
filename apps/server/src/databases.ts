@@ -44,7 +44,7 @@ import { attachments, databaseProperties, databaseViews, pages, users } from "./
 import { HttpError } from "./http.js";
 import { getPageRole } from "./permissions.js";
 import type { PageMeta } from "./pages.js";
-import { currentLocale, t } from "@nootion/shared";
+import { currentLocale, parseWrittenPeriod, t, writtenDateOrder } from "@nootion/shared";
 
 export type PropertyRow = typeof databaseProperties.$inferSelect;
 
@@ -641,14 +641,6 @@ export function parseNumber(s: string): number | null {
   return Number(cleaned);
 }
 
-export function parseDate(s: string): string | null {
-  const t = s.trim();
-  if (/^\d{4}-\d{2}-\d{2}/.test(t)) return t.slice(0, 10);
-  const fr = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(t);
-  if (fr) return `${fr[3]}-${fr[2].padStart(2, "0")}-${fr[1].padStart(2, "0")}`;
-  return null;
-}
-
 /** Text shown for a value; used as the pivot when converting between types. */
 export function valueToText(value: CellValue, prop: DatabaseProperty): string {
   if (value === null || value === undefined) return "";
@@ -711,6 +703,8 @@ export function convertColumn(rowValues: CellValue[], from: DatabaseProperty, to
     config.options = normalizeOptions(toType, options);
     return { values: values as CellValue[], config };
   }
+  // "03/04/2026" is read the way the column's other dates show it is written.
+  const order = toType === "date" ? writtenDateOrder(texts) : "dmy";
   const values = texts.map((t, i): CellValue => {
     if (!t) return null;
     switch (toType) {
@@ -725,10 +719,9 @@ export function convertColumn(rowValues: CellValue[], from: DatabaseProperty, to
         return typeof rowValues[i] === "number" ? (rowValues[i] as number) : parseNumber(t);
       case "checkbox":
         return TRUE_WORDS.has(t.trim().toLowerCase()) || rowValues[i] === true;
-      case "date": {
-        const d = parseDate(t);
-        return d ? { start: d, end: null } : null;
-      }
+      case "date":
+        // A period keeps its end, as when importing.
+        return parseWrittenPeriod(t, order);
       default:
         return null;
     }
