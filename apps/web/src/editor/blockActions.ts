@@ -2,7 +2,7 @@ import { Extension, type ChainedCommands, type Editor } from "@tiptap/core";
 import type { Node } from "@tiptap/pm/model";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { hasAttr } from "./blockAttrs";
-import { isChild } from "./blockSelection";
+import { isChild, selectBlocks } from "./blockSelection";
 
 /** A block of the page, where it starts. */
 export interface Block {
@@ -11,7 +11,7 @@ export interface Block {
 }
 
 /** What a block can be turned into, from the menu of its handle. */
-export const TURN_INTO = ["paragraph", "h1", "h2", "h3", "bulletList", "orderedList", "taskList", "blockquote", "callout", "codeBlock"] as const;
+export const TURN_INTO = ["paragraph", "h1", "h2", "h3", "h4", "bulletList", "orderedList", "taskList", "blockquote", "callout", "codeBlock"] as const;
 export type TurnInto = (typeof TURN_INTO)[number];
 
 /** Still the same block at the same place (the page may have changed under an open menu)? */
@@ -47,6 +47,7 @@ const MAKE: Record<TurnInto, (c: ChainedCommands) => ChainedCommands> = {
   h1: (c) => c.setHeading({ level: 1 }),
   h2: (c) => c.setHeading({ level: 2 }),
   h3: (c) => c.setHeading({ level: 3 }),
+  h4: (c) => c.setHeading({ level: 4 }),
   bulletList: (c) => c.toggleBulletList(),
   orderedList: (c) => c.toggleOrderedList(),
   taskList: (c) => c.toggleTaskList(),
@@ -56,38 +57,85 @@ const MAKE: Record<TurnInto, (c: ChainedCommands) => ChainedCommands> = {
 };
 
 export function turnInto(editor: Editor, b: Block, kind: TurnInto) {
-  const { pos, node } = b;
-  // The whole text of the block selected, out of its lists and quotes, then made into the new kind.
-  const select = () =>
-    editor
-      .chain()
-      .focus()
-      .command(({ tr }) => {
-        tr.setSelection(TextSelection.between(tr.doc.resolve(pos + 1), tr.doc.resolve(pos + node.nodeSize - 1)));
-        return true;
-      });
-  const plain = select().clearNodes();
-  const made = MAKE[kind](plain);
   // The caret at the end of the text, not all of it selected: the formatting toolbar would show over it.
-  return made
+  return turnIntoSteps(editor.chain().focus(), b, kind)
     .command(({ tr }) => {
       tr.setSelection(TextSelection.create(tr.doc, tr.selection.to));
-      // The block keeps its color, and links to it keep working.
-      const { color, blockId } = node.attrs;
-      if (color || blockId) {
-        let at = tr.mapping.map(pos, -1);
-        let target = tr.doc.nodeAt(at);
-        // A list: its first item.
-        if (target && ["bulletList", "orderedList", "taskList"].includes(target.type.name) && target.firstChild) {
-          at += 1;
-          target = target.firstChild;
-        }
-        if (target && hasAttr(target, "blockId"))
-          tr.setNodeMarkup(at, undefined, { ...target.attrs, ...(blockId ? { blockId } : {}), ...(color && hasAttr(target, "color") ? { color } : {}) });
-      }
       return true;
     })
     .run();
+}
+
+/** What the selected blocks all are, to tick it in "Turn into" (null when they differ). */
+export function currentKindOf(blocks: Block[]): TurnInto | null {
+  const kinds = new Set(blocks.map(currentKind));
+  return kinds.size === 1 ? [...kinds][0]! : null;
+}
+
+const LISTS = ["bulletList", "orderedList", "taskList"];
+
+/**
+ * Turns several blocks side by side (a block selection) into `kind` at once, in one step of the history, as in Notion.
+ * Each keeps its color and its links; made into a list, they are the items of one list. They stay selected, so another
+ * action of the menu can follow.
+ */
+export function turnIntoBlocks(editor: Editor, blocks: Block[], kind: TurnInto) {
+  const todo = blocks.filter(canTurnInto).sort((a, b) => a.pos - b.pos);
+  if (!todo.length) return false;
+  const first = todo[0]!;
+  const last = todo[todo.length - 1]!;
+  let chain = editor.chain().focus();
+  // From the last to the first: turning a block changes nothing before it, so the positions of the others still hold.
+  for (const b of [...todo].reverse()) chain = turnIntoSteps(chain, b, kind);
+  return chain
+    .command(({ tr }) => {
+      const from = tr.mapping.map(first.pos, -1);
+      const to = tr.mapping.map(last.pos + last.node.nodeSize, 1);
+      // Each block was made into a list of its own: side by side, they become one list (a numbered one counts on).
+      if (LISTS.includes(kind)) {
+        const joins: number[] = [];
+        tr.doc.nodesBetween(from, to, (node, pos, parent, index) => {
+          if (parent && index > 0 && node.type.name === kind && parent.child(index - 1).type.name === kind && pos > from && pos < to) joins.push(pos);
+          return !LISTS.includes(node.type.name);
+        });
+        for (const at of joins.reverse()) tr.join(at);
+      }
+      // Selected again: the blocks holding the first and the last text, side by side in the deepest parent they share
+      // (the page, or the list they now make).
+      const $a = tr.doc.resolve(tr.mapping.map(first.pos + 1, 1));
+      const $b = tr.doc.resolve(tr.mapping.map(last.pos + last.node.nodeSize - 1, -1));
+      const depth = $a.sharedDepth($b.pos);
+      if (depth < $a.depth && depth < $b.depth && $a.pos < $b.pos) selectBlocks(tr, $a.before(depth + 1), $b.after(depth + 1));
+      else tr.setSelection(TextSelection.near($b, -1));
+      return true;
+    })
+    .run();
+}
+
+/** The steps that turn one block into `kind`, added to `chain` (see turnInto). */
+function turnIntoSteps(chain: ChainedCommands, b: Block, kind: TurnInto): ChainedCommands {
+  const { pos, node } = b;
+  // The whole text of the block selected, out of its lists and quotes, then made into the new kind.
+  const selected = chain.command(({ tr }) => {
+    tr.setSelection(TextSelection.between(tr.doc.resolve(pos + 1), tr.doc.resolve(pos + node.nodeSize - 1)));
+    return true;
+  });
+  return MAKE[kind](selected.clearNodes()).command(({ tr }) => {
+    // The block keeps its color, and links to it keep working.
+    const { color, blockId } = node.attrs;
+    if (color || blockId) {
+      let at = tr.mapping.map(pos, -1);
+      let target = tr.doc.nodeAt(at);
+      // A list: its first item.
+      if (target && LISTS.includes(target.type.name) && target.firstChild) {
+        at += 1;
+        target = target.firstChild;
+      }
+      if (target && hasAttr(target, "blockId"))
+        tr.setNodeMarkup(at, undefined, { ...target.attrs, ...(blockId ? { blockId } : {}), ...(color && hasAttr(target, "color") ? { color } : {}) });
+    }
+    return true;
+  });
 }
 
 /** A copy of the block that links don't point at, and that nobody has edited yet. */

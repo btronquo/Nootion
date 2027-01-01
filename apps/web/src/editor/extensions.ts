@@ -61,7 +61,7 @@ export function baseExtensions(opts: {
       // Yjs has its own undo history.
       undoRedo: opts.collaborative ? false : undefined,
       link: { openOnClick: !opts.collaborative, autolink: true, HTMLAttributes: { rel: "noopener noreferrer nofollow", target: "_blank" } },
-      heading: { levels: [1, 2, 3] },
+      heading: { levels: [1, 2, 3, 4] },
       // Where a dragged block will land: drawn by .nt-dropcursor (index.css).
       dropcursor: { color: false, width: 3, class: "nt-dropcursor" },
       // Replaced below by the one with colours and a language menu.

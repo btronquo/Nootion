@@ -62,7 +62,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   typing already searches the phrase; curly and « » quotes work too. This also applies to the search of mini-sites.
 - The Favorites, the spaces and "Shared with me" in the sidebar fold and unfold with a click on their name, and stay
   that way on this device.
-
 - Databases: view tabs can be dragged to a new place, and each view can have its own icon (an emoji, a library icon or
   an uploaded one), chosen beside its name in the tab's menu, which also has *Move left* and *Move right*. Over the
   API, `PUT /api/databases/:id/views/order` puts the views in a new order.
@@ -70,10 +69,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   turning them off; the buttons stay blue while they apply. The view's sorts show as a chip in that bar.
 - My account › Language › **Default currency**: the currency columns you create start in that currency, instead of
   the euro. Currency columns can pick among 25 currencies.
+- A fourth level of headings, *Smallest heading*: from the "/" menu, `####` followed by a space, Ctrl+Alt+4, or a block's
+  "Turn into" menu, with a toggle heading 4 too. Markdown and HTML brought in (imports from other tools, the API, MCP)
+  keep their fourth-level headings, where they became level 3, and deeper ones become level 4.
+- Several selected blocks can be turned into another kind at once: the menu of their handle now offers "Turn into",
+  for text, headings, lists, quotes, callouts or code, in one step that Ctrl+Z undoes. Made into a list, they become
+  the items of one list; each keeps its colour and its links, and they stay selected.
 
 ### Fixed
 
 - The icon of a currency column follows its currency ($, £, ¥…) instead of always showing €.
+- Text highlighted across several lines no longer jumps back to one line when the handle (⋮⋮) of one of them is
+  clicked: the blocks it covers become selected, and the menu acts on all of them.
 - The side panel, where a database row opens beside its page, comes back where you left it too (#131): going back or
   forward, from one row to another, after a reload and when changing tabs in the tab bar. It came back at the top. A row
   you open from its database still starts at the top.

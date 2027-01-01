@@ -101,7 +101,7 @@ Pages and database rows have content. It is read and written as **Markdown**, or
 
 Changes show at once to people who have the page open.
 
-Markdown understood: headings (`#` to `###`), paragraphs, **bold**, *italic*, ~~strike~~, `code`, links, bulleted,
+Markdown understood: headings (`#` to `####`, deeper ones as `####`), paragraphs, **bold**, *italic*, ~~strike~~, `code`, links, bulleted,
 numbered and to-do lists (`- [ ]`, `- [x]`, nested by indentation), quotes, code blocks with their language, tables,
 images (`![alt](https://…)`), dividers (`---`), and what Nootion writes when it exports a page: callouts
 (`> [!note] …`, `> [!warning] …`, or a quote starting with an emoji, `> 💡 …`), toggles (`<details><summary>Title</summary>`
