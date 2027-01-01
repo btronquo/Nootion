@@ -499,7 +499,17 @@ export function ViewBar({
         />
       )}
       {menu?.kind === "add" && actions && (
-        <AddViewMenu anchor={menu.anchor} hostId={host?.id ?? data.id} views={data.views} actions={actions} onSelect={onSelect} onClose={close} />
+        <AddViewMenu
+          anchor={menu.anchor}
+          hostId={host?.id ?? data.id}
+          hostTitle={(host ?? data).title}
+          hostIcon={(host ?? data).icon}
+          source={view.source}
+          views={data.views}
+          actions={actions}
+          onSelect={onSelect}
+          onClose={close}
+        />
       )}
       {menu?.kind === "filter" && (
         <AddFilterMenu

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ChevronLeft, DatabaseZap, Plus } from "lucide-react";
-import { t, VIEW_TYPES, type DatabaseData, type DatabaseViewInfo, type ViewType } from "@nootion/shared";
+import { t, VIEW_TYPES, type DatabaseData, type DatabaseViewInfo, type ViewSource, type ViewType } from "@nootion/shared";
 import { Popover } from "./Popover";
 import { useDatabaseList, type useDatabaseActions } from "./hooks";
 import { pageTitle } from "../lib/tree";
@@ -16,12 +16,16 @@ const norm = (v: string) =>
     .toLowerCase();
 
 /**
- * The "+" of the view tabs: a new view of this database, picked in a grid of layouts, or a tab showing another data
- * source (a database that exists, or a new one made for it).
+ * The "+" of the view tabs: a new view, picked in a grid of layouts, of the database the open tab shows (this one, or
+ * the other data source of that tab, named at the top), or a tab showing another data source (a database that exists,
+ * or a new one made for it).
  */
 export function AddViewMenu({
   anchor,
   hostId,
+  hostTitle,
+  hostIcon,
+  source,
   views,
   actions,
   onSelect,
@@ -30,6 +34,10 @@ export function AddViewMenu({
   anchor: HTMLElement;
   /** The database whose tabs these are (left out of the other sources). */
   hostId: string;
+  hostTitle: string;
+  hostIcon: string | null;
+  /** The other data source of the open tab, if any: the grid's new views show it too. */
+  source?: ViewSource;
   views: DatabaseViewInfo[];
   actions: Actions;
   onSelect: (viewId: string) => void;
@@ -42,8 +50,8 @@ export function AddViewMenu({
     onSelect(view.id);
   };
   const addLayout = (type: ViewType) => {
-    const count = views.filter((v) => v.type === type && !v.source).length;
-    return add({ name: count ? `${viewTypeLabel(type)} ${count + 1}` : viewTypeLabel(type), type });
+    const count = views.filter((v) => v.type === type && v.source?.id === source?.id).length;
+    return add({ name: count ? `${viewTypeLabel(type)} ${count + 1}` : viewTypeLabel(type), type, ...(source ? { sourceId: source.id } : {}) });
   };
   return (
     <Popover anchor={anchor} onClose={onClose} width={picking ? 300 : 288}>
@@ -56,7 +64,12 @@ export function AddViewMenu({
         />
       ) : (
         <div data-add-view-menu>
-          <div className="px-2 pb-1.5 pt-1 text-xs font-medium text-neutral-500">{t("view.new")}</div>
+          <div className="flex min-w-0 items-center gap-1 px-2 pb-1.5 pt-1 text-xs font-medium text-neutral-500" data-add-view-target={source?.id ?? hostId}>
+            <span className="shrink-0">{t("view.new")}</span>
+            <span aria-hidden>·</span>
+            <span className="shrink-0">{pageIcon(source ? source.icon : hostIcon) ?? "🗃"}</span>
+            <span className="truncate text-neutral-700 dark:text-neutral-200">{pageTitle(source ? source.title : hostTitle)}</span>
+          </div>
           <div className="grid grid-cols-3 gap-0.5" role="group" aria-label={t("view.new")}>
             {VIEW_TYPES.map((type) => (
               <button

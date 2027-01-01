@@ -287,7 +287,9 @@ as in a database inside a page, and on phones.
 ![The "+" menu of the view tabs: a grid of layouts, then "Another data source"](screenshots/view-add-menu.png)
 
 The **+** after the view tabs opens a grid of layouts (table, board, list, gallery, calendar, timeline) for a new view
-of the database. Below it, **Another data source** adds a tab that shows **another database**, among the tabs of this
+of the database the open tab shows, named at the top of the menu: this database, or the other one of that tab.
+
+![On the Pantry tab, the "+" menu makes views of the Pantry database](screenshots/view-add-menu-source.png) Below it, **Another data source** adds a tab that shows **another database**, among the tabs of this
 one: recipes and the pantry side by side, say.
 
 ![Choosing the database the new tab shows, or making a new one](screenshots/view-source-picker.png)
