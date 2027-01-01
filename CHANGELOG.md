@@ -52,6 +52,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   removing anything. Several ticked rows can get a template at once from the selection bar. The template only fills
   empty cells: values, titles, icons and covers already set are kept. Locked rows and rows that can only be read are
   skipped.
+- The app-wide keyboard shortcuts can be changed (My account › Shortcuts): search and commands (Ctrl+K), showing or
+  hiding the sidebar (Ctrl+\\), today's note (Ctrl+Alt+J) and quick capture (Ctrl+Alt+N). Click a shortcut and press
+  the new keys, Delete removes it, and the arrow puts the default back. They are kept with the account, so they follow
+  you on every computer, and the menus and tips show yours. Ctrl+P can replace Ctrl+K, as in other tools; the
+  editor's own shortcuts (Ctrl+B, Ctrl+Z…) can't be taken.
+- Search finds an exact phrase between double quotes: `"tarte aux pommes"` only finds pages where those words follow
+  each other, in that order, while `tarte pommes` still finds every page with both words. A quote left open while
+  typing already searches the phrase; curly and « » quotes work too. This also applies to the search of mini-sites.
+- The Favorites, the spaces and "Shared with me" in the sidebar fold and unfold with a click on their name, and stay
+  that way on this device.
 
 ### Fixed
 

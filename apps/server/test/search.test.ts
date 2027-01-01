@@ -87,8 +87,29 @@ describe("search", () => {
 
   it("turns the input into a safe query", () => {
     expect(ftsQuery("Café  au lait")).toBe('"Café" "au" "lait"*');
-    expect(ftsQuery('a" OR b')).toBe('"a" "OR" "b"*');
+    expect(ftsQuery('a" OR b')).toBe('"a" "OR b"*');
+    expect(ftsQuery('"*) OR (')).toBe('"OR"*');
     expect(ftsQuery("--")).toBeNull();
+  });
+
+  it("finds an exact phrase between double quotes", async () => {
+    expect(ftsQuery('"a thing" else')).toBe('"a thing" "else"*');
+    expect(ftsQuery('tarte "aux pommes"')).toBe('"tarte" "aux pommes"');
+    expect(ftsQuery('"aux pom')).toBe('"aux pom"*');
+    expect(ftsQuery("\u201Caux pommes\u201D")).toBe('"aux pommes"');
+    expect(ftsQuery("« aux pommes »")).toBe('"aux pommes"');
+    const ws = await boris.personalWorkspace();
+    const exact = await boris.createPage(ws, "Recette");
+    setText(exact, "Une tarte aux pommes du jardin.");
+    const apart = await boris.createPage(ws, "Courses");
+    setText(apart, "Pommes, farine et une tarte pour dimanche.");
+    const ids = async (q: string) => (await search(boris, q)).map((r: { id: string }) => r.id).sort();
+    expect(await ids("tarte pommes")).toEqual([exact, apart].sort());
+    expect(await ids('"tarte aux pommes"')).toEqual([exact]);
+    expect(await ids('"tarte aux pom')).toEqual([exact]);
+    expect(await ids('"pommes tarte"')).toEqual([]);
+    // A closed phrase is matched whole: "pomme" is not "pommes".
+    expect(await ids('"aux pomme"')).toEqual([]);
   });
 });
 

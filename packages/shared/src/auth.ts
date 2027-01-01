@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { LOCALES, t, type Locale } from "./i18n/index.js";
 import { propertiesDisplaySchema, type PropertiesDisplay } from "./page-properties.js";
+import { shortcutsSchema, type ShortcutId } from "./shortcuts.js";
 
 /** A guest only sees the pages shared with them: no space of their own, no shared spaces, no directory, no tokens. */
 export const USER_ROLES = ["admin", "member", "guest"] as const;
@@ -123,6 +124,8 @@ export const updateMeInput = z
     pageProperties: propertiesDisplaySchema.optional(),
     nameNewPages: z.boolean().optional(),
     fullWidthPages: z.boolean().optional(),
+    /** The app-wide shortcuts changed from the defaults, all of them: those left out go back to their default. */
+    shortcuts: shortcutsSchema.optional(),
   })
   .strict();
 export type UpdateMeInput = z.infer<typeof updateMeInput>;
@@ -156,6 +159,8 @@ export interface PublicUser {
   nameNewPages: boolean;
   /** The pages and database rows they create start full width: off until the person turns it on. */
   fullWidthPages: boolean;
+  /** The app-wide keyboard shortcuts they changed (My account › Shortcuts); "" turns one off. See resolveShortcuts. */
+  shortcuts: Partial<Record<ShortcutId, string>>;
   createdAt: string;
 }
 

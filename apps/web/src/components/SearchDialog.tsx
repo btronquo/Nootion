@@ -18,20 +18,12 @@ import { useCloseOnBack } from "../lib/backClose";
 import { PageGlyph } from "../lib/icons";
 import { useUserDirectory, useWorkspaces } from "../lib/queries";
 import { useSession } from "../lib/session";
+import { useShortcut } from "../lib/shortcuts";
 import { currentActions, matchActions, recentActions, runAction, type Action } from "../lib/actions";
 
-/** Opens the command palette (search and actions) with Ctrl+K (Cmd+K on a Mac). */
+/** Opens the command palette (search and actions) with its shortcut, Ctrl+K (⌘K on a Mac) unless changed. */
 export function useSearchShortcut(open: () => void) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        open();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+  useShortcut("search", open);
 }
 
 /** The snippet with the matched words (between \u0001 and \u0002) highlighted. */
@@ -522,6 +514,7 @@ export function SearchDialog({ onClose, initial }: { onClose: () => void; initia
           <span>{t("search.hintChoose")}</span>
           <span>{t("palette.hintRun")}</span>
           <span>{t("palette.hintActions")}</span>
+          <span className="max-sm:hidden">{t("search.hintPhrase")}</span>
           <span className="max-sm:hidden">{t("search.hintClose")}</span>
         </div>
       </div>

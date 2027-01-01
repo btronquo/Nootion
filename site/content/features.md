@@ -76,10 +76,13 @@ See [Buttons and automations](../../docs/BUTTONS.md).
 
 ## Search
 
-- Full-text search in titles and content (Ctrl+K), accent-insensitive, limited to what each person can read.
+- Full-text search in titles and content (Ctrl+K), accent-insensitive, limited to what each person can read, with
+  exact phrases between double quotes (`"a thing"`).
 - Search inside attached files: PDFs, images and scans (OCR), text files.
 - Search inside database values, with filters and saved searches.
 - A **command palette** in the same box: type ">" for actions only.
+- **Keyboard shortcuts of your own** for search, the sidebar, today's note and quick capture (Ctrl+P instead of
+  Ctrl+K, for example), kept with your account.
 
 ## Sharing and security
 

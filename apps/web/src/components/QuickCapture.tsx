@@ -6,22 +6,14 @@ import { t, type CaptureInput, type PageSummary } from "@nootion/shared";
 import { api } from "../lib/api";
 import { useRefreshPages } from "../lib/queries";
 import { Button, CancelButton, Modal } from "./ui";
+import { isMac, shortcutText, useShortcut } from "../lib/shortcuts";
 
-export const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform);
-export const captureShortcutLabel = () => (isMac() ? "⌘⌥N" : "Ctrl Alt N");
+export { isMac };
+export const captureShortcutLabel = () => shortcutText("capture");
 
-/** Opens quick capture with Ctrl+Alt+N (Cmd+Option+N on a Mac). */
+/** Opens quick capture with its shortcut: Ctrl+Alt+N (Cmd+Option+N on a Mac) unless changed. */
 export function useCaptureShortcut(open: () => void) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.altKey && !e.shiftKey && e.code === "KeyN") {
-        e.preventDefault();
-        open();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+  useShortcut("capture", open);
 }
 
 function useCapture() {

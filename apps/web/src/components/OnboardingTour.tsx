@@ -30,6 +30,7 @@ import { useRefreshPages } from "../lib/queries";
 import { setTabsEnabled, useTabs } from "../lib/tabs";
 import { usePlugins } from "../plugins/registry";
 import { captureShortcutLabel, isMac } from "./QuickCapture";
+import { shortcutText } from "../lib/shortcuts";
 import { journalShortcutLabel, today, useDailyNotes } from "./Journal";
 import { Button, Rich, useClosing } from "./ui";
 import { PagePropertiesChoice } from "./PagePropertiesChoice";
@@ -44,7 +45,7 @@ function Key({ children }: { children: ReactNode }) {
   );
 }
 
-const paletteKey = () => (isMac() ? "⌘ K" : "Ctrl K");
+const paletteKey = () => shortcutText("search") || (isMac() ? "⌘ K" : "Ctrl K");
 
 /* ---------- Illustrations: small drawings of each feature, made of HTML so that they follow the theme ---------- */
 

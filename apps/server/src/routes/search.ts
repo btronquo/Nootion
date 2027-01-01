@@ -20,15 +20,31 @@ import { pages, savedSearches } from "../db/schema.js";
 import type { Db } from "../db/index.js";
 import { refreshCellsText } from "../search-index.js";
 
-/** FTS5 query from what the user typed: every word must appear, the last one may be unfinished. */
+/**
+ * FTS5 query from what the user typed: every word must appear, the last one may be unfinished. Words between double
+ * quotes ("a thing") must appear together, in that order; a quote left open is a phrase still being typed.
+ */
 export function ftsQuery(input: string): string | null {
-  const words = input
-    .normalize("NFC")
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean)
-    .slice(0, 12);
-  if (!words.length) return null;
-  return words.map((w, i) => `"${w}"${i === words.length - 1 ? "*" : ""}`).join(" ");
+  // Curly and angle quotes, as typed on phones or in French, count as double quotes.
+  const chunks = input.normalize("NFC").replace(/[\u201C\u201D\u201E\u00AB\u00BB]/g, '"').split('"');
+  const open = chunks.length % 2 === 0;
+  const parts: { words: string[]; quoted: boolean }[] = [];
+  let count = 0;
+  chunks.forEach((chunk, i) => {
+    const words = chunk.split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(0, 12 - count);
+    if (!words.length) return;
+    count += words.length;
+    if (i % 2 === 1) parts.push({ words, quoted: true });
+    else for (const w of words) parts.push({ words: [w], quoted: false });
+  });
+  if (!parts.length) return null;
+  return parts
+    .map((p, i) => {
+      // The last word may be unfinished, unless it ends a phrase whose quote is closed.
+      const prefix = i === parts.length - 1 && (!p.quoted || open);
+      return `"${p.words.join(" ")}"${prefix ? "*" : ""}`;
+    })
+    .join(" ");
 }
 
 const CANDIDATES = 300;

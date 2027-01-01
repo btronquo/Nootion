@@ -479,12 +479,50 @@ The graph only shows the pages and rows you can open. The [API](API.md) gives th
 Matching ignores accents and case, and the actions used most recently come first. Actions you can't do (editing a
 read-only page, for example) are not listed.
 
+## Keyboard shortcuts of your own
+
+![My account › Shortcuts, with Ctrl+P for search and commands](screenshots/custom-shortcuts.png)
+
+*My account › Shortcuts* lists the shortcuts that work everywhere in the app, and lets you change them:
+
+| Action | Default |
+| --- | --- |
+| Search and commands | Ctrl+K (⌘K on a Mac) |
+| Show or hide the sidebar | Ctrl+\\ (⌘\\) |
+| Today's note | Ctrl+Alt+J (⌃⌥J) |
+| Quick capture | Ctrl+Alt+N (⌘⌥N) |
+
+Click a shortcut, then press the new keys: a key with Ctrl, Alt or ⌘ (Shift can be added), or a function key alone
+(F1 to F19). **Esc** cancels, **Delete** leaves the action without a shortcut, and the arrow next to a changed shortcut
+puts the default back. A shortcut already given to another action is refused, as are those of the editor and text
+boxes (Ctrl+A, B, C, D, E, I, U, V, X, Y, Z…). Used to Ctrl+P for searching? Give it to *Search and commands*: the
+browser's printing then no longer opens with it, and pages are printed from their **⋯** menu.
+
+The shortcuts are kept with your account, so they are the same on every computer and in the desktop app, and the
+sidebar, the palette and the guided tour show yours. The editor's own shortcuts (bold, headings, moving blocks…) don't
+change.
+
+## Folding the sections of the sidebar
+
+![The sidebar with Favorites folded, only its name and an arrow left](screenshots/sidebar-fold.png)
+
+A click on the name of **Favorites**, of a space or of **Shared with me** in the sidebar folds it, leaving only its
+name, and a second click unfolds it. Each section stays as you left it on this device.
+
 ## Search
 
 Search looks in page titles and content, in attached files (PDF, images and scans, text files), and in the
 **values of databases**: searching "Dupont" also finds the invoice whose "Customer" cell says Dupont. Such a result
 shows the database and the row ("Invoices › INV-12"), with the matching cells under it ("Customer: Dupont · Status:
 Paid"). Text, number, select, status, person, link, e-mail, phone, file and ID columns are searched.
+
+![A search for "apple pie" between quotes, the phrase highlighted in the results](screenshots/search-exact-phrase.png)
+
+Words are found wherever they are on the page, in any order. Put words between **double quotes** to find them as an
+exact phrase: `"tarte aux pommes"` only finds the pages where these three words follow each other, in that order,
+while `tarte pommes` finds every page with both. A phrase and other words can be mixed (`"aux pommes" recette`), a
+quote left open already searches the phrase being typed, and the last word of a closed phrase must be whole
+(`"aux pomme"` doesn't find "aux pommes"). Curly quotes and « » work too. The search of mini-sites works the same way.
 
 ### Filters
 

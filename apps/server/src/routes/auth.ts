@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
 import type { FastifyPluginAsync, FastifyRequest } from "fastify";
-import { AVATAR_MAX_BYTES, deleteMeInput, loginInput, t, updateMeInput } from "@nootion/shared";
+import { AVATAR_MAX_BYTES, DEFAULT_SHORTCUTS, deleteMeInput, loginInput, t, updateMeInput, type ShortcutId } from "@nootion/shared";
 import { and, count, countDistinct, eq, inArray, ne } from "drizzle-orm";
 import { burnPasswordCheck, hashPassword, verifyPassword } from "../auth/password.js";
 import { deleteSession, deleteUserSessions, SESSION_COOKIE } from "../auth/sessions.js";
@@ -106,6 +106,12 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
     if (input.pageProperties !== undefined) set.pageProperties = input.pageProperties;
     if (input.nameNewPages !== undefined) set.nameNewPages = input.nameNewPages;
     if (input.fullWidthPages !== undefined) set.fullWidthPages = input.fullWidthPages;
+    if (input.shortcuts !== undefined) {
+      // Only the changes are kept, so that a later change of a default reaches those who kept it.
+      set.shortcuts = Object.fromEntries(
+        Object.entries(input.shortcuts).filter(([id, s]) => s !== undefined && s !== DEFAULT_SHORTCUTS[id as ShortcutId]),
+      ) as Partial<Record<ShortcutId, string>>;
+    }
     if (changesEmail) set.email = input.email;
     if (input.newPassword) set.passwordHash = await hashPassword(input.newPassword);
     const updated = Object.keys(set).length ? app.db.update(users).set(set).where(eq(users.id, user.id)).returning().get() : user;

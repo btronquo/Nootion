@@ -1,0 +1,1 @@
+ALTER TABLE `users` ADD `shortcuts` text DEFAULT '{}' NOT NULL;

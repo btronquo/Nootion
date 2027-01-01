@@ -14,6 +14,7 @@ import {
   Monitor,
   Moon,
   Palette,
+  Keyboard,
   Plug,
   Settings,
   ShieldCheck,
@@ -62,6 +63,7 @@ import { SectionCard, SectionNav, useCurrentSection, useScrollToHash, type NavSe
 import { askConfirm } from "../lib/confirm";
 import { PagePropertiesChoice } from "../components/PagePropertiesChoice";
 import { useNameNewPages } from "../lib/newPage";
+import { ShortcutSettings } from "../components/ShortcutSettings";
 
 /** The page's sections, in order: the menu on the left and the cards share these ids (links like /account#import). */
 const SECTIONS: (NavSection & { memberOnly?: boolean })[] = [
@@ -73,6 +75,7 @@ const SECTIONS: (NavSection & { memberOnly?: boolean })[] = [
   { id: "language", icon: Languages, label: () => t("account.nav.language") },
   { id: "appearance", icon: Palette, label: () => t("account.nav.appearance") },
   { id: "themes", icon: SwatchBook, label: () => t("account.nav.themes") },
+  { id: "shortcuts", icon: Keyboard, label: () => t("account.nav.shortcuts") },
   { id: "email", icon: Mail, label: () => t("account.nav.emails") },
   // A guest has no space to import into, and no tokens nor connected apps.
   { id: "import", icon: Import, label: () => t("account.nav.import"), memberOnly: true },
@@ -122,6 +125,9 @@ export function AccountPage() {
           <ThemeSection />
           <Section title={t("themes.title")} id="themes">
             <ColorThemes />
+          </Section>
+          <Section title={t("shortcuts.title")} id="shortcuts">
+            <ShortcutSettings />
           </Section>
           <EmailPrefsSection />
           {/* A guest has no space to import into, and no tokens nor connected apps. */}
