@@ -231,7 +231,7 @@ export function BulkEdit({
         {props.map((p) => (
           <button key={p.id} onClick={() => setPropId(p.id)} className={item}>
             <span className="text-neutral-500">
-              <PropertyIcon type={p.type} />
+              <PropertyIcon type={p.type} currency={p.config.currency} />
             </span>
             <span className="truncate">{p.name}</span>
           </button>
@@ -260,7 +260,7 @@ export function BulkEdit({
           </button>
         )}
         <span className="text-neutral-500">
-          <PropertyIcon type={prop.type} />
+          <PropertyIcon type={prop.type} currency={prop.config.currency} />
         </span>
         <span className="truncate font-medium">{prop.name}</span>
       </div>

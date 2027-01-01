@@ -46,7 +46,7 @@ export function PropertyLabel({ prop, onOpen }: { prop: DatabaseProperty; onOpen
   const inner = (
     <>
       <span className="mt-[3px] flex">
-        <PropertyIcon type={prop.type} size={14} />
+        <PropertyIcon type={prop.type} currency={prop.config.currency} size={14} />
       </span>
       <span className="line-clamp-2 min-w-0 break-words">{prop.name}</span>
     </>

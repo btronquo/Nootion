@@ -101,6 +101,39 @@ export function defaultStatusOptions(): SelectOption[] {
   ];
 }
 
+/**
+ * The currencies offered for currency columns and as the default of an account (ISO 4217). A column keeps any other
+ * code it was given (over the API).
+ */
+export const CURRENCIES = [
+  "EUR",
+  "USD",
+  "GBP",
+  "CHF",
+  "CAD",
+  "AUD",
+  "NZD",
+  "JPY",
+  "CNY",
+  "HKD",
+  "SGD",
+  "KRW",
+  "INR",
+  "BRL",
+  "MXN",
+  "ZAR",
+  "SEK",
+  "NOK",
+  "DKK",
+  "PLN",
+  "CZK",
+  "HUF",
+  "RON",
+  "TRY",
+  "ILS",
+] as const;
+export const currencySchema = z.string().regex(/^[A-Z]{3}$/);
+
 /** Longest description of a column, in characters. */
 export const PROPERTY_DESCRIPTION_MAX = 1000;
 
@@ -109,7 +142,7 @@ export const propertyConfigSchema = z
     /** select / multi_select / status */
     options: z.array(selectOptionSchema).max(500).optional(),
     /** currency: ISO 4217 code */
-    currency: z.string().regex(/^[A-Z]{3}$/).optional(),
+    currency: currencySchema.optional(),
     /** number / currency / percent */
     decimals: z.number().int().min(0).max(8).optional(),
     /** date */
@@ -275,6 +308,8 @@ export interface ViewConfig {
   frozenUntil?: string | null;
   /** The names beside the icons of the view's tools (filter, sort…), else the icons alone (default true). */
   toolLabels?: boolean;
+  /** The icon of the view's tab: an emoji, an uploaded icon or a library icon; else the icon of its layout. */
+  icon?: string | null;
 }
 
 export const viewConfigSchema = z
@@ -298,6 +333,7 @@ export const viewConfigSchema = z
     showHiddenCount: z.boolean().optional(),
     toolLabels: z.boolean().optional(),
     frozenUntil: z.string().min(1).max(64).nullable().optional(),
+    icon: z.string().max(64).nullable().optional(),
   })
   .passthrough();
 
@@ -432,6 +468,11 @@ export const updateViewInput = z.object({
   type: z.enum(VIEW_TYPES).optional(),
   config: viewConfigSchema.optional(),
   position: z.number().int().min(0).optional(),
+});
+
+/** The views of a database (or of a linked view), in their new order: all of them, each once. */
+export const reorderViewsInput = z.object({
+  viewIds: z.array(z.string().min(1).max(64)).min(1).max(500),
 });
 
 /** Where a linked view is: the page showing the database, and its block's `linkId` there. */

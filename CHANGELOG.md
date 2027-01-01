@@ -63,8 +63,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - The Favorites, the spaces and "Shared with me" in the sidebar fold and unfold with a click on their name, and stay
   that way on this device.
 
+- Databases: view tabs can be dragged to a new place, and each view can have its own icon (an emoji, a library icon or
+  an uploaded one), chosen beside its name in the tab's menu, which also has *Move left* and *Move right*. Over the
+  API, `PUT /api/databases/:id/views/order` puts the views in a new order.
+- Databases: a click on Filter or Sort hides the bar of filters and sorts under the tabs, and shows it again, without
+  turning them off; the buttons stay blue while they apply. The view's sorts show as a chip in that bar.
+- My account › Language › **Default currency**: the currency columns you create start in that currency, instead of
+  the euro. Currency columns can pick among 25 currencies.
+
 ### Fixed
 
+- The icon of a currency column follows its currency ($, £, ¥…) instead of always showing €.
 - The side panel, where a database row opens beside its page, comes back where you left it too (#131): going back or
   forward, from one row to another, after a reload and when changing tabs in the tab bar. It came back at the top. A row
   you open from its database still starts at the top.

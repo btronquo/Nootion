@@ -25,9 +25,11 @@ import {
   type PropertyType,
   PROPERTY_VISIBILITIES,
   PROPERTY_DESCRIPTION_MAX,
+  CURRENCIES,
   type PropertyVisibility,
 } from "@nootion/shared";
-import { colorLabel, CURRENCIES, OPTION_CLASSES, typeLabel } from "./format";
+import { colorLabel, OPTION_CLASSES, typeLabel } from "./format";
+import { useSession } from "../lib/session";
 import { useDatabase } from "./hooks";
 import { canMove, moveOption, placeOption } from "./optionOrder";
 import { useOptionDrag } from "./useOptionDrag";
@@ -97,6 +99,9 @@ export function PropertyMenu({
   const commitName = () => name.trim() && name.trim() !== prop.name && onRename(name.trim());
   const isNumeric = prop.type === "number" || prop.type === "currency" || prop.type === "percent" || prop.type === "formula";
   const isCurrency = prop.type === "currency" || (prop.type === "formula" && prop.config.formulaFormat === "currency");
+  // A code given over the API, not in the list, stays offered.
+  const currency = prop.config.currency ?? "EUR";
+  const currencies: readonly string[] = (CURRENCIES as readonly string[]).includes(currency) ? CURRENCIES : [currency, ...CURRENCIES];
   const field = "w-full rounded border border-neutral-200 bg-transparent px-2 py-1 outline-none focus:border-neutral-400 dark:border-neutral-700 dark:bg-neutral-900";
 
   return (
@@ -166,8 +171,8 @@ export function PropertyMenu({
       {isCurrency && (
         <label className="block">
           <span className="mb-0.5 block text-xs text-neutral-500">{t("property.currency")}</span>
-          <select className={field} value={prop.config.currency ?? "EUR"} onChange={(e) => onChangeConfig({ ...prop.config, currency: e.target.value })}>
-            {CURRENCIES.map((c) => (
+          <select className={field} value={currency} onChange={(e) => onChangeConfig({ ...prop.config, currency: e.target.value })}>
+            {currencies.map((c) => (
               <option key={c}>{c}</option>
             ))}
           </select>
@@ -611,6 +616,7 @@ function FormulaEditor({
   onChange: (config: PropertyConfig) => void;
   field: string;
 }) {
+  const defaultCurrency = useSession().user?.defaultCurrency ?? "EUR";
   const [expression, setExpression] = useState(prop.config.expression ?? "");
   const [help, setHelp] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
@@ -696,7 +702,7 @@ function FormulaEditor({
           value={prop.config.formulaFormat ?? "number"}
           onChange={(e) => {
             const formulaFormat = e.target.value as "number" | "currency" | "percent";
-            onChange({ ...prop.config, formulaFormat, ...(formulaFormat === "currency" && !prop.config.currency ? { currency: "EUR", decimals: 2 } : {}) });
+            onChange({ ...prop.config, formulaFormat, ...(formulaFormat === "currency" && !prop.config.currency ? { currency: defaultCurrency, decimals: 2 } : {}) });
           }}
         >
           {FORMATS.map((f) => (

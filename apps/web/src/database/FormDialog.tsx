@@ -248,7 +248,7 @@ export function FormDialog({ data, onClose }: { data: DatabaseData; onClose: () 
                   data-form-question-editor={q.propertyId}
                 >
                   <div className="flex items-center gap-1.5 text-xs text-neutral-500">
-                    <PropertyIcon type={prop.type} size={13} />
+                    <PropertyIcon type={prop.type} currency={prop.config.currency} size={13} />
                     <span className="min-w-0 flex-1 truncate">{prop.name}</span>
                     <button
                       type="button"

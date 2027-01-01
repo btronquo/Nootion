@@ -2,6 +2,7 @@ import { z } from "zod";
 import { LOCALES, t, type Locale } from "./i18n/index.js";
 import { propertiesDisplaySchema, type PropertiesDisplay } from "./page-properties.js";
 import { shortcutsSchema, type ShortcutId } from "./shortcuts.js";
+import { currencySchema } from "./databases.js";
 
 /** A guest only sees the pages shared with them: no space of their own, no shared spaces, no directory, no tokens. */
 export const USER_ROLES = ["admin", "member", "guest"] as const;
@@ -126,6 +127,7 @@ export const updateMeInput = z
     fullWidthPages: z.boolean().optional(),
     /** The app-wide shortcuts changed from the defaults, all of them: those left out go back to their default. */
     shortcuts: shortcutsSchema.optional(),
+    defaultCurrency: currencySchema.optional(),
   })
   .strict();
 export type UpdateMeInput = z.infer<typeof updateMeInput>;
@@ -161,6 +163,8 @@ export interface PublicUser {
   fullWidthPages: boolean;
   /** The app-wide keyboard shortcuts they changed (My account › Shortcuts); "" turns one off. See resolveShortcuts. */
   shortcuts: Partial<Record<ShortcutId, string>>;
+  /** The currency of the currency columns they create (ISO 4217): the euro until the person picks another. */
+  defaultCurrency: string;
   createdAt: string;
 }
 

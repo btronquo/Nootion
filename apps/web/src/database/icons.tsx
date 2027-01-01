@@ -1,8 +1,29 @@
-import { ArrowUpRight, Fingerprint, Loader, Phone, UserPen, MousePointerClick, AtSign, Calendar, CheckSquare, Clock, Euro, Hash, Link, List, Paperclip, Percent, Puzzle, Sigma, SquareFunction, Tag, Text, Type, User, UserCheck } from "lucide-react";
+import { ArrowUpRight, Banknote, DollarSign, Fingerprint, IndianRupee, JapaneseYen, PoundSterling, SwissFranc, TurkishLira, Loader, Phone, UserPen, MousePointerClick, AtSign, Calendar, CheckSquare, Clock, Euro, Hash, Link, List, Paperclip, Percent, Puzzle, Sigma, SquareFunction, Tag, Text, Type, User, UserCheck } from "lucide-react";
 import type { PropertyType } from "@nootion/shared";
 
-export function PropertyIcon({ type, size = 14 }: { type: PropertyType; size?: number }) {
-  const Icon = {
+/** The sign of a currency column, by its currency: the euro, the dollar… or a banknote for the others. */
+const CURRENCY_ICONS: Record<string, typeof Euro> = {
+  EUR: Euro,
+  USD: DollarSign,
+  CAD: DollarSign,
+  AUD: DollarSign,
+  NZD: DollarSign,
+  HKD: DollarSign,
+  SGD: DollarSign,
+  MXN: DollarSign,
+  GBP: PoundSterling,
+  JPY: JapaneseYen,
+  CNY: JapaneseYen,
+  CHF: SwissFranc,
+  INR: IndianRupee,
+  TRY: TurkishLira,
+};
+
+export const currencyIcon = (currency: string | undefined) => CURRENCY_ICONS[currency ?? "EUR"] ?? Banknote;
+
+/** The icon of a column's type; a currency column shows the sign of its `currency`. */
+export function PropertyIcon({ type, currency, size = 14 }: { type: PropertyType; currency?: string; size?: number }) {
+  const Icon = type === "currency" ? currencyIcon(currency) : {
     title: Type,
     text: Text,
     number: Hash,

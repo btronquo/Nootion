@@ -2,7 +2,8 @@
 
 This guide covers what goes beyond the basics of databases: opening rows in a side panel, moving cards on a board,
 public forms that add rows, sub-items and dependencies, hiding the properties of a row's page, covers from a file
-column, keyboard navigation in tables, filling cells by dragging and searching a view.
+column, keyboard navigation in tables, filling cells by dragging, searching a view, arranging the view tabs, hiding the
+bar of filters and sorts, and currencies.
 
 ## Opening a row in a side panel
 
@@ -250,3 +251,35 @@ as in a database inside a page, and on phones.
 - Escape, or the cross, empties the box and closes it. The search is not saved in the view: it is gone when the page
   is left.
 - A row added while searching stays shown, even if it doesn't match yet.
+
+## Arranging the view tabs
+
+![The view tabs of a recipes database, each with its own icon, one being dragged to a new place](screenshots/view-tabs-icons.png)
+
+- **Drag a tab** with the mouse to move it: a blue line shows where it will go, and Escape cancels. Tabs that wrap onto
+  several lines can be moved from one line to another. The menu of the open tab (click it again) also has *Move left*
+  and *Move right*, which work on a phone and with the keyboard.
+- **An icon for each view**: the button beside the view's name in the same menu opens the icon picker, with emojis, the
+  library of neutral icons and uploaded icons. *Back to the layout's icon* removes it.
+- The order and the icons belong to the view: everyone sees them. In a linked view, they are those of its own views.
+  Changing them takes the right to edit the database's views (or the page of a linked view).
+
+## Hiding the bar of filters and sorts
+
+![The bar under the view tabs with a sort chip and a filter chip](screenshots/filter-sort-bar.png)
+
+The filters and sorts of a view show as chips in a bar under its tabs: a sort is one chip (its column and direction, or
+"2 sorts"), which opens the sort settings. Once a view has filters, a click on **Filter** hides that bar, and another
+click shows it again; **Sort** does the same once it has sorts. The filters and sorts still apply while the bar is
+hidden, and the Filter and Sort buttons stay blue to say so. Whether the bar is hidden is kept on this device, for each
+view. New filters are added from *+ Filter* in the bar.
+
+## Currencies
+
+![My account, Language: the default currency set to GBP, British Pound](screenshots/default-currency.png)
+
+A currency column's header and property show the sign of its currency: €, $, £, ¥, the Swiss franc, the rupee or the
+lira, and a banknote for the others. The currency is chosen in the column's settings, among 25.
+
+**My account › Language › Default currency** sets the currency that the currency columns you create start in, and the
+formulas you show as a currency. Columns that already exist keep theirs.

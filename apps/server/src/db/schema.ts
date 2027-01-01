@@ -44,6 +44,8 @@ export const users = sqliteTable(
     fullWidthPages: integer("full_width_pages", { mode: "boolean" }).notNull().default(false),
     // The app-wide keyboard shortcuts this person changed, by action ("search": "Mod+P"); "" turns one off.
     shortcuts: text("shortcuts", { mode: "json" }).$type<Partial<Record<ShortcutId, string>>>().notNull().default({}),
+    // The currency of the currency columns this person creates (ISO 4217).
+    defaultCurrency: text("default_currency").notNull().default("EUR"),
     // How the properties of database rows opened as pages show for this person, unless a page chooses for everyone.
     pageProperties: text("page_properties", { enum: ["shown", "collapsed", "hidden"] })
       .notNull()

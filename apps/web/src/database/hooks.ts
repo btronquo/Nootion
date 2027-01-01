@@ -233,6 +233,20 @@ export function useDatabaseActions(id: string, owner?: ViewOwner | null) {
     onError: (err) => alert(err instanceof Error ? err.message : String(err)),
   });
 
+  /** Puts the view tabs in this order (all of them). */
+  const reorderViews = useMutation({
+    mutationFn: (viewIds: string[]) => api(`/databases/${id}/views/order`, { method: "PUT", body: { viewIds } }),
+    onMutate: (viewIds) =>
+      patch((d) => ({
+        ...d,
+        views: viewIds.map((vid) => d.views.find((v) => v.id === vid)).filter((v): v is DatabaseViewInfo => !!v).map((v, position) => ({ ...v, position })),
+      })),
+    onError: (err) => {
+      alert(err instanceof Error ? err.message : String(err));
+      return refresh();
+    },
+  });
+
   const deleteView = useMutation({
     mutationFn: (viewId: string) => api(`/databases/${id}/views/${viewId}`, { method: "DELETE" }),
     onMutate: (viewId) => patch((d) => ({ ...d, views: d.views.filter((v) => v.id !== viewId) })),
@@ -246,7 +260,7 @@ export function useDatabaseActions(id: string, owner?: ViewOwner | null) {
     onError: (err) => alert(err instanceof Error ? err.message : String(err)),
   });
 
-  return { setStructure, updateCell, updateRows, addRow, insertRow, duplicateRow, moveRow, setRowIcon, deleteRows, addProperty, duplicateProperty, updateProperty, deleteProperty, updateView, createView, deleteView, refresh };
+  return { setStructure, updateCell, updateRows, addRow, insertRow, duplicateRow, moveRow, setRowIcon, deleteRows, addProperty, duplicateProperty, updateProperty, deleteProperty, updateView, createView, reorderViews, deleteView, refresh };
 }
 
 const VIEW_KEY = "nootion-view-";

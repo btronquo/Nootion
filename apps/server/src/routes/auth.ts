@@ -112,6 +112,7 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
         Object.entries(input.shortcuts).filter(([id, s]) => s !== undefined && s !== DEFAULT_SHORTCUTS[id as ShortcutId]),
       ) as Partial<Record<ShortcutId, string>>;
     }
+    if (input.defaultCurrency !== undefined) set.defaultCurrency = input.defaultCurrency;
     if (changesEmail) set.email = input.email;
     if (input.newPassword) set.passwordHash = await hashPassword(input.newPassword);
     const updated = Object.keys(set).length ? app.db.update(users).set(set).where(eq(users.id, user.id)).returning().get() : user;

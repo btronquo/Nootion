@@ -49,7 +49,9 @@ See [Writing and finding](../../docs/EDITOR.md).
 
 - **Typed columns**: text, number, currency, percent and progress bars, dates, select, status, checkbox, link, e-mail,
   phone, person, files, numbered IDs, created and edited times and authors.
-- **Six views**, each with its own filters, sorts and groups: table, board, list, gallery, calendar and timeline.
+- **Six views**, each with its own filters, sorts and groups: table, board, list, gallery, calendar and timeline. Their
+  tabs take an icon each and move by dragging; the bar of filters and sorts hides with a click.
+- **Currencies** with their own sign, and a default currency for each account.
 - **Covers as data**: a file column can give every row its cover, on its page, its gallery card and public pages.
 - **Relations** both ways, **rollups** and **formulas**, with an editor that checks them as you type.
 - **Sub-items and dependencies**, drawn as arrows on the timeline.
