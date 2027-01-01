@@ -3,6 +3,122 @@
 Traduzione delle note di versione di [CHANGELOG.md](../CHANGELOG.md), mostrata nella finestra «Novità di Nootion» dopo un
 aggiornamento. Una versione assente da questo file viene mostrata in inglese.
 
+## [6.5.0] - 2027-01-01
+
+### Added
+
+- Le schede delle viste di un database possono mostrare un altro database: il «+» dopo le schede apre una griglia di
+  layout, poi *Altra fonte di dati*, per aggiungere una scheda che mostra un database esistente dello spazio, o uno
+  nuovo creato accanto. Su una scheda del genere, la griglia crea viste del database che mostra, indicato in cima al
+  menu. La scheda ha il suo layout, la sua icona, i suoi filtri e ordinamenti; le sue righe e colonne sono quelle
+  dell'altro database, modificate con i permessi che si hanno lì. Chi non può aprire quel database non vede la scheda,
+  che si nasconde anche mentre quel database è nel cestino e sui link pubblici che non lo pubblicano. L'API REST
+  (`sourceId`, `newSource`) e gli strumenti MCP (`dataSource`) lo fanno anche loro.
+- Gli assistenti collegati via MCP possono aggiungere file a una pagina (#153): lo strumento `attach_file` carica
+  un'immagine, uno screenshot, un PDF, un suono o qualsiasi documento, in base64 o come URL `data:`, e lo mostra alla
+  fine della pagina (un'immagine, un lettore o un blocco file), oppure lo carica soltanto e restituisce il Markdown per
+  collocarlo altrove. Vale il limite di caricamento del server, e le connessioni in sola lettura non hanno lo strumento.
+- Gli assistenti collegati via MCP possono annullare i propri errori (#154): `list_trash` e `restore_page` riportano
+  una pagina, un database o una riga messi nel cestino, con le loro sottopagine; `list_page_history` elenca le versioni
+  di una pagina, `read_page` ne legge una precedente con il suo `versionId`, e `restore_page_version` la ripristina. Il
+  contenuto attuale viene prima salvato nella cronologia, e la versione ripristinata porta il nome dell'agente. Tramite
+  l'API REST, i token possono elencare il cestino di uno spazio (`GET /api/workspaces/:id/trash`), e la lettura di una
+  versione la fornisce anche in Markdown.
+- Gli assistenti collegati via MCP possono partecipare a una revisione con i commenti (#154): `list_comments` legge le
+  discussioni di una pagina, `add_comment` commenta una pagina o risponde in una discussione, e `resolve_comment` ne
+  risolve una, cosa che gli agenti fanno solo su richiesta, perché un'osservazione non sparisca prima che tu abbia
+  controllato la modifica. Un commento scritto o una discussione risolta con un token mostra *via Claude* (il nome del
+  token) accanto al nome della persona, nell'app e tramite l'API (`agent`, `resolvedByAgent`).
+- Gli assistenti collegati via MCP possono rimodellare un database, non solo riempirlo (#155): `add_column` aggiunge una
+  colonna (con opzioni, descrizione, formula o prefisso), `update_column` ne rinomina una, ne cambia la descrizione o
+  la formula, e aggiunge, rinomina o ricolora opzioni mantenendo le altre e le celle che le usano; `create_view`,
+  `update_view` e `delete_view` gestiscono le viste con filtri, ordinamenti, raggruppamento e colonne nascoste, indicati
+  per nome di colonne e opzioni, e `get_database` ora mostra queste impostazioni. `duplicate_row` copia una riga subito
+  dopo di essa, `move_database_row` riordina le righe e `add_database_row` accetta la riga dopo cui mettere quella
+  nuova. Un database bloccato mantiene colonne e viste.
+- Gli assistenti collegati via MCP possono eliminare una colonna (`delete_column`), cambiarne il tipo o togliere
+  opzioni (`update_column`), il che può cancellare valori per sempre (#155). Lo strumento prima rifiuta e dice quante
+  celle verrebbero svuotate o convertite, e gli agenti devono chiederti prima di richiamarlo con `confirm: true`; una
+  colonna senza valori viene eliminata subito. Tramite l'API REST, `PATCH` e
+  `DELETE /api/databases/:id/properties/:propId` accettano una prova che dice lo stesso senza cambiare nulla.
+- Sul telefono, le celle aprono le loro scelte in un pannello che sale dal basso dello schermo (#157): le celle di
+  selezione, selezione multipla, stato, persona e relazione mostrano un elenco a tutta larghezza con righe grandi,
+  senza aprire prima la tastiera. Un tocco sceglie un'opzione singola e chiude il pannello; Fatto chiude una selezione
+  multipla. La ricerca compare solo da 9 opzioni, e una riga «Nuova opzione» ne crea una. Le relazioni tengono la
+  ricerca in vista, senza focus. Le celle di data e di file si aprono nello stesso pannello, con righe e pulsanti
+  grandi, e il selettore di date del telefono si apre solo quando si tocca una data. Su computer e tablet non cambia
+  nulla.
+- Database: una colonna di file può dare a ogni riga la sua copertina (#164). Spunta *Usa come copertina* nel menu
+  della colonna, e la prima immagine della cella di ogni riga diventa la copertina della sua pagina, della sua scheda
+  nella galleria e della sua pagina pubblica; i PDF e gli altri file vengono saltati. La copertina segue la colonna
+  ogni volta che l'immagine cambia. Una riga la cui cella non ha immagini mantiene la copertina messa sulla sua pagina
+  (o, in una galleria, la prima immagine del suo contenuto), e togliere la spunta riporta tutte le copertine messe a
+  mano. Al massimo una colonna di file ha l'opzione.
+- Database: un modello di riga si può applicare a righe già esistenti (#165), per esempio righe importate da altri
+  strumenti. Una riga vuota propone i modelli del suo database sotto le sue proprietà, quello predefinito per primo;
+  una riga con contenuto li trova nel menu della sua pagina o nel menu della riga, e il contenuto del modello va dopo
+  il suo, senza togliere nulla. Più righe spuntate possono ricevere un modello insieme dalla barra di selezione. Il
+  modello riempie solo le celle vuote: valori, titoli, icone e copertine già impostati vengono mantenuti. Le righe
+  bloccate e quelle in sola lettura vengono saltate.
+- Le scorciatoie da tastiera dell'app si possono cambiare (Il mio account › Scorciatoie): ricerca e comandi (Ctrl+K),
+  mostrare o nascondere la barra laterale (Ctrl+\\), la nota di oggi (Ctrl+Alt+J) e l'annotazione rapida (Ctrl+Alt+N).
+  Fai clic su una scorciatoia e premi i nuovi tasti, Canc la toglie, e la freccia rimette quella predefinita. Sono
+  salvate con l'account, quindi ti seguono su ogni computer, e i menu e i suggerimenti mostrano le tue. Ctrl+P può
+  sostituire Ctrl+K, come in altri strumenti; le scorciatoie dell'editor (Ctrl+B, Ctrl+Z…) non si possono usare.
+- La ricerca trova una frase esatta tra virgolette dritte: `"torta di mele"` trova solo le pagine in cui queste parole
+  si susseguono, in quest'ordine, mentre `torta mele` trova ancora ogni pagina con entrambe le parole. Una virgoletta
+  lasciata aperta mentre si scrive cerca già la frase; funzionano anche le virgolette tipografiche e « ». Vale anche
+  per la ricerca dei mini-siti.
+- I Preferiti, gli spazi e «Condiviso con me» nella barra laterale si chiudono e si aprono con un clic sul loro nome, e
+  restano così su questo dispositivo.
+- Database: le schede delle viste si trascinano in un nuovo posto, e ogni vista può avere la sua icona (un'emoji,
+  un'icona della libreria o una caricata), scelta accanto al suo nome nel menu della scheda, che ha anche *Sposta a
+  sinistra* e *Sposta a destra*. Tramite l'API, `PUT /api/databases/:id/views/order` mette le viste in un nuovo ordine.
+- Database: un clic su Filtra o Ordina nasconde la barra dei filtri e degli ordinamenti sotto le schede, e la mostra di
+  nuovo, senza disattivarli; i pulsanti restano blu finché si applicano. Gli ordinamenti della vista compaiono come
+  etichetta in quella barra.
+- Il mio account › Lingua › **Valuta predefinita**: le colonne di valuta che crei partono in quella valuta, invece che
+  in euro. Le colonne di valuta offrono 25 valute.
+- Un quarto livello di titoli, *Titolo molto piccolo*: dal menu «/», `####` seguito da uno spazio, Ctrl+Alt+4, o il
+  menu «Trasforma in» di un blocco, anche come titolo a scomparsa di livello 4. Il Markdown e l'HTML importati
+  (importazioni da altri strumenti, API, MCP) mantengono i loro titoli di quarto livello, che diventavano di livello 3,
+  e quelli più profondi diventano di livello 4.
+- Più blocchi selezionati si possono trasformare insieme: il menu della loro maniglia offre ora «Trasforma in», per
+  testo, titoli, elenchi, citazioni, riquadri in evidenza o codice, in un unico passo che Ctrl+Z annulla. Trasformati in
+  elenco, diventano le voci di un unico elenco; ognuno mantiene il suo colore e i suoi link, e restano selezionati.
+- Un database in una pagina si può trasformare in una tabella semplice, dal menu del suo blocco (**Trasforma in
+  tabella semplice**): una riga di intestazione con i nomi delle colonne, poi una riga per ogni riga del database con
+  il testo delle sue celle, nell'ordine e con le colonne della vista mostrata. Viene confermato prima, perché viste,
+  filtri, tipi di colonna e il contenuto della pagina di ogni riga non vengono portati, e il database va nel cestino,
+  da cui si può ripristinare. Anche una vista collegata diventa una tabella, ma lascia il suo database dov'è.
+
+### Changed
+
+- Sul telefono, una riga di database si apre come pagina invece che in un pannello laterale che copriva tutto lo
+  schermo con meno di quanto ha la pagina (#156). Un link copiato su un computer con `?peek=` apre anch'esso la pagina
+  della riga, con il database dietro, così tornando indietro si ritorna lì.
+
+### Fixed
+
+- Trasformare una colonna di testo in una colonna di data non cancella più le date che non sapeva leggere (#163). Le
+  date scritte per esteso, come le esportano altri strumenti («18 ottobre 2018», «October 18, 2018 3:00 PM»), vengono
+  capite nelle cinque lingue dell'interfaccia, con giorno della settimana, ora o fine di un periodo; «03/15/2026» si
+  legge con il mese per primo quando le date della colonna si possono leggere solo così. Senza anno non si inventa
+  nulla. Prima di ogni cambio di tipo, la conferma dice ora quanti valori, su quanti, non si possono convertire e
+  verrebbero cancellati. I fogli di calcolo importati come database leggono le date allo stesso modo.
+- L'icona di una colonna di valuta segue la sua valuta ($, £, ¥…) invece di mostrare sempre €.
+- Un testo evidenziato su più righe non torna più a una sola riga quando si fa clic sulla maniglia (⋮⋮) di una di
+  esse: i blocchi che copre vengono selezionati, e il menu agisce su tutti.
+- Il pannello laterale, dove una riga di database si apre accanto alla sua pagina, torna anche dove l'avevi lasciato
+  (#131): andando indietro o avanti, da una riga all'altra, dopo un ricaricamento e cambiando scheda nella barra delle
+  schede. Tornava in cima. Una riga aperta dal suo database parte sempre dalla cima.
+- Un blocco trascinato può arrivare in cima o in fondo a una pagina lunga: la pagina scorre quando il puntatore si
+  avvicina al suo bordo superiore o inferiore, più veloce quanto più è vicino, e con la rotella del mouse dove il
+  browser lo consente.
+- Blocchi di codice: *A capo automatico* mostra la sua etichetta nella barra del blocco, la barra di scorrimento
+  orizzontale di un blocco lungo compare finché il mouse è sopra il codice, e selezionare oltre il bordo sinistro o
+  destro lo fa scorrere.
+
 ## [6.4.0] - 2026-12-27
 
 ### Added

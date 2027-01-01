@@ -10,7 +10,7 @@ import {
 } from "react";
 import { useLocation } from "react-router-dom";
 import { ChevronsLeft, ChevronsRight, Menu } from "lucide-react";
-import { isMac } from "./QuickCapture";
+import { shortcutText, useShortcut } from "../lib/shortcuts";
 import { useScrollMemory } from "../lib/scrollMemory";
 import { t } from "@nootion/shared";
 
@@ -115,17 +115,8 @@ export function SidebarLayout({
       return !c;
     });
   }, []);
-  // Ctrl+\ (⌘\ on a Mac), as in Notion.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "\\") {
-        e.preventDefault();
-        toggle();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [toggle]);
+  // Ctrl+\ (⌘\ on a Mac) unless changed in My account › Shortcuts.
+  useShortcut("sidebar", toggle);
   // Leaving it hides it a moment later, so that the mouse can go from the button to the sidebar.
   const peek = useCallback((on: boolean) => {
     window.clearTimeout(hideTimer.current);
@@ -237,7 +228,7 @@ export function SidebarLayout({
         >
           <button
             onClick={toggle}
-            title={`${collapsed ? t("sidebar.dock") : t("sidebar.collapse")} (${isMac() ? "⌘" : "Ctrl+"}\\)`}
+            title={`${collapsed ? t("sidebar.dock") : t("sidebar.collapse")}${shortcutText("sidebar") ? ` (${shortcutText("sidebar")})` : ""}`}
             aria-label={collapsed ? t("sidebar.dock") : t("sidebar.collapse")}
             data-sidebar-toggle
             className="absolute top-3 right-2 z-10 hidden rounded-md bg-neutral-50 p-1 text-neutral-500 opacity-0 transition-opacity group-hover/sidebar:opacity-100 hover:bg-neutral-200 focus-visible:opacity-100 md:block dark:bg-neutral-950 dark:hover:bg-neutral-800"
@@ -258,7 +249,7 @@ export function SidebarLayout({
             aria-valuemax={MAX_WIDTH}
             aria-valuenow={width}
             tabIndex={0}
-            title={`${collapsed ? t("sidebar.edgeDock") : t("sidebar.edgeClose", { keys: `${isMac() ? "⌘" : "Ctrl+"}\\` })}\n${t("sidebar.edgeResize")}`}
+            title={`${collapsed ? t("sidebar.edgeDock") : shortcutText("sidebar") ? t("sidebar.edgeClose", { keys: shortcutText("sidebar") }) : t("sidebar.collapse")}\n${t("sidebar.edgeResize")}`}
             onPointerDown={onHandleDown}
             onKeyDown={onHandleKey}
             data-sidebar-resize

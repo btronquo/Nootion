@@ -197,7 +197,7 @@ function element(el: HTMLElement, marks: Mark[], o: HtmlInOptions): ProseMirrorN
     case "h5":
     case "h6": {
       const content = toInline(children());
-      return [{ type: "heading", attrs: { level: Math.min(3, Number(tag[1])) }, ...(content.length ? { content } : {}) }];
+      return [{ type: "heading", attrs: { level: Math.min(4, Number(tag[1])) }, ...(content.length ? { content } : {}) }];
     }
     case "ul":
     case "ol":
@@ -295,7 +295,7 @@ function anchor(el: HTMLElement, marks: Mark[], o: HtmlInOptions): ProseMirrorNo
 }
 
 /** A file of the import as a block: an image, a video, a sound, or the file. */
-function fileBlock(file: ImportedFile, alt = ""): ProseMirrorNode {
+export function fileBlock(file: ImportedFile, alt = ""): ProseMirrorNode {
   if (IMAGE_TYPES.test(file.mimeType)) return { type: "image", attrs: { src: file.url, alt: alt || null } };
   if (VIDEO_TYPES.test(file.mimeType)) return { type: "video", attrs: { src: file.url } };
   if (isPlayableAudio(file.mimeType, file.name)) return { type: "audio", attrs: { src: file.url, name: file.name } };

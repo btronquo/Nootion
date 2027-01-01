@@ -15,6 +15,10 @@ const MAX_ENTRIES = 200;
 /** Where each tab of the tab bar was, on this device: tabs come back when the app is opened again. */
 const TABS_KEY = "nootion-tab-scroll";
 
+/** What scrolls on its own: the page, or the row opened beside it, whose places are kept under the same ids, marked. */
+type Part = "" | " peek";
+const PARTS: Part[] = ["", " peek"];
+
 /** Reads places written by `write`, dropping what doesn't look like one. */
 export function parsePlaces(json: string | null): Map<string, Place> {
   try {
@@ -53,7 +57,7 @@ function write() {
   try {
     sessionStorage.setItem(HISTORY_KEY, formatPlaces(new Map([...positions].slice(-MAX_ENTRIES))));
     const open = new Set(getTabs().tabs.map((tab) => tab.id));
-    for (const id of tabPlaces.keys()) if (!open.has(id)) tabPlaces.delete(id);
+    for (const id of tabPlaces.keys()) if (!open.has(id.split(" ")[0]!)) tabPlaces.delete(id);
     if (tabPlaces.size) localStorage.setItem(TABS_KEY, formatPlaces(tabPlaces));
     else localStorage.removeItem(TABS_KEY);
   } catch {
@@ -61,19 +65,22 @@ function write() {
   }
 }
 
-function keep(key: string, path: string, top: number) {
+function keep(key: string, part: Part, path: string, top: number) {
   // Put last: the oldest entries go first.
-  positions.delete(key);
-  positions.set(key, { path, top });
-  const place = shownTab?.key === key ? tabPlaces.get(shownTab.id) : undefined;
-  if (place) place.top = top;
+  positions.delete(key + part);
+  positions.set(key + part, { path, top });
+  if (shownTab?.key === key) tabPlaces.set(shownTab.id + part, { path, top });
   writing ??= window.setTimeout(write, 300);
 }
 
 /** The tab bar tells which tab shows the page on screen, once the page is there. */
 export function tabShows(id: string, path: string, key: string) {
   shownTab = { id, key };
-  tabPlaces.set(id, { path, top: positions.get(key)?.top ?? 0 });
+  tabPlaces.set(id, { path, top: 0 });
+  for (const part of PARTS) {
+    const place = positions.get(key + part);
+    if (place) tabPlaces.set(id + part, { ...place });
+  }
   writing ??= window.setTimeout(write, 300);
 }
 
@@ -112,13 +119,63 @@ export function arrivalScroll(arrival: {
   return samePage ? null : 0;
 }
 
+/**
+ * Puts what scrolls at `target` (null leaves it where it is), then tells each position the person scrolls to. Returns
+ * what stops it.
+ */
+function follow(el: HTMLElement, target: number | null, moved: (top: number) => void) {
+  // While the page is being put back, its scrolling is not the person's and isn't remembered.
+  let frame = 0;
+  const remember = () => {
+    if (!frame) moved(el.scrollTop);
+  };
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    for (const name of TAKES_OVER) window.removeEventListener(name, stop, true);
+  };
+
+  // At once: it scrolls smoothly by default, and the page would be seen running down from the top.
+  const jump = (top: number) => el.scrollTo({ top, behavior: "instant" });
+  if (target !== null) jump(target);
+  if (target) {
+    moved(target);
+    const start = performance.now();
+    let height = el.scrollHeight;
+    let since = start;
+    const hold = (now: number) => {
+      if (el.scrollHeight !== height) {
+        height = el.scrollHeight;
+        since = now;
+      }
+      if (Math.abs(el.scrollTop - target) > 1) jump(target);
+      const reached = Math.abs(el.scrollTop - target) <= 1;
+      if ((reached && now - since > SETTLED_MS) || now - start > GIVE_UP_MS) return stop();
+      frame = requestAnimationFrame(hold);
+    };
+    frame = requestAnimationFrame(hold);
+    for (const name of TAKES_OVER) window.addEventListener(name, stop, { capture: true, passive: true });
+  } else remember();
+
+  el.addEventListener("scroll", remember, { passive: true });
+  window.addEventListener("pagehide", write);
+  return () => {
+    window.removeEventListener("pagehide", write);
+    stop();
+    el.removeEventListener("scroll", remember);
+  };
+}
+
+/** The tab chosen to come here, if one was. */
+const chosenTab = (state: unknown) => (state as { scrollTab?: string } | null)?.scrollTab;
+
 /** Going back or forward, reloading or choosing a tab shows the page where it was left; a link opens it at the top. */
 export function useScrollMemory(ref: RefObject<HTMLElement | null>) {
   const location = useLocation();
   const type = useNavigationType();
   const { key, pathname, search, hash } = location;
   const path = pathname + search;
-  const tabId = (location.state as { scrollTab?: string } | null)?.scrollTab;
+  const tabId = chosenTab(location.state);
   const shown = useRef<{ pathname: string; hash: string } | null>(null);
 
   useLayoutEffect(() => {
@@ -135,46 +192,35 @@ export function useScrollMemory(ref: RefObject<HTMLElement | null>) {
       saved: topAt(positions.get(key), path),
       tab: tabId ? topAt(tabPlaces.get(tabId), path) : undefined,
     });
-
-    // While the page is being put back, its scrolling is not the person's and isn't remembered.
-    let frame = 0;
-    const remember = () => {
-      if (!frame) keep(key, path, el.scrollTop);
-    };
-    const stop = () => {
-      cancelAnimationFrame(frame);
-      frame = 0;
-      for (const name of TAKES_OVER) window.removeEventListener(name, stop, true);
-    };
-
-    // At once: <main> scrolls smoothly by default, and the page would be seen running down from the top.
-    const jump = (top: number) => el.scrollTo({ top, behavior: "instant" });
-    if (target !== null) jump(target);
-    if (target) {
-      keep(key, path, target);
-      const start = performance.now();
-      let height = el.scrollHeight;
-      let since = start;
-      const hold = (now: number) => {
-        if (el.scrollHeight !== height) {
-          height = el.scrollHeight;
-          since = now;
-        }
-        if (Math.abs(el.scrollTop - target) > 1) jump(target);
-        const reached = Math.abs(el.scrollTop - target) <= 1;
-        if ((reached && now - since > SETTLED_MS) || now - start > GIVE_UP_MS) return stop();
-        frame = requestAnimationFrame(hold);
-      };
-      frame = requestAnimationFrame(hold);
-      for (const name of TAKES_OVER) window.addEventListener(name, stop, { capture: true, passive: true });
-    } else remember();
-
-    el.addEventListener("scroll", remember, { passive: true });
-    window.addEventListener("pagehide", write);
-    return () => {
-      window.removeEventListener("pagehide", write);
-      stop();
-      el.removeEventListener("scroll", remember);
-    };
+    return follow(el, target, (top) => keep(key, "", path, top));
   }, [ref, key, path, pathname, hash, type, tabId]);
+}
+
+/**
+ * The same for the side panel, which scrolls on its own over the page: the row `id` comes back where it was left. The
+ * panel must be mounted anew for each row.
+ */
+export function usePeekScrollMemory(ref: RefObject<HTMLElement | null>, id: string) {
+  const location = useLocation();
+  const type = useNavigationType();
+  const { key } = location;
+  const tabId = chosenTab(location.state);
+  /** The entry of the history the panel was last seen at: another one, and the row was already on screen. */
+  const shown = useRef<string | null>(null);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const samePage = shown.current !== null && shown.current !== key;
+    shown.current = key;
+    const target = arrivalScroll({
+      type,
+      samePage,
+      sameHash: true,
+      hash: "",
+      saved: topAt(positions.get(`${key} peek`), id),
+      tab: tabId ? topAt(tabPlaces.get(`${tabId} peek`), id) : undefined,
+    });
+    return follow(el, target, (top) => keep(key, " peek", id, top));
+  }, [ref, id, key, type, tabId]);
 }

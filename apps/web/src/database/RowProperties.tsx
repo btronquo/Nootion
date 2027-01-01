@@ -20,7 +20,8 @@ import { sendOrQueue, useOfflineQueue, withQueuedRow } from "../lib/offline";
 import { Cell } from "./Cell";
 import { PropertyIcon } from "./icons";
 import { newOption } from "./OptionPicker";
-import { t } from "@nootion/shared";
+import { coverPropertyOf, t } from "@nootion/shared";
+import { keys } from "../lib/queries";
 import { RowStructure } from "./subItems";
 import { Popover } from "./Popover";
 import { useSession } from "../lib/session";
@@ -45,7 +46,7 @@ export function PropertyLabel({ prop, onOpen }: { prop: DatabaseProperty; onOpen
   const inner = (
     <>
       <span className="mt-[3px] flex">
-        <PropertyIcon type={prop.type} size={14} />
+        <PropertyIcon type={prop.type} currency={prop.config.currency} size={14} />
       </span>
       <span className="line-clamp-2 min-w-0 break-words">{prop.name}</span>
     </>
@@ -121,8 +122,12 @@ export function RowProperties({
       qc.setQueryData<RowData>(key, (d) => (d ? { ...d, row: { ...d.row, values: { ...d.row.values, [propId]: value } } } : d)),
     onSuccess: (res) => res && qc.setQueryData<RowData>(key, (d) => (d ? { ...d, row: res.row, related: { ...d.related, ...res.related }, people: { ...d.people, ...res.people } } : d)),
     onError: (err) => alert(err instanceof Error ? err.message : String(err)),
-    // Relations and rollups can show this row in other databases too.
-    onSettled: () => qc.invalidateQueries({ queryKey: ["database"] }),
+    // Relations and rollups can show this row in other databases too; the cover column gives the page its cover.
+    onSettled: (_res, _err, { propId }) =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: ["database"] }),
+        ...(coverPropertyOf(q.data?.properties ?? [])?.id === propId ? [qc.invalidateQueries({ queryKey: keys.page(rowId) })] : []),
+      ]),
   });
 
   const setVisibility = useMutation({

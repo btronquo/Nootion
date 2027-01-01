@@ -11,6 +11,7 @@ import {
   moveRowInput,
   updatePropertyInput,
   updateViewInput,
+  reorderViewsInput,
   createViewInput,
   STRUCTURAL_TYPES,
   renameFormulaReference,
@@ -29,13 +30,14 @@ import {
   viewOwnerSchema,
   type DatabaseData,
   type ViewOwner,
+  isEmptyCell,
 } from "@nootion/shared";
 import { and, eq, inArray, isNull, max } from "drizzle-orm";
 import { databaseProperties, databaseViews, pages } from "../db/schema.js";
 import { HttpError, notFound, parseBody, requireUser } from "../http.js";
 import { CAN_CREATE_ROOT_PAGES, getPageRole, requirePageRole, requireWorkspaceRole } from "../permissions.js";
 import { nextPosition } from "../pages.js";
-import { copyTree } from "../templates.js";
+import { copyTree, copyTreeWithProps } from "../templates.js";
 import { readContent, writeContent, type ProseMirrorNode } from "../collab.js";
 import { recordAgentVersion } from "../history.js";
 import { API_MARKDOWN, checkContent, parseMarkdown } from "../markdown-in.js";
@@ -50,6 +52,8 @@ import {
   listProperties,
   listRowPages,
   findView,
+  getViewRow,
+  listViews,
   viewScope,
   listRowTemplates,
   loadDatabase,
@@ -58,6 +62,8 @@ import {
   validateValues,
   canReadAs,
   databaseVersion,
+  applyPropertyCovers,
+  dropOtherCovers,
 } from "../databases.js";
 import type { PageRole } from "@nootion/shared";
 import type { Db, DbLike } from "../db/index.js";
@@ -148,6 +154,11 @@ const queryInput = z.object({
   cursor: z.string().regex(/^\d+$/).optional(),
 });
 
+/** A body with nothing written in it: no blocks, or only empty lines. */
+function isEmptyDoc(doc: ProseMirrorNode): boolean {
+  return (doc.content ?? []).every((n) => n.type === "paragraph" && !n.content?.length);
+}
+
 /** After a row's links were written: a row given as a sub-item leaves its previous parent. */
 function afterRoleLinks(tx: DbLike, properties: DatabaseProperty[], rowId: string, values: Record<string, CellValue>, before: Record<string, CellValue> = {}) {
   const children = properties.find((p) => p.type === "relation" && p.config.role === "children");
@@ -187,6 +198,7 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
     const properties = listProperties(db, databaseId);
     // Read on its own: listRowPages leaves out row templates, which are edited like rows.
     const row = toRow(db.select().from(pages).where(eq(pages.id, rowId)).get()!, properties);
+    applyPropertyCovers(db, properties, [row]);
     const { related, rollupTargets } = enrichRows(db, properties, [row], canReadAs(db, userId));
     // Names of the people in its cells: someone just added would otherwise show without a name until a reload.
     return { row, related, people: collectPeople(db, properties, [row], rollupTargets) };
@@ -287,6 +299,7 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
     });
     const start = Number(input.cursor ?? 0);
     const slice = rows.slice(start, start + input.limit);
+    applyPropertyCovers(db, properties, slice);
     const next = start + input.limit < rows.length ? String(start + input.limit) : null;
     return { properties, rows: slice, total: rows.length, nextCursor: next, people, related };
   });
@@ -298,7 +311,7 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
     const input = parseBody(createPropertyInput, req.body);
     const { page: database } = requireDatabase(db, user.id, req.params.id, "editor", { structure: true });
     const config: PropertyConfig = {
-      ...defaultConfig(input.type),
+      ...defaultConfig(input.type, user.defaultCurrency),
       ...input.config,
     };
     delete config.twinPropertyId;
@@ -320,6 +333,8 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
     } else {
       delete config.plugin;
     }
+    // Only a file column gives rows their cover (see PropertyConfig.cover).
+    if (input.type !== "file" || !config.cover) delete config.cover;
     if (input.type === "rollup") checkRollupConfig(db, listProperties(db, req.params.id), config);
     if (input.type === "formula" && config.expression?.trim()) checkFormula(listProperties(db, req.params.id), null, config.expression);
     const nextPos = (databaseId: string) =>
@@ -340,6 +355,7 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
           position: nextPos(req.params.id),
         })
         .run();
+      if (config.cover) dropOtherCovers(tx, req.params.id, id);
       if (twin) {
         tx.insert(databaseProperties)
           .values({
@@ -392,6 +408,14 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
       checkFormula(properties, prop.id, input.config.expression);
     }
 
+    // A dry run counts the cells the change would clear or convert, and writes nothing.
+    const impact = { cleared: 0, converted: 0 };
+    const isEmpty = (v: CellValue | undefined) => v === undefined || v === null || v === "" || (Array.isArray(v) && v.length === 0);
+    const count = (before: CellValue | undefined, after: CellValue | undefined) => {
+      if (isEmpty(before) || JSON.stringify(before) === JSON.stringify(after)) return;
+      if (isEmpty(after)) impact.cleared++;
+      else impact.converted++;
+    };
     db.transaction((tx) => {
       const rows = listRowPages(tx, req.params.id);
       const set: Partial<typeof databaseProperties.$inferInsert> = {};
@@ -401,7 +425,7 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
         for (const f of properties) {
           if (f.type !== "formula" || !f.config.expression || f.id === prop.id) continue;
           const expression = renameFormulaReference(f.config.expression, prop.name, input.name);
-          if (expression !== f.config.expression) tx.update(databaseProperties).set({ config: { ...f.config, expression } }).where(eq(databaseProperties.id, f.id)).run();
+          if (expression !== f.config.expression && !input.dryRun) tx.update(databaseProperties).set({ config: { ...f.config, expression } }).where(eq(databaseProperties.id, f.id)).run();
         }
       }
       if (input.position !== undefined) set.position = input.position;
@@ -411,19 +435,23 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
         const current = rows.map((r) => toRow(r, properties).values[prop.id]);
         const target = input.type as PropertyType;
         const { values, config } = convertColumn(current, prop, target, {
-          ...defaultConfig(target),
+          ...defaultConfig(target, user.defaultCurrency),
           ...(input.config ?? {}),
         });
         rows.forEach((r, i) => {
           const props = { ...(r.props ?? {}) } as Record<string, CellValue>;
+          const before = props[prop.id];
           if (values[i] === null || ["created_time", "last_edited_time", "created_by", "last_edited_by", "unique_id"].includes(target)) delete props[prop.id];
           else props[prop.id] = values[i];
-          tx.update(pages).set({ props }).where(eq(pages.id, r.id)).run();
+          count(before, props[prop.id]);
+          if (!input.dryRun) tx.update(pages).set({ props }).where(eq(pages.id, r.id)).run();
         });
         set.type = target;
         set.config = config;
+        if (target !== "file") delete set.config.cover;
       } else if (input.config) {
-        set.config = input.config.options ? { ...input.config, options: normalizeOptions(prop.type, input.config.options) } : input.config;
+        set.config = input.config.options ? { ...input.config, options: normalizeOptions(prop.type, input.config.options) } : { ...input.config };
+        if (prop.type !== "file" || !set.config.cover) delete set.config.cover;
         // Removing select options clears the cells that used them.
         if (hasOptions(prop.type) && input.config.options) {
           const kept = new Set(input.config.options.map((o) => o.id));
@@ -435,12 +463,19 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
             if (JSON.stringify(next) === JSON.stringify(v)) continue;
             if (next === null || (Array.isArray(next) && next.length === 0)) delete props[prop.id];
             else props[prop.id] = next;
-            tx.update(pages).set({ props }).where(eq(pages.id, r.id)).run();
+            // A multi-select cell that keeps some of its options is changed, not cleared.
+            count(v, props[prop.id]);
+            if (!input.dryRun) tx.update(pages).set({ props }).where(eq(pages.id, r.id)).run();
           }
         }
       }
-      if (Object.keys(set).length) tx.update(databaseProperties).set(set).where(eq(databaseProperties.id, prop.id)).run();
+      if (Object.keys(set).length && !input.dryRun) {
+        tx.update(databaseProperties).set(set).where(eq(databaseProperties.id, prop.id)).run();
+        // One column at most gives the rows their cover: turning it on for this one turns it off for the others.
+        if ((set.config as PropertyConfig | undefined)?.cover) dropOtherCovers(tx, req.params.id, prop.id);
+      }
     });
+    if (input.dryRun) return { dryRun: true, rows: listRowPages(db, req.params.id).length, ...impact };
     if (input.type === "unique_id") assignUniqueIds(db, req.params.id);
     return {
       property: listProperties(db, req.params.id).find((p) => p.id === prop.id),
@@ -460,6 +495,8 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
     if (!prop) throw notFound();
     if (prop.type === "title") throw new HttpError(400, "title_duplicate", t("error.titleDuplicate"));
     const config: PropertyConfig = structuredClone(prop.config);
+    // The copy doesn't take over the rows' covers.
+    delete config.cover;
     delete config.twinPropertyId;
     delete config.role;
     delete config.shiftDependents;
@@ -493,7 +530,8 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
     return { property: listProperties(db, req.params.id).find((p) => p.id === id) };
   });
 
-  app.delete<{ Params: { id: string; propId: string } }>("/:id/properties/:propId", async (req) => {
+  // `?dryRun=true` deletes nothing: it tells how many rows have a value the deletion would erase.
+  app.delete<{ Params: { id: string; propId: string }; Querystring: { dryRun?: string } }>("/:id/properties/:propId", async (req) => {
     const user = requireUser(req);
     requireDatabase(db, user.id, req.params.id, "editor", { structure: true });
     const properties = listProperties(db, req.params.id);
@@ -502,6 +540,16 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
     if (prop.type === "title") throw new HttpError(400, "title_delete", t("error.titleDelete"));
     // The columns of sub-items and dependencies go in pairs: deleting one turns the option off.
     const pair = roleTwin(properties, prop);
+    if (req.query.dryRun === "true" || req.query.dryRun === "1") {
+      const filled = (v: unknown) => v !== undefined && v !== null && v !== "" && !(Array.isArray(v) && v.length === 0);
+      const rows = listRowPages(db, req.params.id);
+      return {
+        dryRun: true,
+        rows: rows.length,
+        cleared: rows.filter((r) => filled(r.props?.[prop.id]) || (pair && filled(r.props?.[pair.id]))).length,
+        ...(pair ? { alsoDeletes: { id: pair.id, name: pair.name } } : {}),
+      };
+    }
     db.transaction((tx) => {
       for (const r of listRowPages(tx, req.params.id)) {
         if (!r.props || !(prop.id in r.props || (pair && pair.id in r.props))) continue;
@@ -655,6 +703,66 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
     return { ok: true };
   });
 
+  /**
+   * Applies a row template to existing rows (one opened, or several selected). The template's content and subpages
+   * are added to each row: in place of an empty body, or after the content already there, which is never removed.
+   * Its cells fill only the row's empty cells, and the row keeps its own title, icon and cover when it has them.
+   * Rows the user can't edit, and locked rows, are left as they are and counted as skipped.
+   */
+  app.post<{ Params: { id: string } }>("/:id/rows/apply-template", async (req) => {
+    const user = requireUser(req);
+    const input = parseBody(z.object({ templateId: z.string().min(1), rowIds: z.array(z.string().min(1)).min(1).max(1000) }), req.body);
+    const { page: database } = requireDatabase(db, user.id, req.params.id, "viewer");
+    const template = listRowTemplates(db, database.id).find((tpl) => tpl.id === input.templateId);
+    if (!template) throw notFound();
+    const properties = listProperties(db, database.id);
+    // Computed cells and sub-items stay the row's own (a sub-item has one parent: it isn't moved to every row).
+    const fillable = properties.filter((p) => !COMPUTED_TYPES.includes(p.type) && p.config.role !== "children");
+    let applied = 0;
+    let skipped = 0;
+    for (const rowId of [...new Set(input.rowIds)]) {
+      const role = getPageRole(db, user.id, rowId);
+      const row = db.select().from(pages).where(eq(pages.id, rowId)).get();
+      if (!row || row.kind !== "row" || row.parentId !== database.id || row.template || row.deletedAt || !atLeast(role, "editor") || row.locked) {
+        skipped++;
+        continue;
+      }
+      const append = !isEmptyDoc(readContent(app.collab, db, rowId));
+      const before = rowSnapshot(db, database.id, rowId);
+      const { props: fromTemplate } = await copyTreeWithProps(
+        db,
+        app.collab,
+        app.config.dataDir,
+        template.id,
+        { workspaceId: row.workspaceId, parentId: row.id, position: 0, userId: user.id },
+        { pageId: row.id, title: row.title, icon: row.icon, cover: row.cover, append },
+      );
+      db.transaction((tx) => {
+        const current = { ...((tx.select({ props: pages.props }).from(pages).where(eq(pages.id, rowId)).get()?.props ?? {}) as Record<string, CellValue>) };
+        const filled: Record<string, CellValue> = {};
+        for (const p of fillable) {
+          const value = fromTemplate[p.id] as CellValue | undefined;
+          if (isEmptyCell(value) || !isEmptyCell(current[p.id])) continue;
+          filled[p.id] = value!;
+        }
+        dropUnreachableTwins(user.id, properties, filled);
+        tx.update(pages)
+          .set({ props: { ...current, ...filled }, updatedAt: new Date(), updatedBy: user.id })
+          .where(eq(pages.id, rowId))
+          .run();
+        for (const p of properties) if (p.type === "relation" && Array.isArray(filled[p.id])) syncTwin(tx, p, rowId, [], filled[p.id] as string[]);
+        afterRoleLinks(tx, properties, rowId, filled, current);
+      });
+      applied++;
+      if (!fromAutomation(req)) {
+        const after = rowSnapshot(db, database.id, rowId);
+        if (before && after) await app.automations.rowChanged({ databaseId: database.id, rowId, before, after });
+      }
+    }
+    if (!applied && skipped) throw new HttpError(403, "cannot_apply_template", t("error.templateRowsReadOnly"));
+    return { applied, skipped };
+  });
+
   app.get<{ Params: { id: string; rowId: string } }>("/:id/rows/:rowId", async (req) => {
     const user = requireUser(req);
     // Reading a row only needs access to the row (it may have been shared on its own).
@@ -662,6 +770,7 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
     const properties = listProperties(db, req.params.id);
     const row = db.select().from(pages).where(eq(pages.id, req.params.rowId)).get()!;
     const data = toRow(row, properties);
+    applyPropertyCovers(db, properties, [data]);
     const { related, rollupTargets } = enrichRows(db, properties, [data], canReadAs(db, user.id));
     return {
       properties,
@@ -830,13 +939,10 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
   app.patch<{ Params: { id: string; viewId: string } }>("/:id/views/:viewId", async (req) => {
     const user = requireUser(req);
     const input = parseBody(updateViewInput, req.body);
-    const view = db
-      .select()
-      .from(databaseViews)
-      .where(and(eq(databaseViews.id, req.params.viewId), eq(databaseViews.databaseId, req.params.id)))
-      .get();
+    const view = getViewRow(db, req.params.id, req.params.viewId);
     requireViewEditor(db, user.id, req.params.id, ownerOf(view));
-    if (!view) throw notFound();
+    // A tab of another data source is nobody's business but the readers of that database.
+    if (!view || (view.sourceId && !canReadAs(db, user.id)(view.sourceId))) throw notFound();
     db.update(databaseViews)
       .set({
         ...(input.name ? { name: input.name } : {}),
@@ -853,35 +959,94 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
     const user = requireUser(req);
     const input = parseBody(createViewInput, req.body);
     const owner = input.owner ?? null;
-    requireViewEditor(db, user.id, req.params.id, owner);
+    const { page: host } = requireViewEditor(db, user.id, req.params.id, owner);
     let config: Record<string, unknown> = {};
+    let sourceId: string | null = null;
     if (input.duplicateOf) {
-      // Any view of the database: a linked view may start from one of the original's.
-      const source = findView(db, req.params.id, input.duplicateOf);
-      if (!source) throw notFound();
-      config = source.config as Record<string, unknown>;
+      // Any view of the database (a linked view may start from one of the original's), or one of these tabs.
+      const copied = getViewRow(db, req.params.id, input.duplicateOf);
+      if (!copied || (copied.sourceId && !canReadAs(db, user.id)(copied.sourceId))) throw notFound();
+      config = copied.config as Record<string, unknown>;
+      sourceId = copied.sourceId;
+    }
+    if (input.newSource) {
+      // A new database, where the tabs are: next to this one, or in the page showing the linked view.
+      const parentId = owner ? owner.pageId : host.parentId;
+      if (parentId) {
+        const { page: parent } = requirePageRole(db, user.id, parentId, "editor");
+        if (parent.workspaceId !== host.workspaceId || parent.kind === "database") throw new HttpError(400, "view_source", t("error.viewSource"));
+      } else {
+        requireWorkspaceRole(db, user.id, host.workspaceId, CAN_CREATE_ROOT_PAGES);
+      }
+      sourceId = createDatabase(db, {
+        workspaceId: host.workspaceId,
+        parentId,
+        title: input.newSource.title,
+        position: nextPosition(db, host.workspaceId, parentId),
+        userId: user.id,
+        fullWidth: user.fullWidthPages,
+      });
+      config = {};
+    } else if (input.sourceId && input.sourceId !== req.params.id) {
+      // Another data source: a database the user can open, out of the trash, in the same space.
+      const { page: source } = requireDatabase(db, user.id, input.sourceId, "viewer");
+      if (source.deletedAt || source.workspaceId !== host.workspaceId) throw new HttpError(400, "view_source", t("error.viewSource"));
+      if (sourceId !== source.id) config = {};
+      sourceId = source.id;
+    } else if (input.sourceId) {
+      // The database's own rows: a copy of another source's view keeps nothing of it.
+      if (sourceId) config = {};
+      sourceId = null;
     }
     const last = db.select({ p: max(databaseViews.position) }).from(databaseViews).where(viewScope(req.params.id, owner)).get();
     const view = { id: randomUUID(), databaseId: req.params.id, name: input.name, type: input.type, config, position: (last?.p ?? -1) + 1 };
     db.insert(databaseViews)
-      .values({ ...view, ownerPageId: owner?.pageId ?? null, ownerBlockId: owner?.blockId ?? null })
+      .values({ ...view, sourceId, ownerPageId: owner?.pageId ?? null, ownerBlockId: owner?.blockId ?? null })
       .run();
-    return { view: { id: view.id, name: view.name, type: view.type, config: view.config, position: view.position } };
+    const created = listViews(db, req.params.id, owner, canReadAs(db, user.id)).find((v) => v.id === view.id);
+    return { view: created ?? { id: view.id, name: view.name, type: view.type, config: view.config, position: view.position } };
   });
 
   app.delete<{ Params: { id: string; viewId: string } }>("/:id/views/:viewId", async (req) => {
     const user = requireUser(req);
-    const view = db
-      .select()
-      .from(databaseViews)
-      .where(and(eq(databaseViews.id, req.params.viewId), eq(databaseViews.databaseId, req.params.id)))
-      .get();
+    const view = getViewRow(db, req.params.id, req.params.viewId);
     const owner = ownerOf(view);
     requireViewEditor(db, user.id, req.params.id, owner);
     if (!view) throw notFound();
-    const views = db.select({ id: databaseViews.id }).from(databaseViews).where(viewScope(req.params.id, owner)).all();
-    if (views.length === 1) throw new HttpError(400, "last_view", t("error.lastView"));
+    // The tabs keep at least one view of the database's own rows.
+    if (!view.sourceId) {
+      const own = db.select({ id: databaseViews.id, sourceId: databaseViews.sourceId }).from(databaseViews).where(viewScope(req.params.id, owner)).all();
+      if (own.filter((v) => !v.sourceId).length === 1) throw new HttpError(400, "last_view", t("error.lastView"));
+    }
     db.delete(databaseViews).where(eq(databaseViews.id, req.params.viewId)).run();
+    return { ok: true };
+  });
+
+  // Puts the view tabs in a new order (dragged in the tab bar): the views of the database, or of one linked view.
+  // Tabs of other data sources that this person can't open aren't theirs to place: they keep their order, at the end.
+  app.put<{ Params: { id: string } }>("/:id/views/order", async (req) => {
+    const user = requireUser(req);
+    const input = parseBody(reorderViewsInput, req.body);
+    const first = getViewRow(db, req.params.id, input.viewIds[0]!);
+    const owner = ownerOf(first);
+    requireViewEditor(db, user.id, req.params.id, owner);
+    if (!first) throw notFound();
+    const shown = listViews(db, req.params.id, owner, canReadAs(db, user.id)).map((v) => v.id);
+    const given = new Set(input.viewIds);
+    if (given.size !== input.viewIds.length || given.size !== shown.length || shown.some((id) => !given.has(id)))
+      throw new HttpError(400, "view_order", t("error.viewOrder"));
+    const unseen = listViews(db, req.params.id, owner, () => true)
+      .map((v) => v.id)
+      .filter((id) => !given.has(id));
+    const all = db.select({ id: databaseViews.id, position: databaseViews.position }).from(databaseViews).where(viewScope(req.params.id, owner)).all();
+    // Views of a source in the trash too (they come back with it).
+    const rest = all
+      .filter((v) => !given.has(v.id) && !unseen.includes(v.id))
+      .sort((a, b) => a.position - b.position)
+      .map((v) => v.id);
+    db.transaction((tx) => {
+      [...input.viewIds, ...unseen, ...rest].forEach((id, position) => tx.update(databaseViews).set({ position }).where(eq(databaseViews.id, id)).run());
+    });
     return { ok: true };
   });
 

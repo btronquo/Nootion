@@ -190,7 +190,7 @@ export function PublicDatabase({ id, token, owner }: { id: string; token: string
   return (
     <>
       {owner ? <LinkedHeading title={q.data.title} icon={q.data.icon} /> : <Heading title={q.data.title} />}
-      <DatabaseViews data={q.data} compact rowHref={(r) => publicPath(token, r.id)} fileUrl={(f) => `/api/public/${token}/attachments/${f}`} />
+      <DatabaseViews data={q.data} compact publicToken={token} rowHref={(r) => publicPath(token, r.id)} fileUrl={(f) => `/api/public/${token}/attachments/${f}`} />
     </>
   );
 }

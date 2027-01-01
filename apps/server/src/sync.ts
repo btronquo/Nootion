@@ -97,6 +97,8 @@ export interface SyncColumn {
   /** Views of a linked view: the page showing it, and its block there. */
   ownerPageId?: string | null;
   ownerBlockId?: string | null;
+  /** Views of another data source: the database they show. */
+  sourceId?: string | null;
 }
 
 export interface SyncAttachment {
@@ -117,6 +119,8 @@ export interface SyncThread {
   quote: string;
   resolvedAt: number | null;
   resolvedBy: string | null;
+  /** The app or agent that resolved it (absent from older peers). */
+  resolvedAgent?: string | null;
   createdAt: number;
   syncClock: number;
 }
@@ -126,6 +130,8 @@ export interface SyncComment {
   threadId: string;
   authorId: string;
   body: string;
+  /** The app or agent that wrote it (absent from older peers). */
+  agent?: string | null;
   editedAt: number | null;
   createdAt: number;
   syncClock: number;
@@ -234,6 +240,7 @@ const toSyncColumn = (r: typeof databaseProperties.$inferSelect | typeof databas
   createdAt: r.createdAt.getTime(),
   syncClock: r.syncClock,
   ...("ownerPageId" in r && r.ownerPageId ? { ownerPageId: r.ownerPageId, ownerBlockId: r.ownerBlockId } : {}),
+  ...("sourceId" in r && r.sourceId ? { sourceId: r.sourceId } : {}),
 });
 
 const ms = (d: Date | null) => d?.getTime() ?? null;
@@ -256,6 +263,7 @@ const toSyncThread = (r: typeof commentThreads.$inferSelect): SyncThread => ({
   quote: r.quote,
   resolvedAt: ms(r.resolvedAt),
   resolvedBy: r.resolvedBy,
+  resolvedAgent: r.resolvedAgent,
   createdAt: r.createdAt.getTime(),
   syncClock: r.syncClock,
 });
@@ -265,6 +273,7 @@ const toSyncComment = (r: typeof comments.$inferSelect): SyncComment => ({
   threadId: r.threadId,
   authorId: r.authorId,
   body: r.body,
+  agent: r.agent,
   editedAt: ms(r.editedAt),
   createdAt: r.createdAt.getTime(),
   syncClock: r.syncClock,
@@ -589,6 +598,7 @@ export async function applyChanges(
               quote: th.quote,
               resolvedAt: date(th.resolvedAt),
               resolvedBy: knownUser(db, th.resolvedBy),
+              resolvedAgent: th.resolvedAt ? (th.resolvedAgent ?? null) : null,
               syncClock: th.syncClock,
             };
             if (!row)
@@ -613,6 +623,7 @@ export async function applyChanges(
                   threadId: cm.threadId,
                   authorId: cm.authorId,
                   body: cm.body,
+                  agent: cm.agent ?? null,
                   editedAt: date(cm.editedAt),
                   createdAt: new Date(cm.createdAt),
                   syncClock: cm.syncClock,
@@ -620,7 +631,7 @@ export async function applyChanges(
                 .run();
             } else if (cm.syncClock > row.syncClock) {
               tx.update(comments)
-                .set({ body: cm.body, editedAt: date(cm.editedAt), syncClock: cm.syncClock })
+                .set({ body: cm.body, ...(cm.agent ? { agent: cm.agent } : {}), editedAt: date(cm.editedAt), syncClock: cm.syncClock })
                 .where(eq(comments.id, cm.id))
                 .run();
             } else continue;
@@ -717,9 +728,17 @@ export async function applyChanges(
                   : null
                 : {};
             if (!owner) continue;
+            // A view of another data source needs that database, in this space too.
+            const source =
+              c.entity === "view" && col.sourceId
+                ? tx.select({ ws: pages.workspaceId }).from(pages).where(eq(pages.id, col.sourceId)).get()?.ws === workspaceId
+                  ? { sourceId: col.sourceId }
+                  : null
+                : {};
+            if (!source) continue;
             if (!row) {
               tx.insert(table)
-                .values({ id: col.id, createdAt: new Date(col.createdAt), ...values, ...owner })
+                .values({ id: col.id, createdAt: new Date(col.createdAt), ...values, ...owner, ...source })
                 .run();
               applied++;
             } else if (col.syncClock > row.syncClock) {

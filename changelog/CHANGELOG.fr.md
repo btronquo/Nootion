@@ -3,6 +3,125 @@
 Traduction des notes de version de [CHANGELOG.md](../CHANGELOG.md), affichée dans la fenêtre « Quoi de neuf dans Nootion » après
 une mise à jour. Une version absente de ce fichier s'affiche en anglais.
 
+## [6.5.0] - 2027-01-01
+
+### Added
+
+- Les onglets de vues d'une base peuvent montrer une autre base : le « + » après les onglets ouvre une grille de
+  dispositions, puis *Autre source de données*, pour ajouter un onglet qui montre une base existante de l'espace, ou
+  une nouvelle créée à côté. Sur un tel onglet, la grille crée des vues de la base qu'il montre, nommée en haut du menu.
+  L'onglet a sa propre disposition, son icône, ses filtres et ses tris ; ses lignes et ses colonnes sont celles de
+  l'autre base, modifiées avec les droits qu'on y a. Les personnes qui ne peuvent pas ouvrir cette base ne voient pas
+  l'onglet, qui se cache aussi tant que cette base est à la corbeille et sur les liens publics qui ne la publient pas.
+  L'API REST (`sourceId`, `newSource`) et les outils MCP (`dataSource`) le font aussi.
+- Les assistants connectés en MCP peuvent ajouter des fichiers à une page (#153) : l'outil `attach_file` envoie une
+  image, une capture d'écran, un PDF, un son ou tout document, en base64 ou en URL `data:`, et l'affiche à la fin de la
+  page (une image, un lecteur ou un bloc fichier), ou se contente de l'envoyer et renvoie le Markdown pour le placer
+  ailleurs. La taille maximale d'envoi du serveur s'applique, et les connexions en lecture seule n'ont pas l'outil.
+- Les assistants connectés en MCP peuvent réparer leurs erreurs (#154) : `list_trash` et `restore_page` ramènent une
+  page, une base ou une ligne mise à la corbeille, avec ses sous-pages ; `list_page_history` liste les versions d'une
+  page, `read_page` en lit une ancienne avec son `versionId`, et `restore_page_version` la remet. Le contenu actuel est
+  d'abord gardé dans l'historique, et la version remise porte le nom de l'agent. Par l'API REST, les jetons peuvent
+  lister la corbeille d'un espace (`GET /api/workspaces/:id/trash`), et la lecture d'une version la donne aussi en
+  Markdown.
+- Les assistants connectés en MCP peuvent participer à une relecture avec des commentaires (#154) : `list_comments` lit
+  les fils d'une page, `add_comment` commente une page ou répond dans un fil, et `resolve_comment` en résout un, ce que
+  les agents ne font que sur demande, pour qu'une remarque ne disparaisse pas avant que vous ayez vérifié la
+  modification. Un commentaire écrit ou un fil résolu avec un jeton affiche *via Claude* (le nom du jeton) à côté du nom
+  de la personne, dans l'application et par l'API (`agent`, `resolvedByAgent`).
+- Les assistants connectés en MCP peuvent remodeler une base, pas seulement la remplir (#155) : `add_column` ajoute une
+  colonne (avec ses options, sa description, sa formule ou son préfixe), `update_column` en renomme une, change sa
+  description ou sa formule, et ajoute, renomme ou recolore des options en gardant les autres et les cellules qui les
+  utilisent ; `create_view`, `update_view` et `delete_view` gèrent les vues avec leurs filtres, tris, regroupements et
+  colonnes masquées, donnés par noms de colonnes et d'options, et `get_database` montre désormais ces réglages.
+  `duplicate_row` copie une ligne juste après elle, `move_database_row` réordonne les lignes et `add_database_row`
+  accepte la ligne après laquelle placer la nouvelle. Une base verrouillée garde ses colonnes et ses vues.
+- Les assistants connectés en MCP peuvent supprimer une colonne (`delete_column`), changer son type ou retirer des
+  options (`update_column`), ce qui peut effacer des valeurs pour de bon (#155). L'outil refuse d'abord et dit combien
+  de cellules seraient vidées ou converties, et les agents doivent vous demander avant de rappeler avec
+  `confirm: true` ; une colonne sans valeurs part tout de suite. Par l'API REST, `PATCH` et
+  `DELETE /api/databases/:id/properties/:propId` acceptent un essai à blanc qui dit la même chose sans rien changer.
+- Sur téléphone, les cellules ouvrent leurs choix dans un panneau qui monte du bas de l'écran (#157) : les cellules de
+  sélection, sélection multiple, statut, personne et relation montrent une liste pleine largeur aux grandes lignes, sans
+  ouvrir le clavier d'abord. Un appui choisit une option unique et ferme le panneau ; Terminé ferme une sélection
+  multiple. La recherche n'apparaît qu'à partir de 9 options, et une ligne « Nouvelle option » en crée une. Les
+  relations gardent leur recherche visible, sans focus. Les cellules de date et de fichier s'ouvrent dans le même
+  panneau, avec de grandes lignes et de grands boutons, et le sélecteur de date du téléphone ne s'ouvre qu'au toucher
+  d'une date. Rien ne change sur ordinateur et tablette.
+- Bases de données : une colonne de fichiers peut donner sa couverture à chaque ligne (#164). Cochez *Utiliser comme
+  couverture* dans le menu de la colonne, et la première image de la cellule de chaque ligne devient la couverture de
+  sa page, de sa carte de galerie et de sa page publique ; les PDF et autres fichiers sont ignorés. La couverture suit
+  la colonne chaque fois que l'image change. Une ligne dont la cellule n'a pas d'image garde la couverture mise sur sa
+  page (ou, dans une galerie, la première image de son contenu), et décocher l'option ramène toutes les couvertures
+  mises à la main. Une seule colonne de fichiers au plus porte l'option.
+- Bases de données : un modèle de ligne peut s'appliquer à des lignes qui existent déjà (#165), par exemple des lignes
+  importées depuis d'autres outils. Une ligne vide propose les modèles de sa base sous ses propriétés, celui par défaut
+  en premier ; une ligne qui a du contenu les trouve dans le menu de sa page ou de la ligne, et le contenu du modèle se
+  place après le sien, sans rien retirer. Plusieurs lignes cochées peuvent recevoir un modèle d'un coup depuis la barre
+  de sélection. Le modèle ne remplit que les cellules vides : les valeurs, titres, icônes et couvertures déjà mis sont
+  gardés. Les lignes verrouillées et celles en lecture seule sont ignorées.
+- Les raccourcis clavier de l'application se changent (Mon compte › Raccourcis) : recherche et commandes (Ctrl+K),
+  afficher ou masquer le panneau latéral (Ctrl+\\), la note du jour (Ctrl+Alt+J) et la saisie rapide (Ctrl+Alt+N).
+  Cliquez sur un raccourci et appuyez sur les nouvelles touches, Suppr l'enlève, et la flèche remet celui par défaut.
+  Ils sont gardés avec le compte, donc vous suivent sur chaque ordinateur, et les menus et astuces montrent les vôtres.
+  Ctrl+P peut remplacer Ctrl+K, comme dans d'autres outils ; les raccourcis de l'éditeur (Ctrl+B, Ctrl+Z…) ne peuvent
+  pas être pris.
+- La recherche trouve une phrase exacte entre guillemets droits : `"tarte aux pommes"` ne trouve que les pages où ces
+  mots se suivent, dans cet ordre, tandis que `tarte pommes` trouve toujours toutes les pages qui ont les deux mots. Un
+  guillemet laissé ouvert pendant la saisie cherche déjà la phrase ; les guillemets courbes et « » marchent aussi. Cela
+  vaut aussi pour la recherche des mini-sites.
+- Les Favoris, les espaces et « Partagé avec moi » du panneau latéral se replient et se déplient d'un clic sur leur
+  nom, et restent ainsi sur cet appareil.
+- Bases de données : les onglets de vues se glissent à une nouvelle place, et chaque vue peut avoir sa propre icône (un
+  emoji, une icône de la bibliothèque ou une icône envoyée), choisie à côté de son nom dans le menu de l'onglet, qui a
+  aussi *Déplacer vers la gauche* et *Déplacer vers la droite*. Par l'API, `PUT /api/databases/:id/views/order` met les
+  vues dans un nouvel ordre.
+- Bases de données : un clic sur Filtrer ou Trier masque la barre des filtres et des tris sous les onglets, puis la
+  réaffiche, sans les désactiver ; les boutons restent bleus tant qu'ils s'appliquent. Les tris de la vue apparaissent
+  en pastille dans cette barre.
+- Mon compte › Langue › **Devise par défaut** : les colonnes de devise que vous créez démarrent dans cette devise, au
+  lieu de l'euro. Les colonnes de devise proposent 25 devises.
+- Un quatrième niveau de titres, *Très petit titre* : depuis le menu « / », `####` suivi d'une espace, Ctrl+Alt+4, ou le
+  menu « Transformer en » d'un bloc, avec aussi un titre dépliable de niveau 4. Le Markdown et le HTML importés (imports
+  depuis d'autres outils, API, MCP) gardent leurs titres de quatrième niveau, qui devenaient de niveau 3, et les plus
+  profonds deviennent de niveau 4.
+- Plusieurs blocs sélectionnés peuvent être transformés d'un coup : le menu de leur poignée propose désormais
+  « Transformer en », pour du texte, des titres, des listes, des citations, des blocs mis en évidence ou du code, en une
+  étape qu'annule Ctrl+Z. Transformés en liste, ils deviennent les éléments d'une seule liste ; chacun garde sa couleur
+  et ses liens, et ils restent sélectionnés.
+- Une base dans une page peut être transformée en tableau simple, depuis le menu de son bloc (**Transformer en tableau
+  simple**) : une ligne d'en-tête avec les noms des colonnes, puis une ligne par ligne de la base avec le texte de ses
+  cellules, dans l'ordre et avec les colonnes de la vue affichée. C'est confirmé d'abord, car les vues, les filtres, les
+  types de colonnes et le contenu de la page de chaque ligne ne suivent pas, et la base part à la corbeille, où elle
+  peut être restaurée. Une vue liée devient aussi un tableau, mais laisse sa base où elle est.
+
+### Changed
+
+- Sur téléphone, une ligne de base s'ouvre en page, au lieu d'un panneau latéral qui couvrait tout l'écran avec moins
+  que la page (#156). Un lien copié sur ordinateur avec `?peek=` ouvre aussi la page de la ligne, avec la base derrière,
+  pour que le retour y ramène.
+
+### Fixed
+
+- Transformer une colonne de texte en colonne de date n'efface plus les dates qu'elle ne savait pas lire (#163). Les
+  dates écrites en toutes lettres, comme d'autres outils les exportent (« 18 octobre 2018 », « October 18, 2018 3:00
+  PM »), sont comprises dans les cinq langues de l'interface, avec un jour de la semaine, une heure ou la fin d'une
+  période ; « 03/15/2026 » se lit mois en premier quand les dates de la colonne ne se lisent que comme ça. Rien n'est
+  inventé sans année. Avant tout changement de type, la confirmation dit maintenant combien de valeurs, sur combien, ne
+  peuvent pas être converties et seraient effacées. Les tableurs importés en bases lisent leurs dates de la même façon.
+- L'icône d'une colonne de devise suit sa devise ($, £, ¥…) au lieu de toujours montrer €.
+- Un texte surligné sur plusieurs lignes ne revient plus à une seule ligne quand on clique sur la poignée (⋮⋮) de l'une
+  d'elles : les blocs qu'il couvre sont sélectionnés, et le menu agit sur tous.
+- Le panneau latéral, où une ligne de base s'ouvre à côté de sa page, revient aussi là où vous l'aviez laissé (#131) :
+  en reculant ou en avançant, d'une ligne à l'autre, après un rechargement et en changeant d'onglet dans la barre
+  d'onglets. Il revenait en haut. Une ligne ouverte depuis sa base démarre toujours en haut.
+- Un bloc qu'on glisse peut aller en haut ou en bas d'une longue page : la page défile quand le pointeur approche de
+  son haut ou de son bas, d'autant plus vite qu'il en est proche, et avec la molette de la souris quand le navigateur
+  la laisse passer.
+- Blocs de code : *Retour à la ligne* montre son libellé dans la barre du bloc, la barre de défilement horizontale d'un
+  long bloc apparaît tant que la souris est sur le code, et sélectionner au-delà de son bord gauche ou droit le fait
+  défiler.
+
 ## [6.4.0] - 2026-12-27
 
 ### Added

@@ -6,6 +6,7 @@ import { Popover } from "../database/Popover";
 import { copyText } from "../lib/browser";
 import { CODE_LANGUAGES, MERMAID, PLAIN_TEXT, isMermaid, languageLabel, resolveLanguage } from "./codeLanguages";
 import { MermaidPreview } from "./MermaidPreview";
+import { useSelectionEdgeScroll } from "./codeScroll";
 
 const barButton =
   "flex items-center gap-1 rounded px-1.5 py-0.5 text-xs text-neutral-500 hover:bg-neutral-200 hover:text-neutral-800 dark:text-neutral-400 dark:hover:bg-neutral-700 dark:hover:text-neutral-100";
@@ -46,6 +47,11 @@ export function CodeBlockView({ node, updateAttributes, editor, decorations, get
   const [menu, setMenu] = useState(false);
   const [copied, setCopied] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
+  const pre = useRef<HTMLPreElement>(null);
+  // The mouse is over the code: its sideways scrollbar shows (Chromium redraws it when an attribute changes, not on
+  // :hover alone, which left it hidden until hovered itself, then shown for good).
+  const [hovered, setHovered] = useState(false);
+  useSelectionEdgeScroll(pre);
   const editable = editor.isEditable;
   const diagram = isMermaid(language);
   const source = node.textContent;
@@ -121,6 +127,7 @@ export function CodeBlockView({ node, updateAttributes, editor, decorations, get
               aria-label={t("codeBlock.wrap")}
             >
               <WrapText size={14} />
+              <span>{t("codeBlock.wrap")}</span>
             </button>
           )}
           <button type="button" className={barButton} onClick={copy} title={t("codeBlock.copy")} aria-label={t("codeBlock.copy")}>
@@ -129,7 +136,13 @@ export function CodeBlockView({ node, updateAttributes, editor, decorations, get
           </button>
         </span>
       </div>
-      <pre spellCheck={false}>
+      <pre
+        ref={pre}
+        spellCheck={false}
+        data-nt-hover={hovered ? "" : undefined}
+        onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(true)}
+        onPointerLeave={() => setHovered(false)}
+      >
         <NodeViewContent<"code"> as="code" />
       </pre>
       {diagram && <MermaidPreview source={source} onEdit={editable ? editSource : undefined} />}

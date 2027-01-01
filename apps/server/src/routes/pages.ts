@@ -52,6 +52,7 @@ import { isSyncedSpace, moveSubtreeToSpace, subtreeIds } from "../spaces-move.js
 import { syncReminders } from "../reminders.js";
 import { listBacklinks } from "../backlinks.js";
 import { getSnapshot, listVersions, recordAgentVersion, recordSnapshot } from "../history.js";
+import { currentTokenScope } from "../api-tokens.js";
 import { applyBlockPlan, planBlockRestore, type BlockPlan } from "../block-restore.js";
 import {
   appendContent,
@@ -66,6 +67,7 @@ import {
 } from "../collab.js";
 import { toMarkdown } from "../markdown.js";
 import { fromAutomation, rowSnapshot } from "../automations.js";
+import { rowPageCover } from "../databases.js";
 import { API_MARKDOWN, checkContent, parseMarkdown } from "../markdown-in.js";
 import { assertUnlocked, lockedError } from "../locks.js";
 import { releaseCoverFile } from "../covers.js";
@@ -299,7 +301,12 @@ export const pageRoutes: FastifyPluginAsync = async (app) => {
     requirePageRole(db, user.id, req.params.id, "viewer");
     const snapshot = getSnapshot(db, req.params.id, req.params.versionId);
     if (!snapshot) throw notFound();
-    return { content: snapshot.content, title: snapshot.title };
+    const base = app.config.appUrl;
+    const markdown = toMarkdown(inlineSyncedBlocks(db, snapshot.content as ProseMirrorNode, canReadSynced(db, user.id)), {
+      file: (id) => `${base}/api/attachments/${id}`,
+      page: (id) => `${base}/page/${id}`,
+    });
+    return { content: snapshot.content, title: snapshot.title, markdown, createdAt: snapshot.createdAt.toISOString() };
   });
 
   // Puts an older version back. The current content is saved as a version first, so nothing is lost.
@@ -314,7 +321,15 @@ export const pageRoutes: FastifyPluginAsync = async (app) => {
     if (current?.content) recordSnapshot(db, page.id, { content: current.content as ProseMirrorNode, force: true });
     await writeContent(app.collab, db, page.id, snapshot.content as ProseMirrorNode);
     db.update(pages).set({ title: snapshot.title, updatedAt: new Date(), updatedBy: user.id }).where(eq(pages.id, page.id)).run();
-    recordSnapshot(db, page.id, { content: snapshot.content as ProseMirrorNode, authors: [user.id], force: true, restoredFrom: snapshot.createdAt });
+    // Restored by an app or agent with a token: marked with its name, as the versions it writes are.
+    const agent = currentTokenScope()?.name;
+    recordSnapshot(db, page.id, {
+      content: snapshot.content as ProseMirrorNode,
+      authors: [user.id],
+      force: true,
+      restoredFrom: snapshot.createdAt,
+      ...(agent ? { agent } : {}),
+    });
     return { ok: true };
   });
 
@@ -381,7 +396,7 @@ export const pageRoutes: FastifyPluginAsync = async (app) => {
     // Scripts reading pages with a token don't fill "Recently visited".
     if (!req.tokenScope) recordVisit(db, user.id, page.id);
     const journal = db.select({ id: users.journalPageId }).from(users).where(eq(users.id, user.id)).get()?.id === page.id;
-    return { page: toDetail(page, role, breadcrumb, homePageOf(db, user.id) === page.id, journal) };
+    return { page: toDetail(page, role, breadcrumb, homePageOf(db, user.id) === page.id, journal, rowPageCover(db, page)) };
   });
 
   app.patch<{ Params: { id: string } }>("/:id", async (req) => {

@@ -32,6 +32,8 @@ Everything Nootion does today, by theme. Each guide of the documentation goes in
 - **Real-time collaboration**: several people edit the same page at once; comments on a passage or on the whole page,
   with replies, and @mentions that notify.
 - **Synced blocks**: the same content in several pages, edited from any of them.
+- **Four levels of headings**, and **several blocks changed at once**: select them, then turn them all into headings,
+  a list, quotes or code from the menu of their handle. See [Selecting several blocks](../../docs/EDITOR.md#selecting-several-blocks).
 - **Equations** in LaTeX, in a line or as a block, and **Mermaid diagrams** drawn as you type.
 - **Code blocks** coloured for about 35 languages, a **drawing block** with a full-screen whiteboard.
 - **Page history** with authors and highlighted changes, any version or a single block restored, backlinks, a graph
@@ -49,12 +51,19 @@ See [Writing and finding](../../docs/EDITOR.md).
 
 - **Typed columns**: text, number, currency, percent and progress bars, dates, select, status, checkbox, link, e-mail,
   phone, person, files, numbered IDs, created and edited times and authors.
-- **Six views**, each with its own filters, sorts and groups: table, board, list, gallery, calendar and timeline.
+- **Six views**, each with its own filters, sorts and groups: table, board, list, gallery, calendar and timeline. Their
+  tabs take an icon each and move by dragging; the bar of filters and sorts hides with a click.
+- **Another database in a tab**: a view tab can show another database of the space, with its own layout, filters and
+  sorts, and the rights each person has there.
+- **Currencies** with their own sign, and a default currency for each account.
+- **Covers as data**: a file column can give every row its cover, on its page, its gallery card and public pages.
 - **Relations** both ways, **rollups** and **formulas**, with an editor that checks them as you type.
 - **Sub-items and dependencies**, drawn as arrows on the timeline.
 - Rows open in a **side panel** beside the page; board cards glide into place as you drag them.
 - **Public forms**: each answer becomes a row, with questions that depend on earlier answers.
 - **Linked views** of a database in any page, **calculations** under columns, **templates** that can repeat.
+- **Row templates for existing rows**: apply one to an empty row, after a row's content, or to many rows at once.
+- **Turn a database into a simple table** when it no longer needs views: its rows become an ordinary table of the page.
 - A **calendar block** gathering several databases, with a private iCal link for your phone.
 
 See [Databases](../../docs/DATABASES.md).
@@ -74,10 +83,13 @@ See [Buttons and automations](../../docs/BUTTONS.md).
 
 ## Search
 
-- Full-text search in titles and content (Ctrl+K), accent-insensitive, limited to what each person can read.
+- Full-text search in titles and content (Ctrl+K), accent-insensitive, limited to what each person can read, with
+  exact phrases between double quotes (`"a thing"`).
 - Search inside attached files: PDFs, images and scans (OCR), text files.
 - Search inside database values, with filters and saved searches.
 - A **command palette** in the same box: type ">" for actions only.
+- **Keyboard shortcuts of your own** for search, the sidebar, today's note and quick capture (Ctrl+P instead of
+  Ctrl+K, for example), kept with your account.
 
 ## Sharing and security
 
@@ -102,7 +114,8 @@ See [Single sign-on](../../docs/SSO.md) and [Securing your instance](../../docs/
 
 ## Phone, desktop and offline
 
-- Works on phones and **installs as an app**, with a toolbar above the keyboard and database rows as cards.
+- Works on phones and **installs as an app**, with a toolbar above the keyboard, database rows as cards that open as
+  pages, and the choices of a cell (options, people, relations, dates, files) in a sheet from the bottom of the screen.
 - **Works offline**: pages already opened stay readable and editable, and changes sync when the connection comes back.
 - **Desktop app** for Windows, macOS and Linux. See [Install the desktop app](install-desktop.md).
 
@@ -115,7 +128,9 @@ See [Single sign-on](../../docs/SSO.md) and [Securing your instance](../../docs/
   install from a .zip in Administration › Plugins, with no restart.
 - **AI assistant** (off by default): summarise, translate, improve or ask about a selection, or ask about everything
   you can read with the pages cited, with your own key or a model on your network. Nothing is sent without a click.
-- **REST API** with personal tokens, and a built-in **MCP server** for AI agents.
+- **REST API** with personal tokens, and a built-in **MCP server** for AI agents: they search, read and write pages and
+  databases, attach files, comment, undo their changes, and add columns and views, asking before anything that would
+  erase values.
 
 See [Writing plugins](../../docs/PLUGINS.md), [CalDAV calendars](../../docs/CALDAV.md), [AI assistant](../../docs/AI_ASSISTANT.md), [REST API](../../docs/API.md)
 and [MCP server](../../docs/MCP.md).

@@ -101,6 +101,39 @@ export function defaultStatusOptions(): SelectOption[] {
   ];
 }
 
+/**
+ * The currencies offered for currency columns and as the default of an account (ISO 4217). A column keeps any other
+ * code it was given (over the API).
+ */
+export const CURRENCIES = [
+  "EUR",
+  "USD",
+  "GBP",
+  "CHF",
+  "CAD",
+  "AUD",
+  "NZD",
+  "JPY",
+  "CNY",
+  "HKD",
+  "SGD",
+  "KRW",
+  "INR",
+  "BRL",
+  "MXN",
+  "ZAR",
+  "SEK",
+  "NOK",
+  "DKK",
+  "PLN",
+  "CZK",
+  "HUF",
+  "RON",
+  "TRY",
+  "ILS",
+] as const;
+export const currencySchema = z.string().regex(/^[A-Z]{3}$/);
+
 /** Longest description of a column, in characters. */
 export const PROPERTY_DESCRIPTION_MAX = 1000;
 
@@ -109,7 +142,7 @@ export const propertyConfigSchema = z
     /** select / multi_select / status */
     options: z.array(selectOptionSchema).max(500).optional(),
     /** currency: ISO 4217 code */
-    currency: z.string().regex(/^[A-Z]{3}$/).optional(),
+    currency: currencySchema.optional(),
     /** number / currency / percent */
     decimals: z.number().int().min(0).max(8).optional(),
     /** date */
@@ -149,11 +182,21 @@ export const propertyConfigSchema = z
     description: z.string().trim().max(PROPERTY_DESCRIPTION_MAX).optional(),
     /** any type: where it shows in the list of a row opened as a page (see PropertyVisibility); "always" when absent */
     pageVisibility: propertyVisibilitySchema.optional(),
+    /**
+     * file: the first image of the column's cell is the cover of each row, shown on its page, its gallery card and
+     * public pages, before a cover set by hand (which comes back once the cell has no image). One column at most.
+     */
+    cover: z.boolean().optional(),
     /** plugin: the plugin and which of its column types draws and edits the cells. Set at creation. */
     plugin: z.object({ id: z.string().regex(/^[a-z0-9_]{2,40}$/), type: z.string().regex(/^[a-z0-9_]{2,40}$/) }).optional(),
   })
   .strict();
 export type PropertyConfig = z.infer<typeof propertyConfigSchema>;
+
+/** The file column whose first image is the cover of each row (see PropertyConfig.cover), if any. */
+export function coverPropertyOf<T extends Pick<DatabaseProperty, "type" | "config">>(properties: readonly T[]): T | undefined {
+  return properties.find((p) => p.type === "file" && p.config.cover === true);
+}
 
 export interface DatabaseProperty {
   id: string;
@@ -265,6 +308,8 @@ export interface ViewConfig {
   frozenUntil?: string | null;
   /** The names beside the icons of the view's tools (filter, sort…), else the icons alone (default true). */
   toolLabels?: boolean;
+  /** The icon of the view's tab: an emoji, an uploaded icon or a library icon; else the icon of its layout. */
+  icon?: string | null;
 }
 
 export const viewConfigSchema = z
@@ -288,6 +333,7 @@ export const viewConfigSchema = z
     showHiddenCount: z.boolean().optional(),
     toolLabels: z.boolean().optional(),
     frozenUntil: z.string().min(1).max(64).nullable().optional(),
+    icon: z.string().max(64).nullable().optional(),
   })
   .passthrough();
 
@@ -297,6 +343,21 @@ export interface DatabaseViewInfo {
   type: ViewType;
   config: ViewConfig;
   position: number;
+  /**
+   * Another data source: the database this view shows, among the tabs of the one it belongs to. Left out for the
+   * database's own rows. Views of a database the reader can't open are left out altogether.
+   */
+  source?: ViewSource;
+}
+
+/** The views of a database's own rows, without the tabs showing other data sources (whose settings name other columns). */
+export const ownViews = <T extends Pick<DatabaseViewInfo, "source">>(views: T[]): T[] => views.filter((v) => !v.source);
+
+/** The database that a view of another data source shows. */
+export interface ViewSource {
+  id: string;
+  title: string;
+  icon: string | null;
 }
 
 export interface DatabaseRow {
@@ -305,7 +366,10 @@ export interface DatabaseRow {
   icon: string | null;
   /** Values by property id, computed properties included. */
   values: Record<string, CellValue>;
-  /** The row page's cover, or (for galleries) the first image of its content. */
+  /**
+   * The row's cover: the first image of the cover column (see PropertyConfig.cover), else the one set on its page,
+   * else (for galleries) the first image of its content.
+   */
   cover: string | null;
   coverPosition: number;
   createdAt: string;
@@ -379,6 +443,8 @@ export const updatePropertyInput = z.object({
   type: z.enum(PROPERTY_TYPES).optional(),
   config: propertyConfigSchema.optional(),
   position: z.number().int().min(0).optional(),
+  /** Changes nothing: tells how many cells a change of type or of options would clear or convert. */
+  dryRun: z.boolean().optional(),
 });
 
 /** A copy of a column: the copy's name (the client picks one that is free). */
@@ -419,6 +485,11 @@ export const updateViewInput = z.object({
   position: z.number().int().min(0).optional(),
 });
 
+/** The views of a database (or of a linked view), in their new order: all of them, each once. */
+export const reorderViewsInput = z.object({
+  viewIds: z.array(z.string().min(1).max(64)).min(1).max(500),
+});
+
 /** Where a linked view is: the page showing the database, and its block's `linkId` there. */
 export const viewOwnerSchema = z.object({ pageId: z.string().min(1).max(100), blockId: z.string().min(1).max(100) });
 export type ViewOwner = z.infer<typeof viewOwnerSchema>;
@@ -430,6 +501,13 @@ export const createViewInput = z.object({
   duplicateOf: z.string().min(1).optional(),
   /** A view of a linked view: the page showing it and the block's id there. */
   owner: viewOwnerSchema.optional(),
+  /** Another data source: the database this view shows (one the user can open, in the same space). */
+  sourceId: z.string().min(1).max(100).optional(),
+  /**
+   * Another data source made for it: a new database named so, next to this one (in the page showing a linked view).
+   * Not with `sourceId`.
+   */
+  newSource: z.object({ title: z.string().trim().max(500).default("") }).optional(),
 });
 
 const UNSAFE_URL = /^(javascript|data|vbscript|file|blob):/i;

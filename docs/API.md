@@ -63,8 +63,9 @@ Ids are UUIDs. Dates are ISO 8601.
 | `GET /api/auth/me` | The token's user. |
 | `GET /api/users` | The people you work with (`id`, `name`, `email`), for person columns and mentions: those who share a space or a page with you. Administrators get everyone. |
 | `GET /api/workspaces` | The token's spaces, with your role in each (`viewer` with a read-only token). |
+| `GET /api/workspaces/:id/trash` | The pages, databases and rows of a space in the trash that you may restore (`id`, `title`, `icon`, `deletedAt`), latest first. A page's subpages are not listed: they come back with it. |
 | `GET /api/workspaces/:id/pages` | Every page and database of a space (`id`, `parentId`, `kind`, `title`, `icon`, `position`, and the settings `fullWidth`, `locked`, `font`, `description`). Database rows are not listed: query their database. |
-| `GET /api/pages/:id` | A page's details: title, icon, cover, `kind` (`page`, `database` or `row`), your role, breadcrumb. |
+| `GET /api/pages/:id` | A page's details: title, icon, cover, `kind` (`page`, `database` or `row`), your role, breadcrumb. A row whose database takes covers from a file column (`config.cover` on that column) gets the first image of its cell as `cover`, with `coverProperty` naming the column. |
 | `POST /api/pages` | Creates a page: `{ "workspaceId", "parentId": null, "title", "icon"?, "fullWidth"?, "markdown"? }` (or `content`, see below). A subpage gets a link at the end of its parent, unless `"linkInParent": false`. |
 | `PATCH /api/pages/:id` | Changes `title`, `icon`, `cover` (`https://…` image) and its `coverCredit`, `fullWidth`, `font` (`sans`, `serif`, `mono`, a custom font's id, or `null` for the server's default), `description` (databases), `locked`. While a page is locked, changes to its content, title, icon or cover (and, for a database, to its columns, views and templates) answer `423 Locked`. |
 | `POST /api/pages/:id/move` | Moves it: `{ "parentId": "…" or null, "index"?, "workspaceId"? }`. A line holding only a link to it moves with it, from the old parent to the end of the new one. With `workspaceId`, it goes to another space with all its subpages (owners and editors of both spaces only; `parentId` must then be a page of that space, or null). |
@@ -73,7 +74,8 @@ Ids are UUIDs. Dates are ISO 8601.
 | `GET /api/pages/:id/backlinks` | Pages that link to it. |
 | `GET /api/pages/all` | Every page and database you can read, with its space, `path`, author and dates. |
 | `GET /api/pages/graph` | The same pages as `nodes`, and `links` between them: `child` (a subpage) or `link` (a link or mention in the content). With `?rows=1`, database rows are there too (`kind: "row"`), each a `child` of its database, with a `link` for each row a relation cell holds, and its `tags` (`"columnId:optionId"` of its select and multi-select cells). `tags` lists those columns and their options, to filter by. |
-| `GET /api/pages/:id/history` | Its versions; `GET /api/pages/:id/history/:versionId` reads one. |
+| `GET /api/pages/:id/history` | Its versions; `GET /api/pages/:id/history/:versionId` reads one (`title`, `createdAt`, `content` and `markdown`). |
+| `POST /api/pages/:id/history/:versionId/restore` | Puts that version back, content and title. The current content is saved as a version first. |
 | `POST /api/pages/:id/history/:versionId/restore-block` | Puts one block of that version back, leaving the rest of the page as it is: `{ "path": [index] }` for a block at the top of the page, `[list, item]` for an item of a list. With `"replaces": { "versionId", "path" }` (the block it became in a later version), it takes that block's place when it is still in the page; otherwise it goes back next to the nearest block around it that is still there. Answers `{ "result": "inserted" \| "replaced" \| "already" }`. The page as it was before is kept in its history. |
 | `GET /api/inbox` | Your inbox (`pageId`, made on first use in your personal space) and the notes still in it (`items`, newest first). |
 | `POST /api/inbox` | Needs a token that reaches your personal space, like the request above. Drops a note in it: `{ "text", "title"?, "url"? }`. Without a title, the first line of the text is the title. Notes are subpages of the inbox: file one by moving it. |
@@ -99,7 +101,7 @@ Pages and database rows have content. It is read and written as **Markdown**, or
 
 Changes show at once to people who have the page open.
 
-Markdown understood: headings (`#` to `###`), paragraphs, **bold**, *italic*, ~~strike~~, `code`, links, bulleted,
+Markdown understood: headings (`#` to `####`, deeper ones as `####`), paragraphs, **bold**, *italic*, ~~strike~~, `code`, links, bulleted,
 numbered and to-do lists (`- [ ]`, `- [x]`, nested by indentation), quotes, code blocks with their language, tables,
 images (`![alt](https://…)`), dividers (`---`), and what Nootion writes when it exports a page: callouts
 (`> [!note] …`, `> [!warning] …`, or a quote starting with an emoji, `> 💡 …`), toggles (`<details><summary>Title</summary>`
@@ -135,11 +137,14 @@ A database is a page of kind `database`; its rows are pages of kind `row`, with 
 | `POST /api/databases` | Creates one: `{ "workspaceId", "parentId": null, "title" }`. |
 | `POST /api/databases/:id/rows` | Adds a row: `{ "values": { … }, "markdown"? (or `content`), "after"? }`. With `after` (a row id, or `null` for first), the row is placed right after that row instead of last. |
 | `PATCH /api/databases/:id/rows/:rowId` | Changes cells: `{ "values": { … } }` (cells not named stay as they are; `null` empties one). |
+| `POST /api/databases/:id/rows/apply-template` | Applies a row template of the database to existing rows: `{ "templateId", "rowIds": [...] }` (up to 1,000). Its content and subpages are added to each row (after the content already there), and its cells fill only the empty ones; the row keeps its title, icon and cover when it has them. Answers `{ "applied", "skipped" }`: locked rows and rows you can't edit are skipped, and `403` when none could be changed. |
 | `POST /api/databases/:id/rows/:rowId/duplicate` | Copies a row (cells, content, subpages, files) right after it. |
 | `POST /api/databases/:id/rows/:rowId/move` | Changes the manual order of the rows: `{ "after": rowId \| null }` (`null`: first). Views without a sort show this order. |
 | `POST /api/databases/:id/rows/delete` | Moves rows to the trash: `{ "ids": [ … ] }`. |
 | `POST /api/databases/:id/rows/update` | Sets one column on several rows: `{ "ids": [ … ], "propertyId", "value" }` (`null` empties it). Multi-select, relation and person columns also take `"mode": "add"` or `"remove"`, to add options, related rows or people to each row's own or take some away (a two-way relation follows on the other side). Nothing changes if any row can't be. |
-| `POST /api/databases/:id/properties` | Adds a column: `{ "name", "type", "config" }`. `PATCH`/`DELETE …/properties/:propId` change or remove one. |
+| `POST /api/databases/:id/views` | Adds a view: `{ "name", "type"?, "duplicateOf"?, "owner"? }`. `"sourceId"` (a database of the same space you can open) adds a tab showing that other database; `"newSource": { "title" }` makes a new database next to this one for it. Such views come in `views` with `source: { id, title, icon }`, only for people who can open that database; their `config` names its columns, and `POST /api/databases/<source>/query` or `…/export` take their `viewId`. |
+| `PUT /api/databases/:id/views/order` | Puts the views in a new order: `{ "viewIds": [ … ] }`, every view of the database (or of one linked view) you can see once (tabs of databases you can't open keep their place, at the end). A view's tab icon is `config.icon` (an emoji, `lucide:<name>` or an uploaded icon), changed with `PATCH …/views/:viewId`. |
+| `POST /api/databases/:id/properties` | Adds a column: `{ "name", "type", "config" }`. A currency column without `config.currency` takes the default currency of your account (`defaultCurrency` in `GET /api/auth/me`, changed with `PATCH /api/auth/me`). `PATCH`/`DELETE …/properties/:propId` change or remove one. With `"dryRun": true` in the body, `PATCH` changes nothing and answers how many cells a change of type or of options would empty (`cleared`) or convert (`converted`); `DELETE …?dryRun=true` answers how many rows have a value the deletion would erase (`cleared`) and the paired column it would delete too (`alsoDeletes`). |
 
 ### Cell values
 
@@ -281,7 +286,8 @@ column that gets the day of each run.
 
 Threads of comments on a page (not on databases), about a passage or the whole page. A comment's `body` is plain
 text where `<@userId>` mentions someone (ids from `GET /api/users`). Reading needs access to the page; writing needs
-at least the "commenter" role.
+at least the "commenter" role. A comment written with a token is marked with the token's name (`agent`), and so is a
+thread resolved with one (`resolvedByAgent`): the app shows *via Claude* next to the person's name.
 
 | Request | What it does |
 | --- | --- |

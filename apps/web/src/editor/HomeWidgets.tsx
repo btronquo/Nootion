@@ -18,6 +18,7 @@ import {
   type OptionColor,
   type RecentPage,
   type ViewContext,
+  ownViews,
 } from "@nootion/shared";
 import { api } from "../lib/api";
 import { useFavorites } from "../lib/queries";
@@ -310,7 +311,8 @@ function DatabaseRows({
   const actions = useDatabaseActions(id);
   const me = useSession().user?.id ?? null;
   const data = db.data;
-  const view = data?.views.find((v) => v.id === viewId) ?? data?.views[0];
+  const views = data ? ownViews(data.views) : [];
+  const view = views.find((v) => v.id === viewId) ?? views[0];
   const ctx: ViewContext | null = useMemo(() => (data ? { ...data, me } : null), [data, me]);
   const rows = useMemo(() => (ctx ? applyView(ctx, view?.config ?? {}) : []), [ctx, view?.config]);
   const check = data?.properties.find((p) => p.type === "checkbox");
@@ -319,7 +321,7 @@ function DatabaseRows({
   const title = data ? (
     <Link to={`/page/${id}`} className="hover:underline">
       {pageIcon(data.icon) ?? "🗃"} {pageTitle(data.title)}
-      {view && data.views.length > 1 && <span className="font-normal text-neutral-400"> · {view.name}</span>}
+      {view && views.length > 1 && <span className="font-normal text-neutral-400"> · {view.name}</span>}
     </Link>
   ) : (
     t("widget.rows")
@@ -407,11 +409,11 @@ function RowsSettings({
             ))}
           </select>
         </label>
-        {db.data && db.data.views.length > 1 && (
+        {db.data && ownViews(db.data.views).length > 1 && (
           <label className="block">
             <span className="mb-0.5 block text-xs text-neutral-500">{t("widget.view")}</span>
-            <select className={select} value={viewId ?? db.data.views[0]!.id} onChange={(e) => onChange({ viewId: e.target.value })}>
-              {db.data.views.map((v) => (
+            <select className={select} value={viewId ?? ownViews(db.data.views)[0]!.id} onChange={(e) => onChange({ viewId: e.target.value })}>
+              {ownViews(db.data.views).map((v) => (
                 <option key={v.id} value={v.id}>
                   {v.name}
                 </option>

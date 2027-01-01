@@ -586,7 +586,7 @@ function ColumnValues({
         return (
           <div key={p.id} className="flex items-start gap-2">
             <span className="flex w-28 shrink-0 items-center gap-1 truncate pt-1.5 text-xs text-neutral-600 sm:w-36 dark:text-neutral-400">
-              <PropertyIcon type={p.type} size={12} /> <span className="truncate">{p.name}</span>
+              <PropertyIcon type={p.type} currency={p.config.currency} size={12} /> <span className="truncate">{p.name}</span>
             </span>
             <div className="min-w-0 flex-1">
               <TemplateInput

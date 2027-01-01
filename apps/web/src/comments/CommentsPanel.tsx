@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MutableRefObject } from "react";
-import { Check, FileText, MessageSquare, MoreHorizontal, RotateCcw, X } from "lucide-react";
+import { Bot, Check, FileText, MessageSquare, MoreHorizontal, RotateCcw, X } from "lucide-react";
 import { openPdfViewer } from "../pdf/open";
 import { intlLocale, t, type CommentInfo, type CommentThread, type UserDirectoryEntry } from "@nootion/shared";
 import { api } from "../lib/api";
@@ -188,7 +188,12 @@ function Thread({
           <Comment key={c.id} comment={c} pageId={pageId} threadId={thread.id} canComment={canComment} />
         ))}
       </div>
-      {resolved && <p className="mt-2 text-xs text-neutral-500">{t("comments.resolvedBy", { name: thread.resolvedByName ?? "?" })}</p>}
+      {resolved && (
+        <p className="mt-2 text-xs text-neutral-500" data-thread-resolved-by>
+          {t("comments.resolvedBy", { name: thread.resolvedByName ?? "?" })}
+          {thread.resolvedByAgent && <AgentMark name={thread.resolvedByAgent} />}
+        </p>
+      )}
       {canComment && active && (
         <div className="mt-3">
           <Composer
@@ -199,6 +204,16 @@ function Thread({
         </div>
       )}
     </div>
+  );
+}
+
+/** Written or resolved by an app or AI agent with the person's token: says which, so that it is told apart from them. */
+function AgentMark({ name }: { name: string }) {
+  return (
+    <span className="ml-1 inline-flex items-center gap-0.5 text-xs text-violet-700 dark:text-violet-400" title={t("comments.agentHint")} data-comment-agent>
+      <Bot size={12} />
+      {t("history.agent", { name })}
+    </span>
   );
 }
 
@@ -222,6 +237,7 @@ function Comment({ comment, pageId, threadId, canComment }: { comment: CommentIn
       <div className="mb-0.5 flex items-center gap-2">
         <Avatar name={comment.authorName} url={comment.authorAvatarUrl} size={20} />
         <span className="font-medium">{comment.authorName}</span>
+        {comment.agent && <AgentMark name={comment.agent} />}
         <span className="text-xs text-neutral-400" title={new Date(comment.createdAt).toLocaleString(intlLocale())}>
           {when(comment.createdAt)}
           {comment.editedAt && ` · ${t("comments.edited")}`}

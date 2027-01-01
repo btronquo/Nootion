@@ -16,3 +16,14 @@ export function peekDepth(shown: boolean, state: unknown): number | undefined {
 
 /** How many steps back closing the panel takes; 0 when the page alone isn't in the history. */
 export const stepsToClose = depthOf;
+
+/** The address parameter that holds the row shown beside the page: "?peek=<row id>". */
+export const PEEK_PARAM = "peek";
+
+/** The address's query without the row shown beside the page, "?" included when anything is left. */
+export function withoutPeek(search: string): string {
+  const next = new URLSearchParams(search);
+  next.delete(PEEK_PARAM);
+  const rest = next.toString();
+  return rest ? `?${rest}` : "";
+}

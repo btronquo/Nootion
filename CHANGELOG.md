@@ -3,6 +3,113 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and version numbers follow
 [Semantic Versioning](https://semver.org/).
 
+## [6.5.0] - 2027-01-01
+
+### Added
+
+- A database's view tabs can show another database: the "+" after the tabs opens a grid of layouts, then *Another data
+  source*, to add a tab showing an existing database of the space, or a new one made next to it. On such a tab, the
+  grid makes views of the database it shows, named at the top of the menu. The tab has its own layout, icon, filters
+  and sorts; its rows and columns are the other database's, edited with the rights one has there. People who can't
+  open that database don't see the tab, which also hides while that database is in the trash and on public links that
+  don't publish it. The REST API (`sourceId`, `newSource`) and the MCP tools (`dataSource`) do it too.
+- Assistants connected over MCP can add files to a page (#153): the `attach_file` tool uploads an image, a screenshot,
+  a PDF, a sound or any document, sent in base64 or as a `data:` URL, and shows it at the end of the page (an image, a
+  player, or a file block), or only uploads it and returns the Markdown to place it elsewhere. The server's upload size
+  limit applies, and read-only connections don't get the tool.
+- Assistants connected over MCP can undo their mistakes (#154): `list_trash` and `restore_page` bring back a page,
+  database or row moved to the trash, with its subpages; `list_page_history` lists a page's versions, `read_page` reads
+  an earlier one with its `versionId`, and `restore_page_version` puts it back. The current content is kept in the
+  history first, and the version put back is marked with the agent's name. Over the REST API, tokens can list a space's
+  trash (`GET /api/workspaces/:id/trash`), and reading a version also gives it as Markdown.
+- Assistants connected over MCP can take part in a review with comments (#154): `list_comments` reads a page's threads,
+  `add_comment` comments on a page or replies in a thread, and `resolve_comment` resolves one, which agents are told to
+  do only when asked, so that a remark doesn't disappear before you have checked the change. A comment written or a
+  thread resolved with a token shows *via Claude* (the token's name) next to the person's name, in the app and over
+  the API (`agent`, `resolvedByAgent`).
+- Assistants connected over MCP can reshape a database, not only fill it (#155): `add_column` adds a column (with its
+  options, description, formula or prefix), `update_column` renames one, changes its description or formula, and adds,
+  renames or recolours options while keeping the others and the cells that use them; `create_view`, `update_view` and
+  `delete_view` manage views with their filters, sorts, grouping and hidden columns, given by column and option names,
+  and `get_database` now shows those settings. `duplicate_row` copies a row right after it, `move_database_row`
+  reorders rows and `add_database_row` takes the row to put the new one after. A locked database keeps its columns and
+  views.
+- Assistants connected over MCP can delete a column (`delete_column`), change its type or remove options
+  (`update_column`), which can erase values for good (#155). The tool first refuses and says how many cells would be
+  emptied or converted, and agents are told to ask you before calling again with `confirm: true`; a column without
+  values goes at once. Over the REST API, `PATCH` and `DELETE /api/databases/:id/properties/:propId` take a dry run that
+  tells the same without changing anything.
+- On phones, cells open their choices in a sheet from the bottom of the screen (#157): select, multi-select, status,
+  person and relation cells show a full-width list with large rows, without opening the keyboard first. One tap picks
+  a single choice and closes the sheet; Done closes a multi-select. The search only appears from 9 options, and a
+  "New option" row creates one. Relations keep their search in sight, unfocused. Date and file cells open in the same
+  sheet, with large rows and buttons, and the phone's date picker only opens when a date is tapped. Computers and
+  tablets are unchanged.
+- Databases: a file column can give each row its cover (#164). Tick *Use as page cover* in the column's menu, and the
+  first image of each row's cell becomes the cover of its page, of its gallery card and of its public page; PDFs and
+  other files are skipped. The cover follows the column whenever the image changes. A row whose cell has no image keeps
+  the cover set on its page (or, in a gallery, the first image of its content), and unticking the option brings every
+  cover set by hand back. One file column at most holds the option.
+- Databases: a row template can be applied to rows that already exist (#165), rows imported from other tools for
+  example. An empty row offers its database's templates under its properties, the default one first; a row with
+  content gets them from its page's menu or the row menu, and the template's content goes after its own, without
+  removing anything. Several ticked rows can get a template at once from the selection bar. The template only fills
+  empty cells: values, titles, icons and covers already set are kept. Locked rows and rows that can only be read are
+  skipped.
+- The app-wide keyboard shortcuts can be changed (My account › Shortcuts): search and commands (Ctrl+K), showing or
+  hiding the sidebar (Ctrl+\\), today's note (Ctrl+Alt+J) and quick capture (Ctrl+Alt+N). Click a shortcut and press
+  the new keys, Delete removes it, and the arrow puts the default back. They are kept with the account, so they follow
+  you on every computer, and the menus and tips show yours. Ctrl+P can replace Ctrl+K, as in other tools; the
+  editor's own shortcuts (Ctrl+B, Ctrl+Z…) can't be taken.
+- Search finds an exact phrase between double quotes: `"tarte aux pommes"` only finds pages where those words follow
+  each other, in that order, while `tarte pommes` still finds every page with both words. A quote left open while
+  typing already searches the phrase; curly and « » quotes work too. This also applies to the search of mini-sites.
+- The Favorites, the spaces and "Shared with me" in the sidebar fold and unfold with a click on their name, and stay
+  that way on this device.
+- Databases: view tabs can be dragged to a new place, and each view can have its own icon (an emoji, a library icon or
+  an uploaded one), chosen beside its name in the tab's menu, which also has *Move left* and *Move right*. Over the
+  API, `PUT /api/databases/:id/views/order` puts the views in a new order.
+- Databases: a click on Filter or Sort hides the bar of filters and sorts under the tabs, and shows it again, without
+  turning them off; the buttons stay blue while they apply. The view's sorts show as a chip in that bar.
+- My account › Language › **Default currency**: the currency columns you create start in that currency, instead of
+  the euro. Currency columns can pick among 25 currencies.
+- A fourth level of headings, *Smallest heading*: from the "/" menu, `####` followed by a space, Ctrl+Alt+4, or a block's
+  "Turn into" menu, with a toggle heading 4 too. Markdown and HTML brought in (imports from other tools, the API, MCP)
+  keep their fourth-level headings, where they became level 3, and deeper ones become level 4.
+- Several selected blocks can be turned into another kind at once: the menu of their handle now offers "Turn into",
+  for text, headings, lists, quotes, callouts or code, in one step that Ctrl+Z undoes. Made into a list, they become
+  the items of one list; each keeps its colour and its links, and they stay selected.
+- A database inside a page can be turned into a simple table, from its block's menu (**Turn into simple table**): a
+  header line with the column names, then a line per row with the text of its cells, in the order and with the columns
+  of the view shown. It is confirmed first, since views, filters, column types and the content of each row's page
+  don't come along, and the database goes to the trash, where it can be restored. A linked view becomes a table too,
+  but leaves its database where it is.
+
+### Changed
+
+- On phones, a database row opens as its own page instead of a side panel that covered the whole screen with less
+  than the page has (#156). A link copied on a computer with `?peek=` opens the row's page too, with the database
+  behind it, so that going back returns there.
+
+### Fixed
+
+- Changing a text column into a date column no longer erases the dates it can't read (#163). Dates written out in
+  full, as other tools export them ("18 October 2018", "October 18, 2018 3:00 PM"), are understood in the five
+  interface languages, with a weekday, a time or a period's end; "03/15/2026" is read month first when the column's
+  dates can only be read that way. Nothing without a year is invented. Before any change of type, the confirmation
+  now says how many values out of how many can't be converted and would be erased. Spreadsheets imported as
+  databases read their dates the same way.
+- The icon of a currency column follows its currency ($, £, ¥…) instead of always showing €.
+- Text highlighted across several lines no longer jumps back to one line when the handle (⋮⋮) of one of them is
+  clicked: the blocks it covers become selected, and the menu acts on all of them.
+- The side panel, where a database row opens beside its page, comes back where you left it too (#131): going back or
+  forward, from one row to another, after a reload and when changing tabs in the tab bar. It came back at the top. A row
+  you open from its database still starts at the top.
+- A block being dragged can go to the top or the bottom of a long page: the page scrolls when the pointer nears its
+  top or its bottom, faster the closer it gets, and with the mouse wheel where the browser lets it through.
+- Code blocks: *Wrap lines* shows its label in the block's bar, the sideways scrollbar of a long block shows while the
+  mouse is over the code, and selecting past its left or right edge scrolls it.
+
 ## [6.4.0] - 2026-12-27
 
 ### Added

@@ -237,7 +237,7 @@ function parseBlocks(lines: string[], o: Opts = BASIC): ProseMirrorNode[] {
       i = end + 1;
     } else if ((m = line.match(/^(#{1,6})\s+(.*?)\s*#*\s*$/))) {
       const content = parseInline(m[2]!);
-      out.push({ type: "heading", attrs: { level: Math.min(3, m[1]!.length) }, ...(content.length ? { content } : {}) });
+      out.push({ type: "heading", attrs: { level: Math.min(4, m[1]!.length) }, ...(content.length ? { content } : {}) });
       i++;
     } else if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) {
       out.push({ type: "horizontalRule" });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseNaturalDate, reminderTime } from "@nootion/shared";
+import { parseNaturalDate, parseWrittenDate, parseWrittenPeriod, reminderTime, writtenDateOrder } from "@nootion/shared";
 
 // Thursday 29 October 2026, 10:30.
 const now = new Date(2026, 9, 29, 10, 30);
@@ -131,5 +131,45 @@ describe("dates in plain words", () => {
     expect(reminderTime("2026-10-30", 0)).toEqual(new Date(2026, 9, 30, 9, 0));
     expect(reminderTime("2026-10-30", 1440)).toEqual(new Date(2026, 9, 29, 9, 0));
     expect(reminderTime("2026-10-30T14:30", 15)).toEqual(new Date(2026, 9, 30, 14, 15));
+  });
+});
+
+describe("dates written out in full", () => {
+  it("reads the usual ways of writing a date, in every language", () => {
+    expect(parseWrittenDate("18 October 2018")).toBe("2018-10-18");
+    expect(parseWrittenDate("October 18, 2018")).toBe("2018-10-18");
+    expect(parseWrittenDate("Thursday, October 18, 2018")).toBe("2018-10-18");
+    expect(parseWrittenDate("Oct. 18, 2018")).toBe("2018-10-18");
+    expect(parseWrittenDate("@October 18, 2018 3:00 PM (GMT+2)")).toBe("2018-10-18T15:00");
+    expect(parseWrittenDate("jeudi 18 octobre 2018")).toBe("2018-10-18");
+    expect(parseWrittenDate("1er février 2019")).toBe("2019-02-01");
+    expect(parseWrittenDate("18. Oktober 2018")).toBe("2018-10-18");
+    expect(parseWrittenDate("18 de octubre de 2018")).toBe("2018-10-18");
+    expect(parseWrittenDate("18 ottobre 2018 alle 15")).toBe("2018-10-18T15:00");
+    expect(parseWrittenDate("2018/10/18")).toBe("2018-10-18");
+    expect(parseWrittenDate("2018-10-18 09:30")).toBe("2018-10-18T09:30");
+    expect(parseWrittenDate("2018-10-18T09:30:00.000Z")).toBe("2018-10-18T09:30");
+    expect(parseWrittenDate("18/10/2018")).toBe("2018-10-18");
+    expect(parseWrittenDate("18.10.18")).toBe("2018-10-18");
+  });
+
+  it("reads the month first when it can only be that, or when asked", () => {
+    expect(parseWrittenDate("03/15/2026")).toBe("2026-03-15");
+    expect(parseWrittenDate("03/04/2026")).toBe("2026-04-03");
+    expect(parseWrittenDate("03/04/2026", "mdy")).toBe("2026-03-04");
+    expect(writtenDateOrder(["03/15/2026", "04/05/2026"])).toBe("mdy");
+    expect(writtenDateOrder(["15/03/2026", "04/05/2026"])).toBe("dmy");
+    expect(writtenDateOrder(["15/03/2026", "03/15/2026"])).toBe("dmy");
+  });
+
+  it("invents nothing: no relative day, no missing year, no impossible date", () => {
+    for (const text of ["demain", "tomorrow", "15 novembre", "next friday", "31 February 2026", "2026-02-30", "13/13/2026", "hello", ""])
+      expect(parseWrittenDate(text), text).toBeNull();
+  });
+
+  it("splits a period, keeping its start when its end can't be read", () => {
+    expect(parseWrittenPeriod("October 23, 2018 → October 25, 2018")).toEqual({ start: "2018-10-23", end: "2018-10-25" });
+    expect(parseWrittenPeriod("2018-10-23 -> ???")).toEqual({ start: "2018-10-23", end: null });
+    expect(parseWrittenPeriod("??? → 2018-10-23")).toBeNull();
   });
 });

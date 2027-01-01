@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { blob, index, type AnySQLiteColumn, integer, primaryKey, sqliteTable, sqliteView, text, uniqueIndex } from "drizzle-orm/sqlite-core";
-import type { CoverCredit, CustomTheme, DatabaseFormConfig, PdfHighlightColor, PdfRect } from "@nootion/shared";
+import type { CoverCredit, CustomTheme, DatabaseFormConfig, PdfHighlightColor, PdfRect, ShortcutId } from "@nootion/shared";
 
 const createdAt = () =>
   integer("created_at", { mode: "timestamp_ms" })
@@ -42,6 +42,10 @@ export const users = sqliteTable(
     nameNewPages: integer("name_new_pages", { mode: "boolean" }).notNull().default(true),
     // The pages and database rows this person creates start full width; off until they turn it on.
     fullWidthPages: integer("full_width_pages", { mode: "boolean" }).notNull().default(false),
+    // The app-wide keyboard shortcuts this person changed, by action ("search": "Mod+P"); "" turns one off.
+    shortcuts: text("shortcuts", { mode: "json" }).$type<Partial<Record<ShortcutId, string>>>().notNull().default({}),
+    // The currency of the currency columns this person creates (ISO 4217).
+    defaultCurrency: text("default_currency").notNull().default("EUR"),
     // How the properties of database rows opened as pages show for this person, unless a page chooses for everyone.
     pageProperties: text("page_properties", { enum: ["shown", "collapsed", "hidden"] })
       .notNull()
@@ -453,8 +457,17 @@ export const databaseViews = sqliteTable(
     ownerBlockId: text("owner_block_id"),
     /** Since when the block is no longer in its page (ms): its views go after a while, so that undo can bring them back. */
     orphanedAt: integer("orphaned_at"),
+    /**
+     * Another data source: the database whose rows and columns this view shows, among the tabs of `databaseId` (or of
+     * its linked view). Its settings name that database's columns. Null: the rows of `databaseId` itself.
+     */
+    sourceId: text("source_id").references(() => pages.id, { onDelete: "cascade" }),
   },
-  (t) => [index("database_views_db_idx").on(t.databaseId), index("database_views_owner_idx").on(t.ownerPageId, t.ownerBlockId)],
+  (t) => [
+    index("database_views_db_idx").on(t.databaseId),
+    index("database_views_owner_idx").on(t.ownerPageId, t.ownerBlockId),
+    index("database_views_source_idx").on(t.sourceId),
+  ],
 );
 
 export const plugins = sqliteTable("plugins", {
@@ -759,6 +772,8 @@ export const commentThreads = sqliteTable(
     quote: text("quote").notNull().default(""),
     resolvedAt: integer("resolved_at", { mode: "timestamp_ms" }),
     resolvedBy: text("resolved_by").references(() => users.id, { onDelete: "set null" }),
+    // Set when an app or AI agent resolved it with a token: its token's name.
+    resolvedAgent: text("resolved_agent"),
     createdAt: createdAt(),
     // When it last changed, for the sync (sync.ts).
     syncClock: integer("sync_clock").notNull().default(0),
@@ -778,6 +793,8 @@ export const comments = sqliteTable(
       .references(() => users.id, { onDelete: "cascade" }),
     // Plain text; `<@userId>` mentions someone.
     body: text("body").notNull(),
+    // Set on a comment written by an app or AI agent with a token: its token's name.
+    agent: text("agent"),
     editedAt: integer("edited_at", { mode: "timestamp_ms" }),
     createdAt: createdAt(),
     // When it last changed, for the sync (sync.ts).

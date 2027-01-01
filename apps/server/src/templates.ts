@@ -4,7 +4,7 @@ import * as Y from "yjs";
 import type { Db } from "./db/index.js";
 import { attachments, databaseProperties, databaseViews, pages } from "./db/schema.js";
 import { fileStore, holdFiles } from "./files.js";
-import { encodeContent, setProsemirrorJSON, writeContent, type Collab, type ProseMirrorNode } from "./collab.js";
+import { appendContent, encodeContent, setProsemirrorJSON, writeContent, type Collab, type ProseMirrorNode } from "./collab.js";
 import { listDescendants } from "./pages.js";
 
 export interface CopyTarget {
@@ -38,14 +38,34 @@ export function renewBlockIds(node: ProseMirrorNode): ProseMirrorNode {
  * With `into`, the root's content goes into that existing page (applying a template), and its subpages under it.
  * Returns the id of the copy's root.
  */
-export async function copyTree(
+export async function copyTree(db: Db, collab: Collab, dataDir: string, sourceId: string, target: CopyTarget, into?: CopyInto): Promise<string> {
+  return (await copyTreeWithProps(db, collab, dataDir, sourceId, target, into)).id;
+}
+
+export interface CopyInto {
+  pageId: string;
+  title: string;
+  icon: string | null;
+  cover: string | null;
+  /**
+   * The page already has content: the template's goes after it, and the page keeps its own width, font and
+   * properties display.
+   */
+  append?: boolean;
+}
+
+/**
+ * Same as copyTree, and also gives the root's cells as the copy has them (files and links pointing to the copy): a
+ * row template applied to an existing row fills its empty cells with them.
+ */
+export async function copyTreeWithProps(
   db: Db,
   collab: Collab,
   dataDir: string,
   sourceId: string,
   target: CopyTarget,
-  into?: { pageId: string; title: string; icon: string | null; cover: string | null },
-): Promise<string> {
+  into?: CopyInto,
+): Promise<{ id: string; props: Record<string, unknown> }> {
   const root = db.select().from(pages).where(eq(pages.id, sourceId)).get();
   if (!root) throw new Error("Unknown page");
   const below = listDescendants(db, sourceId);
@@ -156,6 +176,8 @@ export async function copyTree(
           .values({
             id: ids.get(v.id)!,
             databaseId: ids.get(v.databaseId) ?? v.databaseId,
+            // Another data source copied along shows in the copy; one left behind is still shown from where it is.
+            sourceId: v.sourceId ? (ids.get(v.sourceId) ?? v.sourceId) : null,
             name: v.name,
             type: v.type,
             config: remap(v.config),
@@ -189,9 +211,9 @@ export async function copyTree(
             cover: into.cover ?? remap(root.cover),
             coverPosition: into.cover ? undefined : root.coverPosition,
             coverCredit: into.cover ? undefined : root.coverCredit,
-            fullWidth: root.fullWidth,
-            font: root.font,
-            propertiesDisplay: root.kind === "row" ? root.propertiesDisplay : undefined,
+            fullWidth: into.append ? undefined : root.fullWidth,
+            font: into.append ? undefined : root.font,
+            propertiesDisplay: root.kind === "row" && !into.append ? root.propertiesDisplay : undefined,
             updatedAt: new Date(),
           })
           .where(eq(pages.id, into.pageId))
@@ -206,6 +228,9 @@ export async function copyTree(
   });
 
   // The page being filled may be open in an editor: its content goes through the live document.
-  for (const [pageId, content] of contents) await writeContent(collab, db, pageId, content);
-  return ids.get(sourceId)!;
+  for (const [pageId, content] of contents) {
+    if (into?.append) await appendContent(collab, db, pageId, content.content ?? [], { beforeBlankLine: true });
+    else await writeContent(collab, db, pageId, content);
+  }
+  return { id: ids.get(sourceId)!, props: (remap(root.props) ?? {}) as Record<string, unknown> };
 }

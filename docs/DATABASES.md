@@ -1,8 +1,9 @@
 # Databases
 
 This guide covers what goes beyond the basics of databases: opening rows in a side panel, moving cards on a board,
-public forms that add rows, sub-items and dependencies, hiding the properties of a row's page, keyboard navigation in
-tables, filling cells by dragging and searching a view.
+public forms that add rows, sub-items and dependencies, hiding the properties of a row's page, covers from a file
+column, changing a column's type, keyboard navigation in tables, filling cells by dragging, searching a view,
+arranging the view tabs, tabs showing another database, hiding the bar of filters and sorts, and currencies.
 
 ## Opening a row in a side panel
 
@@ -17,7 +18,8 @@ its **»** button, Escape, or a click on the page beside it.
   a new tab directly.
 - The address keeps the row shown (`?peek=<row id>`): the link can be shared, and the browser's back button closes the
   panel.
-- On phones, the panel takes the whole screen. Public pages keep opening rows as pages.
+- On phones, a row opens as its own page instead, with the database behind it: back returns there. A link with
+  `?peek=` copied on a computer opens the row's page too. Public pages keep opening rows as pages.
 
 ## Moving cards on a board
 
@@ -125,6 +127,43 @@ A row opened as a page lists its properties above its content. To keep pages cle
 - Public pages follow the page's choice and leave out the hidden properties.
 
 
+## Covers from a file column
+
+![The menu of a file column with "Use as page cover" ticked](screenshots/file-property-cover.png)
+
+A database can take each row's cover from one of its **file columns**, so that covers are managed like any other value:
+open the column's menu (click its header in a table) and tick **Use as page cover**.
+
+- The first **image** of each row's cell becomes its cover: on the row's page, on its card in a gallery, and on public
+  pages. PDFs and other files in the cell are skipped.
+- The cover **follows the column**: replace or reorder the images of a cell, and the row's cover changes with it. Its
+  position (*Reposition*) is still the page's own.
+- A row whose cell has **no image** keeps the cover set on its page, or, in a gallery, the first image of its content.
+- On a row's page, the cover shows *From "Photo"* (the column's name) instead of *Change cover*: it is changed in the
+  column.
+- Nothing is lost: unticking the option brings back every cover set by hand. One file column at most holds the
+  option; ticking it on another one moves it there.
+
+![A gallery whose cards show the image of each row's "Photo" column](screenshots/file-property-cover-gallery.png)
+
+## Changing a column's type
+
+The type of a column changes in its menu, and its values are converted when they can be. Before anything changes, the
+confirmation says how many values out of how many can't be converted and would be erased, so that no column is
+emptied by surprise.
+
+A text column changed into a date column reads:
+
+- dates in figures: `2026-03-15`, `15/03/2026`, and `03/15/2026` month first when the column's dates can only be read
+  that way;
+- dates written out in full, as other tools export them, in the five interface languages: `18 October 2018`,
+  `October 18, 2018 3:00 PM`, `jeudi 18 octobre 2018`, with a weekday, a time, or the end of a period
+  (`October 18, 2018 → October 20, 2018`).
+
+A value without a year, or a relative one such as "tomorrow", isn't guessed: it stays in the count of values that
+would be erased. Spreadsheets imported as databases read their dates the same way. The MCP tools and the REST API
+give the same count before changing a type (see [MCP](MCP.md) and [API](API.md)).
+
 ## Keyboard navigation in tables
 
 A table view is driven like a spreadsheet:
@@ -139,6 +178,25 @@ A table view is driven like a spreadsheet:
 - **Space** or **Enter** ticks a checkbox cell and presses a button cell.
 - **Tab** and **Shift+Tab** walk along the row, then on to the next one. The table is a single tab stop: Tab from
   before it lands on the cell last visited, and Tab from its last cell goes on to what follows.
+
+## Choosing options on a phone
+
+On a phone, a select, multi-select, status, person, relation, date or file cell opens in a sheet that comes up from
+the bottom of the screen, rather than in a small menu next to the cell:
+
+![The Priority options of a row in a sheet at the bottom of a phone screen, High ticked, with "New option" and Done](screenshots/mobile-option-sheet.png)
+
+- The keyboard stays closed: the list is ready to scroll and tap, with one large row per choice and a tick on the
+  chosen ones. **Done**, a tap above the sheet, or Escape closes it.
+- In a select or status, one tap picks the option and closes the sheet. A multi-select, a person or a relation stays
+  open to tick several, until **Done**.
+- The search field only appears when a column has more than 8 options, and only opens the keyboard when it is tapped.
+  Otherwise **New option** opens it to type the name of a new one (not in a locked database).
+- Relations always show their search, which is often needed in a long list of rows, without opening the keyboard.
+- A date shows its fields, the end date and time switches and Clear in large rows. The phone's date picker only opens
+  when a field is tapped. A file cell has large buttons to add, remove or delete files.
+
+On a computer and a tablet, the menu next to the cell doesn't change.
 
 ## Filling cells by dragging
 
@@ -167,11 +225,56 @@ unticks it instead of opening it, and a bar above the view offers:
   status columns take one option; multi-select, relation and person columns can **add** options, related rows or
   people to the ones each row has, **remove** some, or **replace** them all (a two-way relation follows on the other
   side). **Clear** empties the column on every ticked row.
+- **Apply a template**: adds one of the database's row templates to every ticked row, as described in
+  [Applying a template to existing rows](#applying-a-template-to-existing-rows).
 - **Select all**: ticks every row the view shows, so only the rows its filters and search leave.
 - **Delete** moves the rows to the trash, and the cross (or **Escape**) unticks them all.
 
 Every row is checked before any is changed: if one of them can't be edited (a locked row, or a row someone doesn't
 have the right to change), none is. Automations run for each row changed.
+
+## Applying a template to existing rows
+
+![An empty row offering the database's templates, the default one first](screenshots/row-template-apply.png)
+
+A row template is not only for new rows: it can be applied to rows that already exist, rows imported from other tools
+for example.
+
+- **An empty row** offers its database's templates under its properties, the default one first: pick one and its
+  content, subpages and files are copied into the row.
+- **A row with content** gets them from its page's menu (**⋯** › **Apply a template**), or from the row's menu in a
+  view (right click, or its ⋮⋮ handle). The template's content goes **after** what the row already has: nothing is
+  replaced or removed.
+- **Several rows at once**: tick them and choose **Apply a template** in the bar above the view (or in the row menu).
+  It is confirmed first, and each row gets the template as described above.
+
+![Two ticked rows and the "Apply a template" menu of the selection bar](screenshots/row-template-bulk.png)
+
+The template only **fills what is empty**: a cell that already has a value keeps it, and the row keeps its own title,
+icon and cover when it has one (an empty title takes the template's). Computed columns, numbered IDs and sub-items are
+left alone; a two-way relation filled by the template follows on the other side, and automations run for each row
+changed. An empty row also takes the template's width, font and properties display; a row with content keeps its own.
+
+Applying a template needs the right to edit the row: locked rows and rows someone can only read are left as they are,
+and counted as skipped.
+
+## Turning a database into a simple table
+
+A database inside a page can become an ordinary table of the page, when its views, columns and row pages are more than
+it needs: open the block's menu (its ⋮⋮ handle) and choose **Turn into simple table**.
+
+![The menu of a database block, with "Turn into simple table" first](screenshots/simple-table-menu.png)
+
+- The table has a header line with the column names, then a line per row with the text each cell shows: option names,
+  formatted numbers and dates, people's names, the titles of related rows, the results of formulas and rollups.
+- It follows the view shown in the block: its columns in their order (hidden ones are left out, buttons too) and its
+  sort. Every row is kept, even those the view's filters hide.
+- It is confirmed first, since the views, filters, column types and the content of each row's page don't come along.
+  The database then goes to the **trash**, with its rows, where it can be restored.
+- A **linked view**, or a database that only appears in this page, becomes a table too, but the database itself stays
+  where it is: only the block changes. So does a database you may edit but not delete.
+
+![The same rows, now an ordinary table of the page](screenshots/simple-table-result.png)
 
 ## Searching a view
 
@@ -185,3 +288,63 @@ as in a database inside a page, and on phones.
 - Escape, or the cross, empties the box and closes it. The search is not saved in the view: it is gone when the page
   is left.
 - A row added while searching stays shown, even if it doesn't match yet.
+
+## Arranging the view tabs
+
+![The view tabs of a recipes database, each with its own icon, one being dragged to a new place](screenshots/view-tabs-icons.png)
+
+- **Drag a tab** with the mouse to move it: a blue line shows where it will go, and Escape cancels. Tabs that wrap onto
+  several lines can be moved from one line to another. The menu of the open tab (click it again) also has *Move left*
+  and *Move right*, which work on a phone and with the keyboard.
+- **An icon for each view**: the button beside the view's name in the same menu opens the icon picker, with emojis, the
+  library of neutral icons and uploaded icons. *Back to the layout's icon* removes it.
+- The order and the icons belong to the view: everyone sees them. In a linked view, they are those of its own views.
+  Changing them takes the right to edit the database's views (or the page of a linked view).
+
+## Tabs showing another database
+
+![The "+" menu of the view tabs: a grid of layouts, then "Another data source"](screenshots/view-add-menu.png)
+
+The **+** after the view tabs opens a grid of layouts (table, board, list, gallery, calendar, timeline) for a new view
+of the database the open tab shows, named at the top of the menu: this database, or the other one of that tab.
+
+![On the Pantry tab, the "+" menu makes views of the Pantry database](screenshots/view-add-menu-source.png) Below it, **Another data source** adds a tab that shows **another database**, among the tabs of this
+one: recipes and the pantry side by side, say.
+
+![Choosing the database the new tab shows, or making a new one](screenshots/view-source-picker.png)
+
+- Pick a database of the same space (the search box filters them; Enter takes the first one), or **New database**: it is
+  made next to this one (in the page showing it, for a linked view), named after what was typed.
+- The tab is a view like the others: layout, icon, name, filters, sorts, groups and visible properties, set in its menu
+  and in the toolbar. Its settings name the other database's columns. Its menu shows the database it comes from, and
+  opens it.
+- Its rows and columns are the other database's: adding or editing a row there changes that database, with the rights
+  one has on it. The tab itself (its name, settings, place) belongs to this database, like its other views.
+- **Someone who can't open the other database sees nothing of it**: the tab is left out for them, and they can't change
+  it. When that database goes to the trash, the tab hides, and comes back when it is restored.
+- On a public link, the tab shows only if the link publishes that database too.
+- Duplicating the database keeps the tab (showing the copy when the other database was copied along). The tabs keep at
+  least one view of the database's own rows. Exports from the tab export the other database, as the tab shows it; the
+  database's own exports, widgets and *Turn into a simple table* use its own views.
+
+![The Pantry tab among the views of the Recipes database](screenshots/view-other-source.png)
+
+## Hiding the bar of filters and sorts
+
+![The bar under the view tabs with a sort chip and a filter chip](screenshots/filter-sort-bar.png)
+
+The filters and sorts of a view show as chips in a bar under its tabs: a sort is one chip (its column and direction, or
+"2 sorts"), which opens the sort settings. Once a view has filters, a click on **Filter** hides that bar, and another
+click shows it again; **Sort** does the same once it has sorts. The filters and sorts still apply while the bar is
+hidden, and the Filter and Sort buttons stay blue to say so. Whether the bar is hidden is kept on this device, for each
+view. New filters are added from *+ Filter* in the bar.
+
+## Currencies
+
+![My account, Language: the default currency set to GBP, British Pound](screenshots/default-currency.png)
+
+A currency column's header and property show the sign of its currency: €, $, £, ¥, the Swiss franc, the rupee or the
+lira, and a banknote for the others. The currency is chosen in the column's settings, among 25.
+
+**My account › Language › Default currency** sets the currency that the currency columns you create start in, and the
+formulas you show as a currency. Columns that already exist keep theirs.

@@ -9,7 +9,7 @@ import { isExpired, requireOpen, setUnlockCookie, tooManyAttempts, unlockLimiter
 import { getChain, getPageRole, isTrashed, pageEditorIds } from "../permissions.js";
 import { inlineSyncedBlocks } from "../synced-blocks.js";
 import { getPageMeta, listDescendants, inTree, toSummary } from "../pages.js";
-import { enrichRows, listProperties, listViews, loadDatabase, toRow } from "../databases.js";
+import { applyPropertyCovers, enrichRows, listProperties, listViews, loadDatabase, rowPageCover, toRow } from "../databases.js";
 import { atLeast, calendarSources, publicLinkUnlockInput, SITE_SEARCH_LIMIT, t, type PublicSiteSearchResult } from "@nootion/shared";
 import { isSite, siteView } from "../sites.js";
 import { ftsQuery } from "./search.js";
@@ -143,9 +143,13 @@ export const publicRoutes: FastifyPluginAsync = async (app) => {
     if (p.kind === "row" && p.parentId) {
       const properties = listProperties(db, p.parentId);
       const data = toRow(p, properties);
+      applyPropertyCovers(db, properties, [data]);
       const { related, rollupTargets } = enrichRows(db, properties, [data], (id) => inScope(link, id));
       row = { properties: publicProperties(properties), values: data.values, related, rollupTargets };
     }
+    // A row's cover may come from its cover column: an image attached to the row, which the link already serves.
+    const fromProperty = rowPageCover(db, p);
+    const cover = fromProperty?.cover ?? p.cover;
     return {
       ...toSummary(p),
       updatedAt: p.updatedAt.toISOString(),
@@ -153,9 +157,9 @@ export const publicRoutes: FastifyPluginAsync = async (app) => {
       fullWidth: p.fullWidth,
       font: p.font ?? null,
       propertiesDisplay: p.propertiesDisplay ?? null,
-      cover: p.cover?.replace(/^\/api\/attachments\//, `/api/public/${link.token}/attachments/`) ?? null,
+      cover: cover?.replace(/^\/api\/attachments\//, `/api/public/${link.token}/attachments/`) ?? null,
       coverPosition: p.coverPosition,
-      coverCredit: p.coverCredit ?? null,
+      coverCredit: fromProperty ? null : (p.coverCredit ?? null),
       content: p.contentJson ? sanitize(link, inlineSyncedBlocks(db, p.contentJson as ProseMirrorNode, syncedPublished(link, p.id))) : null,
       row,
     };
@@ -211,7 +215,8 @@ export const publicRoutes: FastifyPluginAsync = async (app) => {
     if (!meta || meta.kind !== "database") throw notFound();
     const data = loadDatabase(db, meta, "viewer", (id) => inScope(link, id));
     if (req.query.page && req.query.block && inScope(link, req.query.page)) {
-      const own = listViews(db, meta.id, { pageId: req.query.page, blockId: req.query.block });
+      // Tabs of other data sources show only when the link publishes those databases too.
+      const own = listViews(db, meta.id, { pageId: req.query.page, blockId: req.query.block }, (id) => inScope(link, id));
       if (own.length) data.views = own;
     }
     return { database: { ...data, properties: publicProperties(data.properties), people: {}, templates: [], defaultTemplateId: null } };

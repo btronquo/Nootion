@@ -142,6 +142,16 @@ body {
   animation: nt-panel-out 200ms var(--nt-ease-in) forwards;
 }
 
+/* On a phone, a cell's options come up in a sheet from the bottom edge of the screen. */
+@keyframes nt-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+.nt-sheet {
+  animation: nt-sheet-in 260ms var(--nt-ease-out) backwards;
+}
+
 /* Smooth scrolling: the page (and the comments) glide to where a link, the table of contents or a search takes
    them, and follow the text being typed softly. Only when motion isn't reduced. */
 @media (prefers-reduced-motion: no-preference) {
@@ -229,6 +239,7 @@ body {
   .nt-slide,
   .nt-panel-right,
   .nt-panel-right[data-closing],
+  .nt-sheet,
   .nt-skeleton,
   .nt-skeleton-bar,
   .nt-dropcursor,
@@ -284,6 +295,9 @@ body {
 }
 .nootion-content h3 {
   @apply mt-4 text-xl font-semibold;
+}
+.nootion-content h4 {
+  @apply mt-3 text-lg font-semibold;
 }
 .nootion-content a:not(.page-link):not(.file-attachment):not([data-pdf-block] a):not(.home-widget a):not(.metric-block a):not(.calendar-block a):not(.database-block a) {
   /* As in Notion: the colour of the text around it, with a soft line well under the letters, which darkens on hover.
@@ -405,17 +419,26 @@ body {
   @apply my-2 rounded-lg bg-neutral-100 dark:bg-neutral-800;
 }
 .nootion-content .code-block pre {
-  @apply my-0 rounded-t-none bg-transparent pt-1;
+  @apply my-0 rounded-t-none bg-transparent p-0;
   /* Long lines scroll sideways, unless the block wraps them. */
   white-space: pre;
   tab-size: 2;
+  /* The usual arrow over the scrollbar under the code: only the code itself takes the text cursor. */
+  cursor: default;
 }
-/* The editor writes pre-wrap on the code itself. */
+/* The editor writes pre-wrap on the code itself. As wide as its longest line, so that the text cursor and the
+   margin follow the lines that scroll. */
 .nootion-content .code-block pre > code {
+  @apply block box-border min-w-full px-4 pt-1 pb-4;
+  width: max-content;
   white-space: inherit !important;
+  cursor: text;
 }
 .nootion-content .code-block[data-wrap] pre {
   @apply break-words whitespace-pre-wrap;
+}
+.nootion-content .code-block[data-wrap] pre > code {
+  width: auto;
 }
 .code-block-bar {
   @apply flex min-h-7 items-center gap-1 px-2 pt-1 select-none;
@@ -918,6 +941,9 @@ body.nt-marquee-active .drag-handle {
 .nootion-content [data-type="details"][data-level="3"] summary {
   @apply text-xl font-semibold;
 }
+.nootion-content [data-type="details"][data-level="4"] summary {
+  @apply text-lg font-semibold;
+}
 .nootion-content [data-type="details"][data-level="1"] > button {
   @apply mt-2;
 }
@@ -926,6 +952,9 @@ body.nt-marquee-active .drag-handle {
 }
 .nootion-content [data-type="details"][data-level="3"] > button {
   @apply mt-1;
+}
+.nootion-content [data-type="details"][data-level="4"] > button {
+  @apply mt-0.5;
 }
 .nootion-content [data-type="detailsContent"][hidden] {
   display: none;
@@ -1067,6 +1096,9 @@ body.nt-dragging-column * {
 }
 .nootion-content .nested-block:has(> .nested-content > h3:first-child) {
   @apply mt-4;
+}
+.nootion-content .nested-block:has(> .nested-content > h4:first-child) {
+  @apply mt-3;
 }
 /* Folded: only the parent's own block shows. */
 .nootion-content .nested-block.is-collapsed > .nested-content > :not(:first-child) {
@@ -1229,6 +1261,7 @@ body.nt-dragging-over-link .nt-dropcursor {
 .nootion-content h1.is-empty::before,
 .nootion-content h2.is-empty::before,
 .nootion-content h3.is-empty::before,
+.nootion-content h4.is-empty::before,
 .nootion-content summary:has(> br.ProseMirror-trailingBreak:only-child)::before {
   content: attr(data-placeholder);
   @apply pointer-events-none float-left h-0 text-neutral-400;
@@ -1551,7 +1584,8 @@ body.nt-dragging-over-link .nt-dropcursor {
   }
   .nootion-content h1,
   .nootion-content h2,
-  .nootion-content h3 {
+  .nootion-content h3,
+  .nootion-content h4 {
     break-after: avoid;
   }
   .nootion-content thead {
