@@ -53,6 +53,8 @@ See [Writing and finding](../../docs/EDITOR.md).
   phone, person, files, numbered IDs, created and edited times and authors.
 - **Six views**, each with its own filters, sorts and groups: table, board, list, gallery, calendar and timeline. Their
   tabs take an icon each and move by dragging; the bar of filters and sorts hides with a click.
+- **Another database in a tab**: a view tab can show another database of the space, with its own layout, filters and
+  sorts, and the rights each person has there.
 - **Currencies** with their own sign, and a default currency for each account.
 - **Covers as data**: a file column can give every row its cover, on its page, its gallery card and public pages.
 - **Relations** both ways, **rollups** and **formulas**, with an editor that checks them as you type.
@@ -112,7 +114,8 @@ See [Single sign-on](../../docs/SSO.md) and [Securing your instance](../../docs/
 
 ## Phone, desktop and offline
 
-- Works on phones and **installs as an app**, with a toolbar above the keyboard and database rows as cards.
+- Works on phones and **installs as an app**, with a toolbar above the keyboard, database rows as cards that open as
+  pages, and the choices of a cell (options, people, relations, dates, files) in a sheet from the bottom of the screen.
 - **Works offline**: pages already opened stay readable and editable, and changes sync when the connection comes back.
 - **Desktop app** for Windows, macOS and Linux. See [Install the desktop app](install-desktop.md).
 
@@ -125,7 +128,9 @@ See [Single sign-on](../../docs/SSO.md) and [Securing your instance](../../docs/
   install from a .zip in Administration › Plugins, with no restart.
 - **AI assistant** (off by default): summarise, translate, improve or ask about a selection, or ask about everything
   you can read with the pages cited, with your own key or a model on your network. Nothing is sent without a click.
-- **REST API** with personal tokens, and a built-in **MCP server** for AI agents.
+- **REST API** with personal tokens, and a built-in **MCP server** for AI agents: they search, read and write pages and
+  databases, attach files, comment, undo their changes, and add columns and views, asking before anything that would
+  erase values.
 
 See [Writing plugins](../../docs/PLUGINS.md), [CalDAV calendars](../../docs/CALDAV.md), [AI assistant](../../docs/AI_ASSISTANT.md), [REST API](../../docs/API.md)
 and [MCP server](../../docs/MCP.md).

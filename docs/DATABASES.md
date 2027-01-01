@@ -2,8 +2,8 @@
 
 This guide covers what goes beyond the basics of databases: opening rows in a side panel, moving cards on a board,
 public forms that add rows, sub-items and dependencies, hiding the properties of a row's page, covers from a file
-column, keyboard navigation in tables, filling cells by dragging, searching a view, arranging the view tabs, tabs showing
-another database, hiding the bar of filters and sorts, and currencies.
+column, changing a column's type, keyboard navigation in tables, filling cells by dragging, searching a view,
+arranging the view tabs, tabs showing another database, hiding the bar of filters and sorts, and currencies.
 
 ## Opening a row in a side panel
 
@@ -18,7 +18,8 @@ its **»** button, Escape, or a click on the page beside it.
   a new tab directly.
 - The address keeps the row shown (`?peek=<row id>`): the link can be shared, and the browser's back button closes the
   panel.
-- On phones, the panel takes the whole screen. Public pages keep opening rows as pages.
+- On phones, a row opens as its own page instead, with the database behind it: back returns there. A link with
+  `?peek=` copied on a computer opens the row's page too. Public pages keep opening rows as pages.
 
 ## Moving cards on a board
 
@@ -144,6 +145,24 @@ open the column's menu (click its header in a table) and tick **Use as page cove
   option; ticking it on another one moves it there.
 
 ![A gallery whose cards show the image of each row's "Photo" column](screenshots/file-property-cover-gallery.png)
+
+## Changing a column's type
+
+The type of a column changes in its menu, and its values are converted when they can be. Before anything changes, the
+confirmation says how many values out of how many can't be converted and would be erased, so that no column is
+emptied by surprise.
+
+A text column changed into a date column reads:
+
+- dates in figures: `2026-03-15`, `15/03/2026`, and `03/15/2026` month first when the column's dates can only be read
+  that way;
+- dates written out in full, as other tools export them, in the five interface languages: `18 October 2018`,
+  `October 18, 2018 3:00 PM`, `jeudi 18 octobre 2018`, with a weekday, a time, or the end of a period
+  (`October 18, 2018 → October 20, 2018`).
+
+A value without a year, or a relative one such as "tomorrow", isn't guessed: it stays in the count of values that
+would be erased. Spreadsheets imported as databases read their dates the same way. The MCP tools and the REST API
+give the same count before changing a type (see [MCP](MCP.md) and [API](API.md)).
 
 ## Keyboard navigation in tables
 

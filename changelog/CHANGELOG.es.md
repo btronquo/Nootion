@@ -3,6 +3,122 @@
 Traducción de las notas de versión de [CHANGELOG.md](../CHANGELOG.md), mostrada en la ventana «Novedades de Nootion» tras una
 actualización. Una versión que falta aquí se muestra en inglés.
 
+## [6.5.0] - 2027-01-01
+
+### Added
+
+- Las pestañas de vistas de una base de datos pueden mostrar otra base: el «+» tras las pestañas abre una cuadrícula de
+  diseños y luego *Otra fuente de datos*, para añadir una pestaña que muestre una base existente del espacio, o una
+  nueva creada al lado. En esa pestaña, la cuadrícula crea vistas de la base que muestra, indicada arriba del menú. La
+  pestaña tiene su propio diseño, icono, filtros y ordenaciones; sus filas y columnas son las de la otra base, y se
+  editan con los permisos que se tienen allí. Quien no puede abrir esa base no ve la pestaña, que también se oculta
+  mientras esa base está en la papelera y en los enlaces públicos que no la publican. La API REST (`sourceId`,
+  `newSource`) y las herramientas MCP (`dataSource`) también lo hacen.
+- Los asistentes conectados por MCP pueden añadir archivos a una página (#153): la herramienta `attach_file` sube una
+  imagen, una captura, un PDF, un sonido o cualquier documento, en base64 o como URL `data:`, y lo muestra al final de
+  la página (una imagen, un reproductor o un bloque de archivo), o solo lo sube y devuelve el Markdown para colocarlo en
+  otro sitio. Se aplica el límite de subida del servidor, y las conexiones de solo lectura no tienen la herramienta.
+- Los asistentes conectados por MCP pueden deshacer sus errores (#154): `list_trash` y `restore_page` recuperan una
+  página, base o fila enviada a la papelera, con sus subpáginas; `list_page_history` lista las versiones de una página,
+  `read_page` lee una anterior con su `versionId`, y `restore_page_version` la restaura. El contenido actual se guarda
+  antes en el historial, y la versión restaurada lleva el nombre del agente. Por la API REST, los tokens pueden listar
+  la papelera de un espacio (`GET /api/workspaces/:id/trash`), y leer una versión también la da en Markdown.
+- Los asistentes conectados por MCP pueden participar en una revisión con comentarios (#154): `list_comments` lee los
+  hilos de una página, `add_comment` comenta una página o responde en un hilo, y `resolve_comment` resuelve uno, algo
+  que los agentes solo hacen si se les pide, para que una observación no desaparezca antes de que hayas comprobado el
+  cambio. Un comentario escrito o un hilo resuelto con un token muestra *via Claude* (el nombre del token) junto al
+  nombre de la persona, en la aplicación y por la API (`agent`, `resolvedByAgent`).
+- Los asistentes conectados por MCP pueden remodelar una base, no solo llenarla (#155): `add_column` añade una columna
+  (con sus opciones, descripción, fórmula o prefijo), `update_column` renombra una, cambia su descripción o fórmula, y
+  añade, renombra o cambia el color de opciones conservando las demás y las celdas que las usan; `create_view`,
+  `update_view` y `delete_view` gestionan vistas con sus filtros, ordenaciones, agrupación y columnas ocultas, indicados
+  por nombres de columnas y opciones, y `get_database` ahora muestra esos ajustes. `duplicate_row` copia una fila justo
+  después de ella, `move_database_row` reordena filas y `add_database_row` acepta la fila tras la que poner la nueva.
+  Una base bloqueada conserva sus columnas y vistas.
+- Los asistentes conectados por MCP pueden eliminar una columna (`delete_column`), cambiar su tipo o quitar opciones
+  (`update_column`), lo que puede borrar valores para siempre (#155). La herramienta primero se niega y dice cuántas
+  celdas se vaciarían o convertirían, y los agentes deben preguntarte antes de volver a llamarla con `confirm: true`;
+  una columna sin valores se elimina al momento. Por la API REST, `PATCH` y
+  `DELETE /api/databases/:id/properties/:propId` aceptan una prueba que dice lo mismo sin cambiar nada.
+- En el móvil, las celdas abren sus opciones en un panel que sube desde la parte inferior de la pantalla (#157): las
+  celdas de selección, selección múltiple, estado, persona y relación muestran una lista a todo lo ancho con filas
+  grandes, sin abrir primero el teclado. Un toque elige una opción única y cierra el panel; Listo cierra una selección
+  múltiple. La búsqueda solo aparece a partir de 9 opciones, y una fila «Nueva opción» crea una. Las relaciones
+  mantienen su búsqueda a la vista, sin foco. Las celdas de fecha y de archivo se abren en el mismo panel, con filas y
+  botones grandes, y el selector de fecha del móvil solo se abre al tocar una fecha. En ordenadores y tabletas no
+  cambia nada.
+- Bases de datos: una columna de archivos puede dar su portada a cada fila (#164). Marca *Usar como portada* en el menú
+  de la columna, y la primera imagen de la celda de cada fila se convierte en la portada de su página, de su tarjeta de
+  galería y de su página pública; los PDF y otros archivos se omiten. La portada sigue a la columna cada vez que cambia
+  la imagen. Una fila cuya celda no tiene imagen conserva la portada puesta en su página (o, en una galería, la primera
+  imagen de su contenido), y desmarcar la opción recupera todas las portadas puestas a mano. Como mucho una columna de
+  archivos tiene la opción.
+- Bases de datos: una plantilla de fila puede aplicarse a filas que ya existen (#165), por ejemplo filas importadas
+  desde otras herramientas. Una fila vacía ofrece las plantillas de su base bajo sus propiedades, la predeterminada
+  primero; una fila con contenido las encuentra en el menú de su página o de la fila, y el contenido de la plantilla se
+  coloca tras el suyo, sin quitar nada. Varias filas marcadas pueden recibir una plantilla a la vez desde la barra de
+  selección. La plantilla solo rellena celdas vacías: se conservan los valores, títulos, iconos y portadas ya puestos.
+  Las filas bloqueadas y las de solo lectura se omiten.
+- Los atajos de teclado de la aplicación se pueden cambiar (Mi cuenta › Atajos): búsqueda y comandos (Ctrl+K), mostrar
+  u ocultar la barra lateral (Ctrl+\\), la nota de hoy (Ctrl+Alt+J) y la captura rápida (Ctrl+Alt+N). Haz clic en un
+  atajo y pulsa las nuevas teclas, Supr lo quita, y la flecha restaura el predeterminado. Se guardan con la cuenta, así
+  que te siguen en cada ordenador, y los menús y consejos muestran los tuyos. Ctrl+P puede sustituir a Ctrl+K, como en
+  otras herramientas; los atajos del editor (Ctrl+B, Ctrl+Z…) no se pueden usar.
+- La búsqueda encuentra una frase exacta entre comillas rectas: `"tarta de manzana"` solo encuentra páginas donde esas
+  palabras van seguidas, en ese orden, mientras que `tarta manzana` sigue encontrando todas las páginas con ambas
+  palabras. Unas comillas abiertas mientras se escribe ya buscan la frase; las comillas tipográficas y « » también
+  funcionan. También se aplica a la búsqueda de los minisitios.
+- Los Favoritos, los espacios y «Compartido conmigo» de la barra lateral se pliegan y despliegan con un clic en su
+  nombre, y se quedan así en este dispositivo.
+- Bases de datos: las pestañas de vistas se pueden arrastrar a otro lugar, y cada vista puede tener su propio icono
+  (un emoji, un icono de la biblioteca o uno subido), elegido junto a su nombre en el menú de la pestaña, que también
+  tiene *Mover a la izquierda* y *Mover a la derecha*. Por la API, `PUT /api/databases/:id/views/order` pone las vistas
+  en un nuevo orden.
+- Bases de datos: un clic en Filtrar u Ordenar oculta la barra de filtros y ordenaciones bajo las pestañas, y la
+  vuelve a mostrar, sin desactivarlos; los botones siguen azules mientras se aplican. Las ordenaciones de la vista
+  aparecen como una etiqueta en esa barra.
+- Mi cuenta › Idioma › **Moneda predeterminada**: las columnas de moneda que creas empiezan en esa moneda, en lugar del
+  euro. Las columnas de moneda ofrecen 25 monedas.
+- Un cuarto nivel de títulos, *Título muy pequeño*: desde el menú «/», `####` seguido de un espacio, Ctrl+Alt+4, o el
+  menú «Convertir en» de un bloque, también como título desplegable 4. El Markdown y el HTML importados (importaciones
+  desde otras herramientas, API, MCP) conservan sus títulos de cuarto nivel, que pasaban a nivel 3, y los más
+  profundos pasan a nivel 4.
+- Varios bloques seleccionados se pueden convertir a la vez: el menú de su asa ofrece ahora «Convertir en», para texto,
+  títulos, listas, citas, bloques destacados o código, en un solo paso que Ctrl+Z deshace. Convertidos en lista, pasan
+  a ser los elementos de una sola lista; cada uno conserva su color y sus enlaces, y siguen seleccionados.
+- Una base dentro de una página se puede convertir en una tabla simple, desde el menú de su bloque (**Convertir en
+  tabla simple**): una fila de encabezado con los nombres de las columnas, y luego una fila por cada fila de la base con
+  el texto de sus celdas, en el orden y con las columnas de la vista mostrada. Se confirma antes, porque las vistas, los
+  filtros, los tipos de columna y el contenido de la página de cada fila no se conservan, y la base va a la papelera,
+  desde donde se puede restaurar. Una vista vinculada también se convierte en tabla, pero deja su base donde está.
+
+### Changed
+
+- En el móvil, una fila de una base se abre como su propia página en lugar de en un panel lateral que cubría toda la
+  pantalla con menos de lo que tiene la página (#156). Un enlace copiado en un ordenador con `?peek=` también abre la
+  página de la fila, con la base detrás, para que volver atrás regrese allí.
+
+### Fixed
+
+- Convertir una columna de texto en una columna de fecha ya no borra las fechas que no sabía leer (#163). Las fechas
+  escritas con letras, tal como otras herramientas las exportan («18 de octubre de 2018», «October 18, 2018 3:00 PM»),
+  se entienden en los cinco idiomas de la interfaz, con día de la semana, hora o el final de un periodo; «03/15/2026»
+  se lee con el mes primero cuando las fechas de la columna solo pueden leerse así. No se inventa nada sin año. Antes
+  de cualquier cambio de tipo, la confirmación dice ahora cuántos valores, de cuántos, no se pueden convertir y se
+  borrarían. Las hojas de cálculo importadas como bases leen sus fechas de la misma forma.
+- El icono de una columna de moneda sigue su moneda ($, £, ¥…) en lugar de mostrar siempre €.
+- Un texto resaltado en varias líneas ya no vuelve a una sola línea al hacer clic en el asa (⋮⋮) de una de ellas: los
+  bloques que cubre quedan seleccionados, y el menú actúa sobre todos.
+- El panel lateral, donde una fila de una base se abre junto a su página, también vuelve a donde lo dejaste (#131): al
+  ir atrás o adelante, de una fila a otra, tras recargar y al cambiar de pestaña en la barra de pestañas. Volvía arriba.
+  Una fila abierta desde su base sigue empezando arriba.
+- Un bloque que se arrastra puede llegar al principio o al final de una página larga: la página se desplaza cuando el
+  puntero se acerca a su borde superior o inferior, más rápido cuanto más cerca está, y con la rueda del ratón donde el
+  navegador lo permite.
+- Bloques de código: *Ajustar líneas* muestra su etiqueta en la barra del bloque, la barra de desplazamiento horizontal
+  de un bloque largo aparece mientras el ratón está sobre el código, y seleccionar más allá de su borde izquierdo o
+  derecho lo desplaza.
+
 ## [6.4.0] - 2026-12-27
 
 ### Added

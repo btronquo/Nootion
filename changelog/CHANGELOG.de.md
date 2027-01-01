@@ -3,6 +3,131 @@
 Übersetzung der Versionshinweise aus [CHANGELOG.md](../CHANGELOG.md), angezeigt im Fenster „Neu in Nootion“ nach einem
 Update. Eine Version, die hier fehlt, wird auf Englisch angezeigt.
 
+## [6.5.0] - 2027-01-01
+
+### Added
+
+- Die Ansichts-Tabs einer Datenbank können eine andere Datenbank zeigen: Das „+“ hinter den Tabs öffnet ein Raster von
+  Layouts, dann *Andere Datenquelle*, um einen Tab hinzuzufügen, der eine vorhandene Datenbank des Bereichs zeigt, oder
+  eine neue, die daneben angelegt wird. Auf einem solchen Tab erstellt das Raster Ansichten der gezeigten Datenbank,
+  die oben im Menü genannt wird. Der Tab hat sein eigenes Layout, Symbol, eigene Filter und Sortierungen; seine Zeilen
+  und Spalten sind die der anderen Datenbank und werden mit den Rechten bearbeitet, die man dort hat. Wer diese
+  Datenbank nicht öffnen kann, sieht den Tab nicht; er verschwindet auch, solange die Datenbank im Papierkorb liegt,
+  und auf öffentlichen Links, die sie nicht veröffentlichen. Die REST-API (`sourceId`, `newSource`) und die MCP-Tools
+  (`dataSource`) können das auch.
+- Über MCP verbundene Assistenten können einer Seite Dateien hinzufügen (#153): Das Tool `attach_file` lädt ein Bild,
+  einen Screenshot, ein PDF, eine Tondatei oder ein beliebiges Dokument hoch, in Base64 oder als `data:`-URL, und zeigt
+  es am Ende der Seite (als Bild, Player oder Dateiblock), oder lädt es nur hoch und gibt das Markdown zurück, um es
+  anderswo zu platzieren. Die Upload-Grenze des Servers gilt, und schreibgeschützte Verbindungen erhalten das Tool
+  nicht.
+- Über MCP verbundene Assistenten können ihre Fehler rückgängig machen (#154): `list_trash` und `restore_page` holen
+  eine Seite, Datenbank oder Zeile mit ihren Unterseiten aus dem Papierkorb zurück; `list_page_history` listet die
+  Versionen einer Seite, `read_page` liest eine frühere mit ihrer `versionId`, und `restore_page_version` stellt sie
+  wieder her. Der aktuelle Inhalt wird zuerst im Verlauf gesichert, und die wiederhergestellte Version trägt den Namen
+  des Agenten. Über die REST-API können Tokens den Papierkorb eines Bereichs auflisten
+  (`GET /api/workspaces/:id/trash`), und das Lesen einer Version liefert sie auch als Markdown.
+- Über MCP verbundene Assistenten können sich mit Kommentaren an einer Durchsicht beteiligen (#154): `list_comments`
+  liest die Threads einer Seite, `add_comment` kommentiert eine Seite oder antwortet in einem Thread, und
+  `resolve_comment` löst einen auf, was Agenten nur auf Wunsch tun sollen, damit eine Anmerkung nicht verschwindet,
+  bevor Sie die Änderung geprüft haben. Ein mit einem Token geschriebener Kommentar oder aufgelöster Thread zeigt
+  *via Claude* (den Namen des Tokens) neben dem Namen der Person, in der App und über die API (`agent`,
+  `resolvedByAgent`).
+- Über MCP verbundene Assistenten können eine Datenbank umbauen, nicht nur füllen (#155): `add_column` fügt eine Spalte
+  hinzu (mit Optionen, Beschreibung, Formel oder Präfix), `update_column` benennt eine um, ändert ihre Beschreibung oder
+  Formel und fügt Optionen hinzu, benennt sie um oder färbt sie neu, wobei die anderen und die Zellen, die sie nutzen,
+  erhalten bleiben; `create_view`, `update_view` und `delete_view` verwalten Ansichten mit Filtern, Sortierungen,
+  Gruppierung und ausgeblendeten Spalten, angegeben über Spalten- und Optionsnamen, und `get_database` zeigt diese
+  Einstellungen jetzt an. `duplicate_row` kopiert eine Zeile direkt dahinter, `move_database_row` ordnet Zeilen neu,
+  und `add_database_row` nimmt die Zeile an, hinter die die neue kommt. Eine gesperrte Datenbank behält ihre Spalten
+  und Ansichten.
+- Über MCP verbundene Assistenten können eine Spalte löschen (`delete_column`), ihren Typ ändern oder Optionen
+  entfernen (`update_column`), was Werte endgültig löschen kann (#155). Das Tool lehnt zuerst ab und sagt, wie viele
+  Zellen geleert oder umgewandelt würden, und Agenten sollen Sie fragen, bevor sie es mit `confirm: true` erneut
+  aufrufen; eine Spalte ohne Werte wird sofort gelöscht. Über die REST-API nehmen `PATCH` und
+  `DELETE /api/databases/:id/properties/:propId` einen Probelauf an, der dasselbe sagt, ohne etwas zu ändern.
+- Auf dem Telefon öffnen Zellen ihre Auswahl in einem Blatt, das vom unteren Bildschirmrand aufsteigt (#157): Auswahl-,
+  Mehrfachauswahl-, Status-, Personen- und Relationszellen zeigen eine Liste in voller Breite mit großen Zeilen, ohne
+  zuerst die Tastatur zu öffnen. Ein Tippen wählt eine Einzelauswahl und schließt das Blatt; Fertig schließt eine
+  Mehrfachauswahl. Die Suche erscheint erst ab 9 Optionen, und eine Zeile „Neue Option“ legt eine an. Relationen
+  behalten ihre Suche im Blick, ohne Fokus. Datums- und Dateizellen öffnen sich im selben Blatt, mit großen Zeilen und
+  Schaltflächen, und die Datumsauswahl des Telefons öffnet sich erst, wenn ein Datum angetippt wird. Auf Computern und
+  Tablets bleibt alles wie bisher.
+- Datenbanken: Eine Dateispalte kann jeder Zeile ihr Titelbild geben (#164). Haken Sie *Als Titelbild verwenden* im
+  Menü der Spalte an, und das erste Bild in der Zelle jeder Zeile wird zum Titelbild ihrer Seite, ihrer Galeriekarte
+  und ihrer öffentlichen Seite; PDFs und andere Dateien werden übersprungen. Das Titelbild folgt der Spalte, sobald
+  sich das Bild ändert. Eine Zeile ohne Bild in der Zelle behält das auf ihrer Seite gesetzte Titelbild (oder, in einer
+  Galerie, das erste Bild ihres Inhalts), und das Abwählen der Option bringt alle von Hand gesetzten Titelbilder
+  zurück. Höchstens eine Dateispalte trägt die Option.
+- Datenbanken: Eine Zeilenvorlage lässt sich auf bereits vorhandene Zeilen anwenden (#165), etwa aus anderen Tools
+  importierte Zeilen. Eine leere Zeile bietet die Vorlagen ihrer Datenbank unter ihren Eigenschaften an, die
+  Standardvorlage zuerst; eine Zeile mit Inhalt findet sie im Menü ihrer Seite oder im Zeilenmenü, und der Inhalt der
+  Vorlage kommt hinter ihren eigenen, ohne etwas zu entfernen. Mehrere angehakte Zeilen können über die Auswahlleiste
+  auf einmal eine Vorlage erhalten. Die Vorlage füllt nur leere Zellen: bereits gesetzte Werte, Titel, Symbole und
+  Titelbilder bleiben erhalten. Gesperrte und nur lesbare Zeilen werden übersprungen.
+- Die Tastenkürzel der App lassen sich ändern (Mein Konto › Tastenkürzel): Suche und Befehle (Strg+K), Seitenleiste
+  ein- und ausblenden (Strg+\\), die Notiz von heute (Strg+Alt+J) und die Schnellerfassung (Strg+Alt+N). Klicken Sie auf
+  ein Kürzel und drücken Sie die neuen Tasten, Entf entfernt es, und der Pfeil stellt den Standard wieder her. Sie
+  werden mit dem Konto gespeichert, folgen Ihnen also auf jeden Computer, und Menüs und Tipps zeigen Ihre eigenen.
+  Strg+P kann Strg+K ersetzen, wie in anderen Tools; die Kürzel des Editors (Strg+B, Strg+Z…) können nicht belegt
+  werden.
+- Die Suche findet einen genauen Ausdruck in geraden Anführungszeichen: `"Apfel Kuchen"` findet nur Seiten, auf denen
+  diese Wörter in dieser Reihenfolge aufeinander folgen, während `Apfel Kuchen` weiterhin jede Seite mit beiden Wörtern
+  findet. Ein beim Tippen offen gelassenes Anführungszeichen sucht schon den Ausdruck; typografische und « »
+  Anführungszeichen funktionieren auch. Das gilt auch für die Suche der Mini-Sites.
+- Die Favoriten, die Bereiche und „Mit mir geteilt“ in der Seitenleiste klappen mit einem Klick auf ihren Namen zu und
+  auf und bleiben auf diesem Gerät so.
+- Datenbanken: Ansichts-Tabs lassen sich an eine neue Stelle ziehen, und jede Ansicht kann ihr eigenes Symbol haben
+  (ein Emoji, ein Symbol aus der Bibliothek oder ein hochgeladenes), gewählt neben ihrem Namen im Menü des Tabs, das
+  auch *Nach links verschieben* und *Nach rechts verschieben* bietet. Über die API bringt
+  `PUT /api/databases/:id/views/order` die Ansichten in eine neue Reihenfolge.
+- Datenbanken: Ein Klick auf Filter oder Sortieren blendet die Leiste der Filter und Sortierungen unter den Tabs aus
+  und wieder ein, ohne sie abzuschalten; die Schaltflächen bleiben blau, solange sie gelten. Die Sortierungen der
+  Ansicht erscheinen als Chip in dieser Leiste.
+- Mein Konto › Sprache › **Standardwährung**: Die Währungsspalten, die Sie anlegen, starten in dieser Währung statt in
+  Euro. Währungsspalten bieten 25 Währungen.
+- Eine vierte Überschriftenebene, *Sehr kleine Überschrift*: über das „/“-Menü, `####` gefolgt von einem Leerzeichen,
+  Strg+Alt+4 oder das Menü „Umwandeln in“ eines Blocks, auch als aufklappbare Überschrift 4. Importiertes Markdown und
+  HTML (Importe aus anderen Tools, API, MCP) behält seine Überschriften der vierten Ebene, die bisher zu Ebene 3
+  wurden, und tiefere werden zu Ebene 4.
+- Mehrere ausgewählte Blöcke lassen sich auf einmal umwandeln: Das Menü ihres Griffs bietet jetzt „Umwandeln in“, für
+  Text, Überschriften, Listen, Zitate, Hinweisblöcke oder Code, in einem Schritt, den Strg+Z rückgängig macht. Zu einer
+  Liste gemacht, werden sie die Einträge einer einzigen Liste; jeder behält seine Farbe und seine Links, und sie
+  bleiben ausgewählt.
+- Eine Datenbank in einer Seite lässt sich in eine einfache Tabelle umwandeln, über das Menü ihres Blocks (**In
+  einfache Tabelle umwandeln**): eine Kopfzeile mit den Spaltennamen, dann eine Zeile pro Datenbankzeile mit dem Text
+  ihrer Zellen, in der Reihenfolge und mit den Spalten der angezeigten Ansicht. Es wird zuerst bestätigt, da Ansichten,
+  Filter, Spaltentypen und der Inhalt der Seite jeder Zeile nicht mitkommen, und die Datenbank wandert in den
+  Papierkorb, aus dem sie wiederhergestellt werden kann. Eine verknüpfte Ansicht wird auch zur Tabelle, lässt ihre
+  Datenbank aber, wo sie ist.
+
+### Changed
+
+- Auf dem Telefon öffnet sich eine Datenbankzeile als eigene Seite statt in einem Seitenbereich, der den ganzen
+  Bildschirm bedeckte und weniger bot als die Seite (#156). Ein auf dem Computer kopierter Link mit `?peek=` öffnet
+  ebenfalls die Seite der Zeile, mit der Datenbank dahinter, sodass Zurück dorthin führt.
+
+### Fixed
+
+- Wird eine Textspalte in eine Datumsspalte umgewandelt, gehen die Daten, die sie nicht lesen konnte, nicht mehr
+  verloren (#163). Ausgeschriebene Daten, wie andere Tools sie exportieren („18. Oktober 2018“, „October 18, 2018 3:00
+  PM“), werden in den fünf Sprachen der Oberfläche verstanden, mit Wochentag, Uhrzeit oder dem Ende eines Zeitraums;
+  „03/15/2026“ wird mit dem Monat zuerst gelesen, wenn sich die Daten der Spalte nur so lesen lassen. Ohne Jahr wird
+  nichts erfunden. Vor jeder Typänderung sagt die Bestätigung jetzt, wie viele von wie vielen Werten nicht umgewandelt
+  werden können und gelöscht würden. Als Datenbanken importierte Tabellen lesen ihre Daten auf dieselbe Weise.
+- Das Symbol einer Währungsspalte folgt ihrer Währung ($, £, ¥…), statt immer € zu zeigen.
+- Über mehrere Zeilen markierter Text springt nicht mehr auf eine Zeile zurück, wenn der Griff (⋮⋮) einer davon
+  angeklickt wird: Die abgedeckten Blöcke werden ausgewählt, und das Menü wirkt auf alle.
+- Der Seitenbereich, in dem sich eine Datenbankzeile neben ihrer Seite öffnet, kehrt auch dorthin zurück, wo Sie ihn
+  verlassen haben (#131): beim Zurück- oder Vorwärtsgehen, von einer Zeile zur anderen, nach dem Neuladen und beim
+  Wechseln der Tabs in der Tableiste. Er kam oben wieder. Eine aus ihrer Datenbank geöffnete Zeile beginnt weiterhin
+  oben.
+- Ein gezogener Block kann an den Anfang oder das Ende einer langen Seite: Die Seite scrollt, wenn sich der Zeiger
+  ihrem oberen oder unteren Rand nähert, umso schneller, je näher er ist, und mit dem Mausrad, wo der Browser es
+  durchlässt.
+- Codeblöcke: *Zeilen umbrechen* zeigt seine Beschriftung in der Leiste des Blocks, die waagerechte Bildlaufleiste
+  eines langen Blocks erscheint, solange die Maus über dem Code ist, und eine Auswahl über den linken oder rechten Rand
+  hinaus scrollt ihn.
+
 ## [6.4.0] - 2026-12-27
 
 ### Added

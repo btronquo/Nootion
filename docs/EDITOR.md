@@ -120,6 +120,8 @@ Type ` ``` ` or choose *Code* in the "/" menu. The menu above the block picks th
 - **Auto** (the default) guesses the language as you type, and shows what it found ("Auto · Python").
 - Type in the menu to find one of about 35 languages; **Plain text** turns colours off.
 - **Copy** copies the whole block; **Wrap lines** shows long lines on several lines instead of scrolling sideways.
+- A long block without wrapping shows its sideways scrollbar while the mouse is over the code, and selecting text past
+  its left or right edge scrolls it.
 - **Tab** indents inside a code block.
 
 Each language is downloaded the first time a block uses it, so pages without code load nothing more. Public pages

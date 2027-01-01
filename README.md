@@ -5,7 +5,7 @@
 **Your pages, wikis and real databases, on your own server.**<br>
 An open-source, self-hosted workspace that fits in a single Docker container.
 
-[![Version 6.4.0](https://img.shields.io/badge/version-6.4.0-7c3aed)](CHANGELOG.md)
+[![Version 6.5.0](https://img.shields.io/badge/version-6.5.0-7c3aed)](CHANGELOG.md)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 [![CI](https://github.com/btronquo/Nootion/actions/workflows/ci.yml/badge.svg)](https://github.com/btronquo/Nootion/actions/workflows/ci.yml)
 [![Docker image](https://img.shields.io/badge/docker-ghcr.io%2Fbtronquo%2Fnootion-2496ED?logo=docker&logoColor=white)](https://github.com/btronquo/Nootion/pkgs/container/nootion)
@@ -22,7 +22,7 @@ An open-source, self-hosted workspace that fits in a single Docker container.
 
 </div>
 
-> Version 6.4.0. See [CHANGELOG.md](CHANGELOG.md) for what changed.
+> Version 6.5.0. See [CHANGELOG.md](CHANGELOG.md) for what changed.
 
 ![A Nootion page with its sidebar, a callout, a table of contents and formatted text](docs/screenshots/editor.png)
 
@@ -73,6 +73,21 @@ The interface is available in English, French, German, Spanish and Italian; each
 | 🏠 **Hosting** | One Docker image (amd64 and arm64), SQLite and a data folder, no telemetry, AGPL-3.0 |
 
 ## Screenshots
+
+### New in 6.5
+
+| | |
+| --- | --- |
+| ![A Recipes database with a Pantry tab that shows the rows and columns of the Pantry database](docs/screenshots/view-other-source.png) | ![A gallery of trips, each card's cover taken from the image of its file column](docs/screenshots/file-property-cover-gallery.png) |
+| **Another database in a tab**: a view tab can show another database of the space, with its own layout and filters. | **Covers from a file column**: the first image of a file column becomes the cover of each row. |
+| ![The Priority options of a row in a sheet at the bottom of a phone screen, High ticked, with "New option" and Done](docs/screenshots/mobile-option-sheet.png) | ![An empty database row offering its database's templates under its properties](docs/screenshots/row-template-apply.png) |
+| **Choices on the phone** in a sheet from the bottom of the screen, for options, people, relations, dates and files. | **Templates on existing rows**: fill an empty row, add after a row's content, or apply to many rows at once. |
+
+Also in 6.5: assistants connected over MCP can **attach files, undo their changes, comment**, and reshape a database
+(columns, views, rows), with a confirmation before anything that erases values; **keyboard shortcuts of your own**,
+**exact phrases** in search, a **fourth heading level**, several blocks turned into another kind at once, a database
+turned into a **simple table**, view tabs with icons that move by dragging, a **default currency**, and foldable
+sidebar sections. A text column changed into dates now keeps the dates written out in full.
 
 ### New in 6.3
 
@@ -329,11 +344,15 @@ on a phone, offline use and imports.
 - Several views per database (table, board, list, gallery, calendar or timeline), each with its own filters
   (and / or, relative dates such as "the next week"), sorts, groups and visible columns. Drag and drop between board
   columns (animated, and between two cards), between calendar days to change a date, and along the timeline to move or stretch a date range.
+  View tabs take an icon each and move by dragging, and a tab can show another database of the space, with its own
+  layout, filters and sorts. See [docs/DATABASES.md](docs/DATABASES.md#tabs-showing-another-database).
+- A file column can give every row its cover, and a database in a page can be turned into a simple table.
 - A `/calendar` block for any page: the dated rows of several databases on one calendar, each in its colour,
   with a private iCal link to follow them in a phone or desktop calendar (Google, Apple, Outlook, Thunderbird).
 - Templates: row templates (content and default values, one used for every new row if chosen) and page templates
   offered on any empty page, copied with their subpages, databases and files. A template can repeat: a new page or
-  row every N days, on some days of the week or on a day of the month.
+  row every N days, on some days of the week or on a day of the month. A row template can also be applied to rows
+  that already exist, one by one or many at once.
 
 ### Home page and widgets
 
@@ -376,7 +395,9 @@ on a phone, offline use and imports.
 - REST API with personal tokens (per space, read-only or read and write): pages as Markdown, database queries,
   rows, files, search. See [docs/API.md](docs/API.md).
 - Built-in MCP server: connect Claude (as a custom connector) or another AI agent to search, read and write your
-  pages and databases, within the spaces you choose, with every change it makes logged. See [docs/MCP.md](docs/MCP.md).
+  pages and databases, within the spaces you choose, with every change it makes logged. Agents can attach files,
+  comment, undo their changes from the trash or the page history, and add columns and views; anything that would erase
+  values asks for a confirmation first. See [docs/MCP.md](docs/MCP.md).
 - Plugins: editor blocks, database column types, API routes, scheduled tasks and formula functions, turned on and
   set up in the administration. Install one by sending its .zip in Administration › Plugins, with no restart, or copy
   its folder into the plugins folder and click "Look for new plugins" (the desktop app opens that folder from its
@@ -416,7 +437,8 @@ on a phone, offline use and imports.
 ### Phone and offline
 
 - Works on phones and installs as an app (PWA, over HTTPS): sidebar as a drawer, editing toolbar above the keyboard,
-  database rows as cards. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#installing-the-app-on-a-phone-or-computer).
+  database rows as cards that open as pages, and the choices of a cell (options, people, relations, dates, files) in a
+  sheet from the bottom of the screen. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#installing-the-app-on-a-phone-or-computer).
 - Works offline: pages already opened stay readable and editable, and changes sync when the connection comes back
   (page content is merged with others' changes, database cells are sent in order).
 
