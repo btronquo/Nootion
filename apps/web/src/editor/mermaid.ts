@@ -37,11 +37,17 @@ const cache = new Map<string, Drawn>();
 const CACHE_SIZE = 50;
 let counter = 0;
 
+/** What Mermaid 13 puts on the error it throws, next to the long message. */
+type MermaidError = { shortMessage?: unknown; line?: unknown };
+
 /**
- * A short message from Mermaid's: its first line ("Parse error on line 5:") and what it found there. The rest repeats
- * the source with a caret under the mistake and lists every token it expected, which says little to a person.
+ * A short message from Mermaid's. Mermaid 13 gives it as `shortMessage` ("Expected a node id, got the end of the
+ * text."). Otherwise it is the first line of the message ("Parse error on line 5:") and what was found there: the rest
+ * repeats the source with a caret under the mistake and lists every token expected, which says little to a person.
  */
 export function errorMessage(e: unknown): string {
+  const short = (e as MermaidError | null)?.shortMessage;
+  if (typeof short === "string" && short.trim()) return short.trim().slice(0, 200);
   const text = e instanceof Error ? e.message : typeof e === "string" ? e : "";
   const lines = text.split("\n").map((l) => l.trim());
   const got = /got '([^']*)'/.exec(text)?.[1];
@@ -49,9 +55,11 @@ export function errorMessage(e: unknown): string {
   return (got && got !== "EOF" ? `${first} ('${got}')` : first).slice(0, 200);
 }
 
-/** The line of the mistake, when Mermaid says it ("Parse error on line 5"). */
+/** The line of the mistake, when Mermaid says it: `line` on the error, or "on line 5" / "at line 5" in its message. */
 export function errorLine(e: unknown): number | undefined {
-  const m = /on line (\d+)/.exec(e instanceof Error ? e.message : String(e ?? ""));
+  const line = (e as MermaidError | null)?.line;
+  if (typeof line === "number" && Number.isInteger(line) && line > 0) return line;
+  const m = /\b(?:on|at) line (\d+)/.exec(e instanceof Error ? e.message : String(e ?? ""));
   return m ? Number(m[1]) : undefined;
 }
 
