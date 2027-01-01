@@ -22,6 +22,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   gives two blocks the same link. Copies made before get theirs once, when the server starts, and links already shared
   to them still lead to them.
 
+### Changed
+
+- Diagrams are drawn with Mermaid 13: same diagrams, with its new look (colours, labels on arrows drawn as tags). A
+  mistake in a diagram still names its line. The hand-drawn look and the ELK layout are no longer built in: a diagram
+  that asks for them is drawn in the usual look. Dependencies updated, among them Tiptap 3.35.3, Hocuspocus 4.11.0 and
+  Nodemailer 11, which refuses a malformed sender address instead of repairing it.
+
 ## [6.5.0] - 2027-01-01
 
 ### Added
