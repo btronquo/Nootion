@@ -10,10 +10,10 @@ import { PAGE_DB_PREFIX } from "../lib/offline";
 import { collabUrl, useAppOutdated, watchOutdated } from "../lib/collab";
 import { api, useOnline } from "../lib/api";
 import { NodeSelection } from "@tiptap/pm/state";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Bold, Code, Italic, Link as LinkIcon, MessageSquarePlus, Strikethrough, Underline } from "lucide-react";
-import type { GroupSummary, PageDetail, PageSummary, UserDirectoryEntry } from "@nootion/shared";
+import type { BlockReferences, GroupSummary, PageDetail, PageSummary, UserDirectoryEntry } from "@nootion/shared";
 import { markSaved } from "../lib/saved";
 import { useSession } from "../lib/session";
 import { keys, searchRowsToMention, useGroups, useRefreshPages, useUserDirectory } from "../lib/queries";
@@ -39,6 +39,8 @@ import { BlockSelection, BlockSelectionKeys, blockRange } from "./blockSelection
 import { SelectionSync } from "./selectionSync";
 import { MoveToPage } from "./moveToPage";
 import { BlockFlash, EditTracking, findBlockById, findTaskByRank, flashBlock } from "./blockAttrs";
+import { BlockReferenceBadges, setBlockReferenceCounts } from "./blockReferences";
+import { BlockReferencesPopover } from "./BlockReferencesPopover";
 import { useIsTouch } from "../lib/mobile";
 import type { CommentThread } from "@nootion/shared";
 import { CommentHighlights, selectionAnchor, setCommentHighlights } from "../comments/highlights";
@@ -268,6 +270,7 @@ function CollabEditor({
         MoveToPage.configure({ pageId: page.id }),
         SelectionSync,
         BlockFlash,
+        BlockReferenceBadges,
         EditTracking.configure({ user: user ? { id: user.id, name: user.name } : null }),
       ],
       editorProps: {
@@ -346,6 +349,24 @@ function CollabEditor({
       stale = true;
     };
   }, [editor, synced, hash, page.id]);
+  // The blocks of the page cited elsewhere: a count after each, which lists the pages that cite it.
+  const references = useQuery({
+    queryKey: ["block-references", page.id],
+    queryFn: async () => (await api<{ blocks: BlockReferences }>(`/pages/${page.id}/block-references`)).blocks,
+    staleTime: 10_000,
+    refetchOnWindowFocus: true,
+  });
+  const [citing, setCiting] = useState<{ blockId: string; anchor: HTMLElement } | null>(null);
+  useEffect(() => {
+    if (!editor || !synced || !references.data) return;
+    const counts = Object.fromEntries(Object.entries(references.data).map(([id, list]) => [id, list.length]));
+    setBlockReferenceCounts(editor.view, counts);
+  }, [editor, synced, references.data]);
+  useEffect(() => {
+    if (!editor) return;
+    editor.storage.blockReferenceBadges.open = (blockId: string, anchor: HTMLElement) => setCiting({ blockId, anchor });
+  }, [editor]);
+
   useEffect(() => {
     if (!missingBlock) return;
     const timer = window.setTimeout(() => setMissingBlock(null), 6000);
@@ -398,6 +419,9 @@ function CollabEditor({
           <span>{t("editor.saving")}</span>
         ) : null}
       </div>
+      {citing && references.data?.[citing.blockId] && (
+        <BlockReferencesPopover anchor={citing.anchor} pages={references.data[citing.blockId]!} onClose={() => setCiting(null)} />
+      )}
       {/* On touch screens, formatting is in the bar above the keyboard, away from the system's selection menu. */}
       {editor && canEdit && !touch && (
         <FormatMenu editor={editor} pageId={page.id} onComment={comments?.canComment ? () => startComment(editor, comments) : undefined} />

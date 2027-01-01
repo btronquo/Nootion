@@ -355,6 +355,22 @@ export interface Backlink extends PageSummary {
   excerpt: string;
 }
 
+/** What a reference to a block (a `blockMention` node) shows: the start of the block's text, and its page. */
+export interface BlockPreview {
+  /** Where the block is now (it may have moved since the reference was made). */
+  pageId: string;
+  blockId: string;
+  pageTitle: string;
+  pageIcon: string | null;
+  /** The block's text, cut short; empty for a block without text (an image, a database…). */
+  text: string;
+  /** The kind of block ("paragraph", "image"…). */
+  type: string;
+}
+
+/** The blocks of a page cited elsewhere: for each block's id, the pages (readable by you) that refer to it. */
+export type BlockReferences = Record<string, Backlink[]>;
+
 /** A page icon can be an emoji, or an image uploaded by someone ("icon:<id>"). */
 export const CUSTOM_ICON_PREFIX = "icon:";
 export const ICON_MAX_BYTES = 1024 * 1024;

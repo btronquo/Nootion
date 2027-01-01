@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 import * as Y from "yjs";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { atLeast } from "@nootion/shared";
+import { atLeast, type BlockPreview, type BlockReferences } from "@nootion/shared";
 import type { Db } from "./db/index.js";
 import { blockRenames, commentThreads, contentChores, databaseViews, pages } from "./db/schema.js";
-import { CONTENT_FIELD, editContent, readContent, type Collab, type ProseMirrorNode } from "./collab.js";
+import { CONTENT_FIELD, editContent, prosemirrorToText, readContent, type Collab, type ProseMirrorNode } from "./collab.js";
+import { toSummary } from "./pages.js";
 import { getPageRole } from "./permissions.js";
 
 /**
@@ -13,6 +14,12 @@ import { getPageRole } from "./permissions.js";
  * id, in one page. Copies get ids of their own (templates, duplicated pages, content sent by the API); copies made
  * before that are given theirs once (see renewCopiedBlockIds).
  */
+
+/**
+ * The node of references to a block, inline in text: `{ target, pageId }`, the block's id and the page it was in then
+ * (not `blockId`, which is a block's own id).
+ */
+export const BLOCK_REFERENCE = "blockMention";
 
 /** The ids of the blocks in a page's content (the `blockId` a link to a block points at). */
 export function blockIdsIn(node: ProseMirrorNode | null | undefined, out = new Set<string>()): Set<string> {
@@ -65,6 +72,8 @@ function pagesHolding(db: Db, collab: Collab, ids: string[], except?: string): M
 export interface BlockPlace {
   pageId: string;
   blockId: string;
+  /** The page whose content holds it: `pageId`, or the hidden page of the synced block it is in. */
+  holderId: string;
 }
 
 /**
@@ -83,9 +92,9 @@ export function locateBlock(db: Db, collab: Collab, userId: string, blockId: str
       .where(and(eq(blockRenames.pageId, hint), eq(blockRenames.oldId, blockId)))
       .get();
     if (renamed) id = renamed.newId;
-    if (atLeast(getPageRole(db, userId, hint), "viewer") && holdsBlock(readContent(collab, db, hint), id)) return { pageId: hint, blockId: id };
+    if (atLeast(getPageRole(db, userId, hint), "viewer") && holdsBlock(readContent(collab, db, hint), id)) return { pageId: hint, blockId: id, holderId: hint };
   }
-  const places: { pageId: string; template: boolean; updatedAt: number }[] = [];
+  const places: { pageId: string; holderId: string; template: boolean; updatedAt: number }[] = [];
   for (const pageId of pagesHolding(db, collab, [id]).keys()) {
     const row = db
       .select({ id: pages.id, kind: pages.kind, parentId: pages.parentId, template: pages.template, updatedAt: pages.updatedAt })
@@ -96,11 +105,11 @@ export function locateBlock(db: Db, collab: Collab, userId: string, blockId: str
     if (!row || !atLeast(getPageRole(db, userId, row.id), "viewer")) continue;
     const shown = row.kind === "block" && row.parentId ? row.parentId : row.id;
     if (shown !== row.id && !atLeast(getPageRole(db, userId, shown), "viewer")) continue;
-    places.push({ pageId: shown, template: row.template, updatedAt: row.updatedAt?.getTime() ?? 0 });
+    places.push({ pageId: shown, holderId: row.id, template: row.template, updatedAt: row.updatedAt?.getTime() ?? 0 });
   }
   // Should copies remain somewhere (restored from the history), the block rather than a template, the latest edited.
   places.sort((a, b) => Number(a.template) - Number(b.template) || b.updatedAt - a.updatedAt);
-  return places[0] ? { pageId: places[0].pageId, blockId: id } : null;
+  return places[0] ? { pageId: places[0].pageId, blockId: id, holderId: places[0].holderId } : null;
 }
 
 /** The content without the blocks' ids for ids held by `except`: blocks sent there are copies, not the blocks. */
@@ -195,6 +204,112 @@ export async function renewCopiedBlockIds(db: Db, collab: Collab): Promise<numbe
   }
   db.delete(contentChores).where(eq(contentChores.name, "block-ids")).run();
   return renamed;
+}
+
+const PREVIEW = 120;
+const EXCERPT = 160;
+const short = (text: string, max: number) => {
+  const flat = text.replace(/\s+/g, " ").trim();
+  return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
+};
+
+function findBlock(node: ProseMirrorNode, id: string): ProseMirrorNode | null {
+  if (node.attrs?.blockId === id) return node;
+  for (const c of node.content ?? []) {
+    const found = findBlock(c, id);
+    if (found) return found;
+  }
+  return null;
+}
+
+/**
+ * What a reference to a block shows: the block's text as it is now, and the page it is in. Null when the user can't
+ * read it (or it is gone): the reference says "Block not found", and nothing else.
+ */
+export function blockPreview(db: Db, collab: Collab, userId: string, blockId: string, hint?: string | null): BlockPreview | null {
+  const place = locateBlock(db, collab, userId, blockId, hint);
+  if (!place) return null;
+  const node = findBlock(readContent(collab, db, place.holderId), place.blockId);
+  const page = db.select({ title: pages.title, icon: pages.icon }).from(pages).where(eq(pages.id, place.pageId)).get();
+  if (!node || !page) return null;
+  return {
+    pageId: place.pageId,
+    blockId: place.blockId,
+    pageTitle: page.title,
+    pageIcon: page.icon,
+    text: short(prosemirrorToText(node), PREVIEW),
+    type: node.type,
+  };
+}
+
+/** The ids of the blocks a node refers to: references, and text links to "…#block-<id>". */
+function referredIn(node: ProseMirrorNode, out: Set<string>): Set<string> {
+  if (node.type === BLOCK_REFERENCE && typeof node.attrs?.target === "string") out.add(node.attrs.target);
+  for (const m of node.marks ?? []) {
+    const id = m.type === "link" && typeof m.attrs?.href === "string" ? /#block-([\w-]+)$/.exec(m.attrs.href)?.[1] : undefined;
+    if (id) out.add(id);
+  }
+  for (const c of node.content ?? []) referredIn(c, out);
+  return out;
+}
+
+/** The text of the first block of text that refers to the block. */
+function excerptOf(node: ProseMirrorNode, id: string): string | null {
+  for (const child of node.content ?? []) {
+    if (!referredIn(child, new Set()).has(id)) continue;
+    const isText = (child.content ?? []).some((c) => c.type === "text" || c.type === BLOCK_REFERENCE);
+    if (isText || !child.content?.length) return short(prosemirrorToText(child), EXCERPT);
+    return excerptOf(child, id);
+  }
+  return null;
+}
+
+/**
+ * The blocks of a page cited elsewhere (by a reference, or a link to the block), with the pages that cite them,
+ * readable by the user, most recently edited first. A citation in a synced block counts for the page it lives in.
+ */
+export function blockReferences(db: Db, collab: Collab, userId: string, pageId: string): BlockReferences {
+  const own = [...blockIdsIn(readContent(collab, db, pageId))].filter((id) => SAFE_ID.test(id));
+  const out: BlockReferences = {};
+  if (!own.length) return out;
+  const wanted = new Set(own);
+  const candidates = new Map<string, ProseMirrorNode | null>();
+  for (let i = 0; i < own.length; i += 50) {
+    const batch = own.slice(i, i + 50);
+    const rows = db
+      .select({ id: pages.id, content: pages.contentJson })
+      .from(pages)
+      .where(
+        sql`(${sql.join(
+          batch.map((id) => sql`instr(${pages.contentJson}, ${id}) > 0`),
+          sql` OR `,
+        )})`,
+      )
+      .all();
+    for (const r of rows) candidates.set(r.id, r.content as ProseMirrorNode | null);
+  }
+  for (const id of collab.documents.keys()) candidates.set(id, null);
+  const found: { page: typeof pages.$inferSelect; ids: string[]; content: ProseMirrorNode }[] = [];
+  for (const id of candidates.keys()) {
+    const content = collab.documents.has(id) ? readContent(collab, db, id) : candidates.get(id);
+    if (!content) continue;
+    const ids = [...referredIn(content, new Set())].filter((b) => wanted.has(b));
+    if (!ids.length) continue;
+    if (!atLeast(getPageRole(db, userId, id), "viewer")) continue;
+    let page = db.select().from(pages).where(eq(pages.id, id)).get();
+    if (page?.kind === "block" && page.parentId) page = db.select().from(pages).where(eq(pages.id, page.parentId)).get();
+    if (!page || page.kind === "block" || !atLeast(getPageRole(db, userId, page.id), "viewer")) continue;
+    found.push({ page, ids, content });
+  }
+  found.sort((a, b) => (b.page.updatedAt?.getTime() ?? 0) - (a.page.updatedAt?.getTime() ?? 0));
+  for (const f of found) {
+    for (const id of f.ids) {
+      const list = (out[id] ??= []);
+      if (list.some((p) => p.id === f.page.id)) continue;
+      list.push({ ...toSummary(f.page), excerpt: excerptOf(f.content, id) ?? "" });
+    }
+  }
+  return out;
 }
 
 /**

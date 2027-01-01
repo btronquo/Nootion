@@ -98,6 +98,8 @@ Pages and database rows have content. It is read and written as **Markdown**, or
 | `GET /api/pages/:id/content` | `{ "id", "title", "markdown", "content" }`. Includes what people are typing right now. |
 | `PUT /api/pages/:id/content` | Replaces the content: `{ "markdown": "…" }` or `{ "content": { "type": "doc", … } }`. The previous content stays in the page's history. |
 | `POST /api/pages/:id/content` | Adds at the end of the page, same body. With `"beforeBlankLine": true`, before the empty line kept at the end of the page (and in place of the only line of an empty page). With `"movedFrom": pageId` (you must be able to edit it), the blocks are moved from that page, which you then take them off: they keep their `blockId`, and linked database views their views. `"threads"` (what the editor sends) moves the comments on passages of those blocks along. |
+| `GET /api/blocks/:blockId/preview?page=` | What a reference to the block shows: `{ "block": { "pageId", "blockId", "pageTitle", "pageIcon", "text", "type" } }`. 404 when you can't read it. |
+| `GET /api/pages/:id/block-references` | The page's blocks cited elsewhere: `{ "blocks": { blockId: [ { …page, "excerpt" } ] } }`, pages you can read only. |
 | `GET /api/blocks/:blockId/place?page=` | Where a block is now, for a link to it (`/page/:page#block-:blockId`) that may be older than a move: `{ "pageId", "blockId" }`. 404 when you can't read it anywhere. |
 
 Changes show at once to people who have the page open.
@@ -113,6 +115,8 @@ equations (`$x^2$`, `$$…$$`). Links and images must point to `http(s)://`, `ma
 The JSON form takes the editor's blocks only (toggles, callouts, columns, dates, links to pages…); read a page's
 `content` to see how they are written. A date with a reminder keeps it only if the reminder is yours. A person is
 `{ "type": "userMention", "attrs": { "id", "userId", "name" } }`: they are told once per `id`, the mention being yours.
+A reference to a block is `{ "type": "blockMention", "attrs": { "target": blockId, "pageId" } }` (inline, `pageId`
+being the page the block was in).
 A block's `blockId` (the target of links to it) is kept only if no other page has it: otherwise the block sent is a
 copy, and loses it.
 

@@ -36,6 +36,12 @@ function inline(nodes: ProseMirrorNode[] | undefined, links: MarkdownLinks): str
         return target ? `[${escapeText(title)}](${dest(target)})` : escapeText(title);
       }
       if (n.type === "dateMention") return escapeText(String(n.attrs?.date ?? "").replace("T", " "));
+      // A reference to a block: a link to it (its text isn't copied, it may not be readable by everyone who reads this).
+      if (n.type === "blockMention") {
+        const label = `↗ ${translate("blockRef.label")}`;
+        const page = n.attrs?.pageId && n.attrs?.target ? links.page(String(n.attrs.pageId)) : null;
+        return page ? `[${escapeText(label)}](${dest(`${page}#block-${String(n.attrs!.target)}`)})` : escapeText(label);
+      }
       if (n.type === "userMention") return escapeText(`@${String(n.attrs?.name ?? "")}`);
       if (n.type === "mathInline")
         return n.attrs?.latex

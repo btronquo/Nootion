@@ -96,6 +96,8 @@ export const publicRoutes: FastifyPluginAsync = async (app) => {
         attrs.title = t("page.private");
       }
     }
+    // A reference to a block shows nothing of it in public, and leads to it only within what the link publishes.
+    if (attrs && node.type === "blockMention" && (typeof attrs.pageId !== "string" || !inScope(link, attrs.pageId))) attrs.pageId = null;
     // What buttons do (databases, webhooks) is not published: they show without it, and do nothing.
     if (attrs && node.type === "buttonBlock") attrs.config = { label: (attrs.config as { label?: string } | undefined)?.label ?? "", steps: [], form: null };
     // Who set a reminder, and when, is nobody else's business.
