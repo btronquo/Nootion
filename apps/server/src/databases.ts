@@ -39,6 +39,7 @@ import {
   type PropertyType,
   type SelectOption,
   type ViewOwner,
+  type ViewSource,
 } from "@nootion/shared";
 import type { Db, DbLike } from "./db/index.js";
 import { attachments, databaseProperties, databaseViews, pages, users } from "./db/schema.js";
@@ -78,34 +79,60 @@ export const viewScope = (databaseId: string, owner?: ViewOwner | null) =>
     owner ? and(eq(databaseViews.ownerPageId, owner.pageId), eq(databaseViews.ownerBlockId, owner.blockId)) : isNull(databaseViews.ownerBlockId),
   );
 
-/** The views of a database, or with `owner` those of one of its linked views, in their order. */
-export function listViews(db: DbLike, databaseId: string, owner?: ViewOwner | null): DatabaseViewInfo[] {
-  return db
-    .select()
-    .from(databaseViews)
-    .where(viewScope(databaseId, owner))
-    .all()
-    .map(toViewInfo)
+/**
+ * The views of a database, or with `owner` those of one of its linked views, in their order. Views of another data
+ * source come with it (`source`) when `canRead` lets the reader open that database and it is not in the trash; without
+ * `canRead`, or when the reader can't, they are left out: nothing of that database shows.
+ */
+export function listViews(db: DbLike, databaseId: string, owner?: ViewOwner | null, canRead?: CanRead): DatabaseViewInfo[] {
+  const rows = db.select().from(databaseViews).where(viewScope(databaseId, owner)).all();
+  const sources = sourcesOf(db, rows, canRead);
+  return rows
+    .filter((v) => !v.sourceId || sources.has(v.sourceId))
+    .map((v) => (v.sourceId ? { ...toViewInfo(v), source: sources.get(v.sourceId)! } : toViewInfo(v)))
     .sort((a, b) => a.position - b.position);
 }
 
-/** Any view of a database, its own or a linked view's (the API and exports name views by id). */
-export function findView(db: DbLike, databaseId: string, viewId: string): DatabaseViewInfo | undefined {
-  const v = db
+/** The other data sources of these views that the reader may see: databases out of the trash that `canRead` allows. */
+function sourcesOf(db: DbLike, views: { sourceId: string | null }[], canRead?: CanRead): Map<string, ViewSource> {
+  const ids = [...new Set(views.map((v) => v.sourceId).filter((id): id is string => !!id))];
+  if (!ids.length || !canRead) return new Map();
+  const found = db
+    .select({ id: pages.id, title: pages.title, icon: pages.icon })
+    .from(pages)
+    .where(and(inArray(pages.id, ids), eq(pages.kind, "database"), isNull(pages.deletedAt)))
+    .all();
+  return new Map(found.filter((p) => canRead(p.id)).map((p) => [p.id, p]));
+}
+
+/** A view stored among the tabs of a database, with the other data source it shows, if any. */
+export function getViewRow(db: DbLike, databaseId: string, viewId: string) {
+  return db
     .select()
     .from(databaseViews)
     .where(and(eq(databaseViews.id, viewId), eq(databaseViews.databaseId, databaseId)))
     .get();
-  return v && toViewInfo(v);
+}
+
+/**
+ * Any view showing the rows of a database (the API and exports name views by id): its own, a linked view's, or one of
+ * another database's tabs that shows it as a data source.
+ */
+export function findView(db: DbLike, databaseId: string, viewId: string): DatabaseViewInfo | undefined {
+  const v = db.select().from(databaseViews).where(eq(databaseViews.id, viewId)).get();
+  if (!v) return undefined;
+  return (v.sourceId ?? v.databaseId) === databaseId ? toViewInfo(v) : undefined;
 }
 
 /**
  * The views of a linked view, made on first sight from the database's first view (its filters and sorts included):
  * a linked view starts out showing what the database shows.
  */
-export function ensureLinkedViews(db: Db, databaseId: string, owner: ViewOwner): DatabaseViewInfo[] {
-  const own = listViews(db, databaseId, owner);
-  if (own.length) return own;
+export function ensureLinkedViews(db: Db, databaseId: string, owner: ViewOwner, canRead?: CanRead): DatabaseViewInfo[] {
+  const own = listViews(db, databaseId, owner, canRead);
+  // Any view at all, even one of another data source the reader can't open: the block has its views already.
+  if (own.length || db.select({ id: databaseViews.id }).from(databaseViews).where(viewScope(databaseId, owner)).get()) return own;
+  // It starts from the database's first view of its own rows.
   const first = listViews(db, databaseId)[0];
   db.insert(databaseViews)
     .values({
@@ -119,7 +146,7 @@ export function ensureLinkedViews(db: Db, databaseId: string, owner: ViewOwner):
       ownerBlockId: owner.blockId,
     })
     .run();
-  return listViews(db, databaseId, owner);
+  return listViews(db, databaseId, owner, canRead);
 }
 
 /** How long the views of a linked view stay after its block left its page (undo, the page's history). */
@@ -237,7 +264,7 @@ export type CanRead = (databaseId: string) => boolean;
 export function loadDatabase(db: Db, page: PageMeta, role: PageRole, canRead: CanRead, linked?: DatabaseData["linked"]): DatabaseData {
   const properties = listProperties(db, page.id);
   const rows = listRowPages(db, page.id).map((r) => toRow(r, properties));
-  const views = linked ? ensureLinkedViews(db, page.id, linked) : listViews(db, page.id);
+  const views = linked ? ensureLinkedViews(db, page.id, linked, canRead) : listViews(db, page.id, null, canRead);
   applyPropertyCovers(db, properties, rows);
   if (views.some((v) => v.type === "gallery")) addImagePreviews(db, rows);
   const { related, rollupTargets } = enrichRows(db, properties, rows, canRead);
@@ -283,6 +310,11 @@ export function databaseVersion(db: DbLike, page: Pick<PageMeta, "id">, role: Pa
     }
   };
   visit(page.id, 0);
+  // Tabs showing other data sources: their name, icon, whether they are in the trash, and whether the reader may see them.
+  for (const s of db.all<{ id: string; title: string; icon: string | null; deleted: number | null }>(
+    sql`select p.id, p.title, p.icon, p.deleted_at as deleted from pages p where p.id in (select distinct source_id from database_views where database_id = ${page.id} and source_id is not null)`,
+  ))
+    parts.push(s, canRead(s.id));
   parts.push(db.get(sql`select count(*), group_concat(id || ':' || name) from users`));
   // Formulas reading now() or today(): a new answer every minute.
   if (clock) parts.push(Math.floor(Date.now() / 60_000));

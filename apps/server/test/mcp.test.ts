@@ -432,6 +432,24 @@ describe("MCP server", () => {
     expect((await call(client, "query_database", { databaseId: db.id })).json().total).toBe(3);
   });
 
+  it("reads and adds tabs showing another database", async () => {
+    const client = await connect(await token([personal], false));
+    const recipes = (await call(client, "create_database", { spaceId: personal, title: "Recettes" })).json();
+    const stock = (await call(client, "create_database", { spaceId: personal, title: "Placard", columns: [{ name: "Rayon", type: "select", options: ["Sec", "Frais"] }] })).json();
+    await call(client, "add_database_row", { databaseId: stock.id, values: { Nom: "Lait", Rayon: "Frais" } });
+    await call(client, "add_database_row", { databaseId: stock.id, values: { Nom: "Farine", Rayon: "Sec" } });
+
+    // Its settings name the other database's columns.
+    const made = (await call(client, "create_view", { databaseId: recipes.id, name: "Frais", dataSource: stock.id, filters: [{ column: "Rayon", operator: "is", value: "Frais" }] })).json();
+    expect(made.view).toMatchObject({ name: "Frais", dataSource: { databaseId: stock.id, title: "Placard" }, filters: [{ column: "Rayon", value: "Frais" }] });
+    const views = (await call(client, "get_database", { databaseId: recipes.id })).json().views;
+    expect(views[1]).toMatchObject({ id: made.view.id, dataSource: { databaseId: stock.id } });
+    expect((await call(client, "query_database", { databaseId: stock.id, viewId: made.view.id })).json().total).toBe(1);
+
+    const updated = (await call(client, "update_view", { databaseId: recipes.id, viewId: made.view.id, filters: [{ column: "Rayon", operator: "is", value: "Sec" }] })).json();
+    expect(updated.view.filters).toEqual([{ column: "Rayon", operator: "is", value: "Sec" }]);
+  });
+
   it("duplicates rows and places them (#155)", async () => {
     const client = await connect(await token([personal], false));
     const db = (await call(client, "create_database", { spaceId: personal, title: "Liste", columns: [{ name: "Qté", type: "number" }] })).json();

@@ -15,6 +15,7 @@ import {
   type FileValue,
   type FormulaResult,
   type RollupValue,
+  ownViews,
 } from "@nootion/shared";
 import { fileStore } from "./files.js";
 import type { ProseMirrorNode } from "./collab.js";
@@ -95,13 +96,13 @@ const cellOf = (prop: DatabaseProperty, row: DatabaseRow): CellValue => (prop.ty
 
 /** Rows of a database, filtered and sorted like a view when one is given. */
 export function exportRows(data: DatabaseData, viewId?: string): DatabaseRow[] {
-  const view = viewId ? data.views.find((v) => v.id === viewId) : undefined;
+  const view = viewId ? ownViews(data.views).find((v) => v.id === viewId) : undefined;
   return view ? applyView({ ...data }, view.config) : data.rows;
 }
 
 /** Columns in the order of the view (or of the first view), hidden ones included unless a view is asked for. */
 function exportColumns(data: DatabaseData, viewId?: string): DatabaseProperty[] {
-  const view = data.views.find((v) => v.id === viewId) ?? data.views[0];
+  const view = ownViews(data.views).find((v) => v.id === viewId) ?? ownViews(data.views)[0];
   const order = new Map((view?.config.columns ?? []).map((c, i) => [c.propertyId, { i, hidden: !!c.hidden }]));
   return [...data.properties]
     .filter((p) => p.type !== "button" && (!viewId || !order.get(p.id)?.hidden))

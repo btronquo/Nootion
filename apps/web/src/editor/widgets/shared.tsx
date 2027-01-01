@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Settings2 } from "lucide-react";
-import { applyView, intlLocale, t, type MetricPeriod, type ViewContext } from "@nootion/shared";
+import { applyView, ownViews, intlLocale, t, type MetricPeriod, type ViewContext } from "@nootion/shared";
 import { useSession } from "../../lib/session";
 import { pageTitle } from "../../lib/tree";
 import { pageIcon } from "../../lib/icons";
@@ -65,10 +65,10 @@ export function DatabaseFields({
           ))}
         </select>
       </Field>
-      {databaseId && db.data && db.data.views.length > 1 && (
+      {databaseId && db.data && ownViews(db.data.views).length > 1 && (
         <Field label={t("widget.view")}>
-          <select className={field} value={viewId ?? db.data.views[0]!.id} onChange={(e) => onChange({ viewId: e.target.value })}>
-            {db.data.views.map((v) => (
+          <select className={field} value={viewId ?? ownViews(db.data.views)[0]!.id} onChange={(e) => onChange({ viewId: e.target.value })}>
+            {ownViews(db.data.views).map((v) => (
               <option key={v.id} value={v.id}>
                 {v.name}
               </option>
@@ -85,7 +85,8 @@ export function useViewRows(databaseId: string | null, viewId: string | null) {
   const db = useDatabase(databaseId ?? "");
   const me = useSession().user?.id ?? null;
   const data = databaseId ? db.data : undefined;
-  const view = data?.views.find((v) => v.id === viewId) ?? data?.views[0];
+  const views = data ? ownViews(data.views) : [];
+  const view = views.find((v) => v.id === viewId) ?? views[0];
   const ctx: ViewContext | null = useMemo(() => (data ? { ...data, me } : null), [data, me]);
   const rows = useMemo(() => (ctx ? applyView(ctx, view?.config ?? {}) : []), [ctx, view?.config]);
   return { db, data, view, rows };

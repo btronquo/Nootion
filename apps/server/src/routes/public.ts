@@ -215,7 +215,8 @@ export const publicRoutes: FastifyPluginAsync = async (app) => {
     if (!meta || meta.kind !== "database") throw notFound();
     const data = loadDatabase(db, meta, "viewer", (id) => inScope(link, id));
     if (req.query.page && req.query.block && inScope(link, req.query.page)) {
-      const own = listViews(db, meta.id, { pageId: req.query.page, blockId: req.query.block });
+      // Tabs of other data sources show only when the link publishes those databases too.
+      const own = listViews(db, meta.id, { pageId: req.query.page, blockId: req.query.block }, (id) => inScope(link, id));
       if (own.length) data.views = own;
     }
     return { database: { ...data, properties: publicProperties(data.properties), people: {}, templates: [], defaultTemplateId: null } };

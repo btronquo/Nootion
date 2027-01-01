@@ -2,8 +2,8 @@
 
 This guide covers what goes beyond the basics of databases: opening rows in a side panel, moving cards on a board,
 public forms that add rows, sub-items and dependencies, hiding the properties of a row's page, covers from a file
-column, keyboard navigation in tables, filling cells by dragging, searching a view, arranging the view tabs, hiding the
-bar of filters and sorts, and currencies.
+column, keyboard navigation in tables, filling cells by dragging, searching a view, arranging the view tabs, tabs showing
+another database, hiding the bar of filters and sorts, and currencies.
 
 ## Opening a row in a side panel
 
@@ -281,6 +281,32 @@ as in a database inside a page, and on phones.
   library of neutral icons and uploaded icons. *Back to the layout's icon* removes it.
 - The order and the icons belong to the view: everyone sees them. In a linked view, they are those of its own views.
   Changing them takes the right to edit the database's views (or the page of a linked view).
+
+## Tabs showing another database
+
+![The "+" menu of the view tabs: a grid of layouts, then "Another data source"](screenshots/view-add-menu.png)
+
+The **+** after the view tabs opens a grid of layouts (table, board, list, gallery, calendar, timeline) for a new view
+of the database. Below it, **Another data source** adds a tab that shows **another database**, among the tabs of this
+one: recipes and the pantry side by side, say.
+
+![Choosing the database the new tab shows, or making a new one](screenshots/view-source-picker.png)
+
+- Pick a database of the same space (the search box filters them; Enter takes the first one), or **New database**: it is
+  made next to this one (in the page showing it, for a linked view), named after what was typed.
+- The tab is a view like the others: layout, icon, name, filters, sorts, groups and visible properties, set in its menu
+  and in the toolbar. Its settings name the other database's columns. Its menu shows the database it comes from, and
+  opens it.
+- Its rows and columns are the other database's: adding or editing a row there changes that database, with the rights
+  one has on it. The tab itself (its name, settings, place) belongs to this database, like its other views.
+- **Someone who can't open the other database sees nothing of it**: the tab is left out for them, and they can't change
+  it. When that database goes to the trash, the tab hides, and comes back when it is restored.
+- On a public link, the tab shows only if the link publishes that database too.
+- Duplicating the database keeps the tab (showing the copy when the other database was copied along). The tabs keep at
+  least one view of the database's own rows. Exports from the tab export the other database, as the tab shows it; the
+  database's own exports, widgets and *Turn into a simple table* use its own views.
+
+![The Pantry tab among the views of the Recipes database](screenshots/view-other-source.png)
 
 ## Hiding the bar of filters and sorts
 

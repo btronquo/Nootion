@@ -176,6 +176,8 @@ export async function copyTreeWithProps(
           .values({
             id: ids.get(v.id)!,
             databaseId: ids.get(v.databaseId) ?? v.databaseId,
+            // Another data source copied along shows in the copy; one left behind is still shown from where it is.
+            sourceId: v.sourceId ? (ids.get(v.sourceId) ?? v.sourceId) : null,
             name: v.name,
             type: v.type,
             config: remap(v.config),

@@ -46,6 +46,20 @@ export function useDatabase(id: string, owner?: ViewOwner | null) {
   });
 }
 
+/**
+ * The database that a tab of another data source shows: as the signed-in user sees it (the same copy as everywhere
+ * else, which its mutations update), or through a public link.
+ */
+export function useSourceDatabase(id: string, token?: string | null) {
+  const signedIn = useDatabase(token ? "" : id);
+  const published = useQuery({
+    queryKey: ["public", token, "database", id, null],
+    queryFn: async () => (await api<{ database: DatabaseData }>(`/public/${token}/databases/${id}`)).database,
+    enabled: !!token,
+  });
+  return token ? published : signedIn;
+}
+
 /** Databases the user can link to with a relation. */
 export function useDatabaseList() {
   return useQuery({ queryKey: ["databases"], queryFn: async () => (await api<{ databases: DatabaseSummary[] }>("/databases")).databases });
@@ -228,8 +242,13 @@ export function useDatabaseActions(id: string, owner?: ViewOwner | null) {
   });
 
   const createView = useMutation({
-    mutationFn: (body: { name: string; type: ViewType; duplicateOf?: string }) => api<{ view: DatabaseViewInfo }>(`/databases/${id}/views`, { method: "POST", body: owner ? { ...body, owner } : body }),
-    onSuccess: ({ view }) => patch((d) => ({ ...d, views: [...d.views, view] })),
+    /** `sourceId`: a view of another database; `newSource`: of a new database made next to this one. */
+    mutationFn: (body: { name: string; type: ViewType; duplicateOf?: string; sourceId?: string; newSource?: { title: string } }) =>
+      api<{ view: DatabaseViewInfo }>(`/databases/${id}/views`, { method: "POST", body: owner ? { ...body, owner } : body }),
+    onSuccess: ({ view }, body) => {
+      patch((d) => ({ ...d, views: [...d.views, view] }));
+      if (body.newSource) void Promise.all([qc.invalidateQueries({ queryKey: ["databases"] }), qc.invalidateQueries({ queryKey: ["pages"] })]);
+    },
     onError: (err) => alert(err instanceof Error ? err.message : String(err)),
   });
 
