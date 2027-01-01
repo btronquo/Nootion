@@ -19,6 +19,7 @@ import { encodeContent, setProsemirrorJSON, writeContent, type Collab, type Pros
 import { listDescendants } from "./pages.js";
 import { canReadSynced, inlineSyncedBlocks } from "./synced-blocks.js";
 import { renewBlockIds } from "./templates.js";
+import { blockIdsIn } from "./block-links.js";
 import { getChain, getPageRole, pageEditorIds } from "./permissions.js";
 import { HttpError } from "./http.js";
 
@@ -201,6 +202,8 @@ export async function useTemplateFile(
     if (!UUID.test(x.id)) throw new Error("Not a UUID");
     ids.set(x.id.toLowerCase(), randomUUID());
   }
+  // Blocks get ids of their own, as in copyTree (the editor makes only UUIDs).
+  for (const p of file.pages) for (const id of blockIdsIn(p.content as ProseMirrorNode | null)) if (UUID.test(id)) ids.set(id.toLowerCase(), randomUUID());
   if (into) ids.set(file.root.toLowerCase(), into.pageId);
   const pattern = new RegExp([...ids.keys()].join("|"), "gi");
   const remap = <T>(value: T): T =>

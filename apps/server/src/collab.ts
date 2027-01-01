@@ -282,19 +282,31 @@ export async function writeContent(collab: Collab, db: Db, pageId: string, doc: 
  * Adds blocks at the end of a page. With `beforeBlankLine`, they go as if someone had written them there: before the
  * empty line kept at the end of a page (the one people type on), and in place of the only line of an empty page.
  */
-export async function appendContent(collab: Collab, db: Db, pageId: string, nodes: ProseMirrorNode[], opts: { beforeBlankLine?: boolean } = {}) {
+export async function appendContent(
+  collab: Collab,
+  db: Db,
+  pageId: string,
+  nodes: ProseMirrorNode[],
+  opts: {
+    beforeBlankLine?: boolean;
+    /** Called with the blocks added, in the same change (where they are in the page's Yjs document). */
+    added?: (fragment: Y.XmlFragment, index: number, doc: Y.Doc) => void;
+  } = {},
+) {
   await editContent(collab, db, pageId, (d) =>
     d.transact(() => {
       const fragment = d.getXmlFragment(CONTENT_FIELD);
-      if (!opts.beforeBlankLine || !fragment.length || !nodes.length) return fillY(fragment, nodes);
-      const last = fragment.get(fragment.length - 1);
-      const blankLast = last instanceof Y.XmlElement && last.nodeName === "paragraph" && last.length === 0;
-      if (!blankLast) return fillY(fragment, nodes);
-      if (fragment.length === 1) {
-        fragment.delete(0, 1);
-        return fillY(fragment, nodes);
+      let at = fragment.length;
+      if (opts.beforeBlankLine && fragment.length && nodes.length) {
+        const last = fragment.get(fragment.length - 1);
+        const blankLast = last instanceof Y.XmlElement && last.nodeName === "paragraph" && last.length === 0;
+        if (blankLast && fragment.length === 1) {
+          fragment.delete(0, 1);
+          at = 0;
+        } else if (blankLast) at = fragment.length - 1;
       }
-      fillY(fragment, nodes, fragment.length - 1);
+      fillY(fragment, nodes, at);
+      opts.added?.(fragment, at, d);
     }),
   );
 }

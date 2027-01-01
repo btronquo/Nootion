@@ -1,12 +1,22 @@
+import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { CommentNotification, CommentThread } from "@nootion/shared";
 import { api } from "../lib/api";
 
 export const commentsKey = (pageId: string) => ["comments", pageId] as const;
 export const commentNotificationsKey = ["comment-notifications"] as const;
+/** Told (with the ids of the two pages) when comment threads moved with their blocks to another page. */
+export const COMMENTS_MOVED = "nootion:comments-moved";
 
 /** A page's comment threads, refreshed now and then to see the others' comments. */
 export function useComments(pageId: string, enabled = true) {
+  const qc = useQueryClient();
+  // Threads that went to another page with their blocks: both pages' lists change.
+  useEffect(() => {
+    const onMoved = (e: Event) => (e as CustomEvent<string[]>).detail.includes(pageId) && void qc.invalidateQueries({ queryKey: commentsKey(pageId) });
+    window.addEventListener(COMMENTS_MOVED, onMoved);
+    return () => window.removeEventListener(COMMENTS_MOVED, onMoved);
+  }, [qc, pageId]);
   return useQuery({
     queryKey: commentsKey(pageId),
     queryFn: async () => (await api<{ threads: CommentThread[] }>(`/pages/${pageId}/comments`)).threads,

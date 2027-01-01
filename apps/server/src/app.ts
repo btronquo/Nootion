@@ -42,6 +42,8 @@ import { workspaceRoutes } from "./routes/workspaces.js";
 import { pageRoutes } from "./routes/pages.js";
 import { commentRoutes } from "./routes/comments.js";
 import { syncedBlockRoutes } from "./routes/synced-blocks.js";
+import { blockRoutes } from "./routes/blocks.js";
+import { renewCopiedBlockIds } from "./block-links.js";
 import { automationRoutes } from "./routes/automations.js";
 import { createAutomations, type Automations } from "./automations.js";
 import { createRecurrences, type Recurrences } from "./recurrences.js";
@@ -180,9 +182,14 @@ export async function buildApp(opts: {
   configureFileStore(opts.config.dataDir, opts.config.files ?? null);
   const collab = createCollab(opts.db);
   app.decorate("collab", collab);
-  collab.storeHooks.onStored = (pageId, json, editedBy) => void syncMentions(app, pageId, json, editedBy).catch((err) => app.log.warn({ err }, "Couldn't send mentions"));
+  collab.storeHooks.onStored = (pageId, json, editedBy) =>
+    void syncMentions(app, pageId, json, editedBy).catch((err) => app.log.warn({ err }, "Couldn't send mentions"));
   // Public forms made before their steps had a fingerprint: they approve the steps their button has now.
   app.addHook("onReady", async () => void fingerprintOlderPublicForms(collab, opts.db));
+  // Copies made before copied blocks got ids of their own get theirs, once.
+  app.addHook("onReady", async () => {
+    await renewCopiedBlockIds(opts.db, collab).catch((err) => app.log.warn({ err }, "Couldn't give copied blocks their own ids"));
+  });
   app.addHook("onClose", async () => {
     collab.flushPendingStores();
     collab.closeConnections();
@@ -405,6 +412,7 @@ export async function buildApp(opts: {
   await app.register(libraryRoutes, { prefix: "/api/pages" });
   await app.register(commentRoutes, { prefix: "/api" });
   await app.register(syncedBlockRoutes, { prefix: "/api" });
+  await app.register(blockRoutes, { prefix: "/api" });
   await app.register(automationRoutes, { prefix: "/api" });
   await app.register(recurrenceRoutes, { prefix: "/api/pages" });
   await app.register(backupRoutes, { prefix: "/api/admin/backups" });

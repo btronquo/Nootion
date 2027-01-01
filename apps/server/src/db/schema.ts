@@ -1160,3 +1160,24 @@ export const serverTemplates = sqliteTable("server_templates", {
     .notNull()
     .$defaultFn(() => new Date()),
 });
+
+/**
+ * Blocks that got a new id because another page had the same one (copies made before copies got their own ids):
+ * links to the old id in this page lead to the new one.
+ */
+export const blockRenames = sqliteTable(
+  "block_renames",
+  {
+    pageId: text("page_id")
+      .notNull()
+      .references(() => pages.id, { onDelete: "cascade" }),
+    oldId: text("old_id").notNull(),
+    newId: text("new_id").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.pageId, t.oldId] })],
+);
+
+/** One-off work left to do on the content, once the server starts ("block-ids": give copied blocks their own ids). */
+export const contentChores = sqliteTable("content_chores", {
+  name: text("name").primaryKey(),
+});

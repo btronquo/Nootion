@@ -8,7 +8,7 @@ import * as Y from "yjs";
 import { IndexeddbPersistence } from "y-indexeddb";
 import { PAGE_DB_PREFIX } from "../lib/offline";
 import { collabUrl, useAppOutdated, watchOutdated } from "../lib/collab";
-import { useOnline } from "../lib/api";
+import { api, useOnline } from "../lib/api";
 import { NodeSelection } from "@tiptap/pm/state";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -325,14 +325,32 @@ function CollabEditor({
 
   // A link to a block ("#block-…", or "#task-3" for the fourth to-do, from "Tasks"): the page scrolls to it once the
   // server's copy is in, and shows it for a moment.
+  // A block no longer in the page (moved to another since the link was made): the server says where it is now.
   const { hash } = useLocation();
+  const [missingBlock, setMissingBlock] = useState<string | null>(null);
   useEffect(() => {
     const id = /^#block-([\w-]+)$/.exec(hash)?.[1];
     const task = /^#task-(\d+)$/.exec(hash)?.[1];
     if (!editor || !synced || (!id && task === undefined)) return;
     const pos = id ? findBlockById(editor.state.doc, id) : findTaskByRank(editor.state.doc, Number(task));
     if (pos !== null) return flashBlock(editor, pos);
-  }, [editor, synced, hash]);
+    if (!id) return;
+    let stale = false;
+    api<{ pageId: string; blockId: string }>(`/blocks/${encodeURIComponent(id)}/place?page=${encodeURIComponent(page.id)}`)
+      .then((place) => {
+        if (stale) return;
+        if (place.pageId !== page.id || place.blockId !== id) navigateRef.current(`/page/${place.pageId}#block-${place.blockId}`, { replace: true });
+      })
+      .catch(() => !stale && setMissingBlock(id));
+    return () => {
+      stale = true;
+    };
+  }, [editor, synced, hash, page.id]);
+  useEffect(() => {
+    if (!missingBlock) return;
+    const timer = window.setTimeout(() => setMissingBlock(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [missingBlock]);
 
   useEffect(() => {
     if (!editor || !onEmpty) return;
@@ -358,6 +376,11 @@ function CollabEditor({
             {p.name.slice(0, 1).toUpperCase()}
           </span>
         ))}
+        {missingBlock && (
+          <span className="text-amber-600" data-block-missing="">
+            {t("block.linkNotFound")}
+          </span>
+        )}
         {outdated ? (
           <span className="flex items-center gap-2 text-amber-600">
             {t("editor.appOutdated")}
@@ -391,6 +414,7 @@ function CollabEditor({
         <BlockHandle
           editor={editor}
           pageId={page.id}
+          workspaceId={page.workspaceId}
           onComment={comments?.canComment ? () => startComment(editor, comments) : undefined}
           personName={(id) => qc.getQueryData<UserDirectoryEntry[]>(keys.users)?.find((u) => u.id === id)?.name}
         />

@@ -57,7 +57,15 @@ selected for the next action.
 
 ![Three blocks selected, their menu open on Turn into, with the four heading levels](screenshots/turn-into-several.png)
 
-### Moving blocks to a subpage
+### Moving blocks to another page
+
+*Move to…* in the menu of a block's handle (⋮⋮), or of the selected blocks, opens a search of the pages of the space
+(a list at the top chooses another space): a click on one, or Enter for the first found, sends the blocks to the end of
+that page. They keep their identity: a link to one of them (*Copy link*), shared before or after, leads to its new page
+and shows it for a moment. Comments on their text go with them, replies and resolved ones included: they are then
+seen by the people who can read that page.
+
+![Move to a page: a search of the space's pages, with the chosen block highlighted behind](screenshots/block-move-to.png)
 
 Drag one block, or the selected blocks, by their handle onto a link to another page (a subpage's entry, for one): the
 link lights up, and on drop the blocks go to the end of that page (before its empty last line) and leave this one,
@@ -102,6 +110,12 @@ underlined.
 Rest the mouse on a link to see where it leads: the address of a web link, or the page (its icon, its title and the
 pages above it) of a link to a page. The card has a button to copy the address and, on a page you can edit, *Edit* to
 change the address of a text link (an empty address removes the link and keeps the text).
+
+*Copy link* in the menu of a block's handle copies a link to that block: opened, the page scrolls to it and shows it
+for a moment. The link follows the block when it moves to another page (*Move to…*, or dropped on a link to a page).
+A block deleted, or in a page you can't read, shows *This block can't be found* at the top of the page, without
+saying which. Duplicating a page, or making one from a template, gives the copy's blocks links of their own; links
+inside the copy lead to the copy.
 
 ## Text colour and highlight
 

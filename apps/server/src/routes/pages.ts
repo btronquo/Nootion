@@ -51,6 +51,7 @@ import { copyTree } from "../templates.js";
 import { isSyncedSpace, moveSubtreeToSpace, subtreeIds } from "../spaces-move.js";
 import { syncReminders } from "../reminders.js";
 import { listBacklinks } from "../backlinks.js";
+import { dropCopiedBlockIds, moveBlockViews, movedAnchors, moveThreads } from "../block-links.js";
 import { getSnapshot, listVersions, recordAgentVersion, recordSnapshot } from "../history.js";
 import { currentTokenScope } from "../api-tokens.js";
 import { applyBlockPlan, planBlockRestore, type BlockPlan } from "../block-restore.js";
@@ -80,6 +81,19 @@ const contentBody = z
     content: z.unknown().optional(),
     // Adding (POST): before the empty line at the end of the page, as blocks moved there from the editor.
     beforeBlankLine: z.boolean().optional(),
+    // Adding (POST): blocks moved from that page, which keep their ids (links to them follow them) and linked views.
+    movedFrom: z.string().max(100).optional(),
+    // With movedFrom: comments on passages of the blocks, which go with them (see MovedThread).
+    threads: z
+      .array(
+        z.object({
+          threadId: z.string().max(100),
+          start: z.object({ path: z.array(z.number().int().min(0)).max(60), offset: z.number().int().min(0), inline: z.boolean() }),
+          end: z.object({ path: z.array(z.number().int().min(0)).max(60), offset: z.number().int().min(0), inline: z.boolean() }),
+        }),
+      )
+      .max(1000)
+      .optional(),
   })
   .passthrough();
 
@@ -115,8 +129,9 @@ export const pageRoutes: FastifyPluginAsync = async (app) => {
       .returning()
       .get();
     // Content given at once (API): Markdown or editor JSON.
-    const body = contentInput(req.body, user.id, true);
-    if (body) {
+    const sent = contentInput(req.body, user.id, true);
+    if (sent) {
+      const body = dropCopiedBlockIds(db, app.collab, sent, page.id);
       await writeContent(app.collab, db, page.id, body);
       recordAgentVersion(db, page.id, readContent(app.collab, db, page.id), user.id);
     }
@@ -161,7 +176,7 @@ export const pageRoutes: FastifyPluginAsync = async (app) => {
     const { page } = requirePageRole(db, user.id, req.params.id, "editor");
     if (page.kind === "database") throw new HttpError(400, "not_a_page", t("error.notAPage"));
     assertUnlocked(page);
-    const doc = contentInput(req.body, user.id)!;
+    const doc = dropCopiedBlockIds(db, app.collab, contentInput(req.body, user.id)!, page.id);
     recordSnapshot(db, page.id, { content: readContent(app.collab, db, page.id), force: true });
     await writeContent(app.collab, db, page.id, doc);
     recordAgentVersion(db, page.id, readContent(app.collab, db, page.id), user.id);
@@ -174,9 +189,21 @@ export const pageRoutes: FastifyPluginAsync = async (app) => {
     const { page } = requirePageRole(db, user.id, req.params.id, "editor");
     if (page.kind === "database") throw new HttpError(400, "not_a_page", t("error.notAPage"));
     assertUnlocked(page);
-    const doc = contentInput(req.body, user.id)!;
-    const { beforeBlankLine } = parseBody(contentBody, req.body ?? {});
-    await appendContent(app.collab, db, page.id, doc.content ?? [], { beforeBlankLine });
+    const { beforeBlankLine, movedFrom, threads } = parseBody(contentBody, req.body ?? {});
+    // Moving blocks takes them off the page they come from: it takes the right to edit it.
+    if (movedFrom) requirePageRole(db, user.id, movedFrom, "editor");
+    const doc = dropCopiedBlockIds(db, app.collab, contentInput(req.body, user.id)!, page.id, movedFrom);
+    let anchors = new Map<string, { start: string; end: string }>();
+    await appendContent(app.collab, db, page.id, doc.content ?? [], {
+      beforeBlankLine,
+      added: (fragment, index) => {
+        if (movedFrom && threads?.length) anchors = movedAnchors(fragment, index, threads);
+      },
+    });
+    if (movedFrom) {
+      moveBlockViews(db, doc.content ?? [], movedFrom, page.id);
+      moveThreads(db, anchors, movedFrom, page.id);
+    }
     recordAgentVersion(db, page.id, readContent(app.collab, db, page.id), user.id);
     db.update(pages).set({ updatedAt: new Date(), updatedBy: user.id }).where(eq(pages.id, page.id)).run();
     return { ok: true };
