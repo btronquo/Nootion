@@ -58,6 +58,8 @@ import {
   validateValues,
   canReadAs,
   databaseVersion,
+  applyPropertyCovers,
+  dropOtherCovers,
 } from "../databases.js";
 import type { PageRole } from "@nootion/shared";
 import type { Db, DbLike } from "../db/index.js";
@@ -187,6 +189,7 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
     const properties = listProperties(db, databaseId);
     // Read on its own: listRowPages leaves out row templates, which are edited like rows.
     const row = toRow(db.select().from(pages).where(eq(pages.id, rowId)).get()!, properties);
+    applyPropertyCovers(db, properties, [row]);
     const { related, rollupTargets } = enrichRows(db, properties, [row], canReadAs(db, userId));
     // Names of the people in its cells: someone just added would otherwise show without a name until a reload.
     return { row, related, people: collectPeople(db, properties, [row], rollupTargets) };
@@ -287,6 +290,7 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
     });
     const start = Number(input.cursor ?? 0);
     const slice = rows.slice(start, start + input.limit);
+    applyPropertyCovers(db, properties, slice);
     const next = start + input.limit < rows.length ? String(start + input.limit) : null;
     return { properties, rows: slice, total: rows.length, nextCursor: next, people, related };
   });
@@ -320,6 +324,8 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
     } else {
       delete config.plugin;
     }
+    // Only a file column gives rows their cover (see PropertyConfig.cover).
+    if (input.type !== "file" || !config.cover) delete config.cover;
     if (input.type === "rollup") checkRollupConfig(db, listProperties(db, req.params.id), config);
     if (input.type === "formula" && config.expression?.trim()) checkFormula(listProperties(db, req.params.id), null, config.expression);
     const nextPos = (databaseId: string) =>
@@ -340,6 +346,7 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
           position: nextPos(req.params.id),
         })
         .run();
+      if (config.cover) dropOtherCovers(tx, req.params.id, id);
       if (twin) {
         tx.insert(databaseProperties)
           .values({
@@ -432,8 +439,10 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
         });
         set.type = target;
         set.config = config;
+        if (target !== "file") delete set.config.cover;
       } else if (input.config) {
-        set.config = input.config.options ? { ...input.config, options: normalizeOptions(prop.type, input.config.options) } : input.config;
+        set.config = input.config.options ? { ...input.config, options: normalizeOptions(prop.type, input.config.options) } : { ...input.config };
+        if (prop.type !== "file" || !set.config.cover) delete set.config.cover;
         // Removing select options clears the cells that used them.
         if (hasOptions(prop.type) && input.config.options) {
           const kept = new Set(input.config.options.map((o) => o.id));
@@ -451,7 +460,11 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
           }
         }
       }
-      if (Object.keys(set).length && !input.dryRun) tx.update(databaseProperties).set(set).where(eq(databaseProperties.id, prop.id)).run();
+      if (Object.keys(set).length && !input.dryRun) {
+        tx.update(databaseProperties).set(set).where(eq(databaseProperties.id, prop.id)).run();
+        // One column at most gives the rows their cover: turning it on for this one turns it off for the others.
+        if ((set.config as PropertyConfig | undefined)?.cover) dropOtherCovers(tx, req.params.id, prop.id);
+      }
     });
     if (input.dryRun) return { dryRun: true, rows: listRowPages(db, req.params.id).length, ...impact };
     if (input.type === "unique_id") assignUniqueIds(db, req.params.id);
@@ -473,6 +486,8 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
     if (!prop) throw notFound();
     if (prop.type === "title") throw new HttpError(400, "title_duplicate", t("error.titleDuplicate"));
     const config: PropertyConfig = structuredClone(prop.config);
+    // The copy doesn't take over the rows' covers.
+    delete config.cover;
     delete config.twinPropertyId;
     delete config.role;
     delete config.shiftDependents;
@@ -686,6 +701,7 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
     const properties = listProperties(db, req.params.id);
     const row = db.select().from(pages).where(eq(pages.id, req.params.rowId)).get()!;
     const data = toRow(row, properties);
+    applyPropertyCovers(db, properties, [data]);
     const { related, rollupTargets } = enrichRows(db, properties, [data], canReadAs(db, user.id));
     return {
       properties,

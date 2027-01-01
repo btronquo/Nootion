@@ -1,8 +1,8 @@
 # Databases
 
 This guide covers what goes beyond the basics of databases: opening rows in a side panel, moving cards on a board,
-public forms that add rows, sub-items and dependencies, hiding the properties of a row's page, keyboard navigation in
-tables, filling cells by dragging and searching a view.
+public forms that add rows, sub-items and dependencies, hiding the properties of a row's page, covers from a file
+column, keyboard navigation in tables, filling cells by dragging and searching a view.
 
 ## Opening a row in a side panel
 
@@ -124,6 +124,25 @@ A row opened as a page lists its properties above its content. To keep pages cle
 - **For one page, for everyone**: its ⋯ menu › *Properties* overrides each reader's choice (or goes back to it).
 - Public pages follow the page's choice and leave out the hidden properties.
 
+
+## Covers from a file column
+
+![The menu of a file column with "Use as page cover" ticked](screenshots/file-property-cover.png)
+
+A database can take each row's cover from one of its **file columns**, so that covers are managed like any other value:
+open the column's menu (click its header in a table) and tick **Use as page cover**.
+
+- The first **image** of each row's cell becomes its cover: on the row's page, on its card in a gallery, and on public
+  pages. PDFs and other files in the cell are skipped.
+- The cover **follows the column**: replace or reorder the images of a cell, and the row's cover changes with it. Its
+  position (*Reposition*) is still the page's own.
+- A row whose cell has **no image** keeps the cover set on its page, or, in a gallery, the first image of its content.
+- On a row's page, the cover shows *From "Photo"* (the column's name) instead of *Change cover*: it is changed in the
+  column.
+- Nothing is lost: unticking the option brings back every cover set by hand. One file column at most holds the
+  option; ticking it on another one moves it there.
+
+![A gallery whose cards show the image of each row's "Photo" column](screenshots/file-property-cover-gallery.png)
 
 ## Keyboard navigation in tables
 

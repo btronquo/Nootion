@@ -149,11 +149,21 @@ export const propertyConfigSchema = z
     description: z.string().trim().max(PROPERTY_DESCRIPTION_MAX).optional(),
     /** any type: where it shows in the list of a row opened as a page (see PropertyVisibility); "always" when absent */
     pageVisibility: propertyVisibilitySchema.optional(),
+    /**
+     * file: the first image of the column's cell is the cover of each row, shown on its page, its gallery card and
+     * public pages, before a cover set by hand (which comes back once the cell has no image). One column at most.
+     */
+    cover: z.boolean().optional(),
     /** plugin: the plugin and which of its column types draws and edits the cells. Set at creation. */
     plugin: z.object({ id: z.string().regex(/^[a-z0-9_]{2,40}$/), type: z.string().regex(/^[a-z0-9_]{2,40}$/) }).optional(),
   })
   .strict();
 export type PropertyConfig = z.infer<typeof propertyConfigSchema>;
+
+/** The file column whose first image is the cover of each row (see PropertyConfig.cover), if any. */
+export function coverPropertyOf<T extends Pick<DatabaseProperty, "type" | "config">>(properties: readonly T[]): T | undefined {
+  return properties.find((p) => p.type === "file" && p.config.cover === true);
+}
 
 export interface DatabaseProperty {
   id: string;
@@ -305,7 +315,10 @@ export interface DatabaseRow {
   icon: string | null;
   /** Values by property id, computed properties included. */
   values: Record<string, CellValue>;
-  /** The row page's cover, or (for galleries) the first image of its content. */
+  /**
+   * The row's cover: the first image of the cover column (see PropertyConfig.cover), else the one set on its page,
+   * else (for galleries) the first image of its content.
+   */
   cover: string | null;
   coverPosition: number;
   createdAt: string;

@@ -67,6 +67,7 @@ import {
 } from "../collab.js";
 import { toMarkdown } from "../markdown.js";
 import { fromAutomation, rowSnapshot } from "../automations.js";
+import { rowPageCover } from "../databases.js";
 import { API_MARKDOWN, checkContent, parseMarkdown } from "../markdown-in.js";
 import { assertUnlocked, lockedError } from "../locks.js";
 import { releaseCoverFile } from "../covers.js";
@@ -395,7 +396,7 @@ export const pageRoutes: FastifyPluginAsync = async (app) => {
     // Scripts reading pages with a token don't fill "Recently visited".
     if (!req.tokenScope) recordVisit(db, user.id, page.id);
     const journal = db.select({ id: users.journalPageId }).from(users).where(eq(users.id, user.id)).get()?.id === page.id;
-    return { page: toDetail(page, role, breadcrumb, homePageOf(db, user.id) === page.id, journal) };
+    return { page: toDetail(page, role, breadcrumb, homePageOf(db, user.id) === page.id, journal, rowPageCover(db, page)) };
   });
 
   app.patch<{ Params: { id: string } }>("/:id", async (req) => {

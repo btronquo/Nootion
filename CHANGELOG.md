@@ -40,6 +40,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   "New option" row creates one. Relations keep their search in sight, unfocused. Date and file cells open in the same sheet, with large rows and
   buttons, and the phone's date picker only opens when a date is tapped. Computers and tablets are unchanged.
 
+- Databases: a file column can give each row its cover (#164). Tick *Use as page cover* in the column's menu, and the
+  first image of each row's cell becomes the cover of its page, of its gallery card and of its public page; PDFs and
+  other files are skipped. The cover follows the column whenever the image changes. A row whose cell has no image keeps
+  the cover set on its page (or, in a gallery, the first image of its content), and unticking the option brings every
+  cover set by hand back. One file column at most holds the option.
+
 ### Fixed
 
 - The side panel, where a database row opens beside its page, comes back where you left it too (#131): going back or

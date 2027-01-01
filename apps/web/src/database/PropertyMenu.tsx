@@ -228,6 +228,23 @@ export function PropertyMenu({
           {t("property.includeTime")}
         </label>
       )}
+      {prop.type === "file" && (
+        <label className="flex items-start gap-2 px-1" data-cover-property>
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={!!prop.config.cover}
+            onChange={(e) => {
+              const { cover: _old, ...rest } = prop.config;
+              onChangeConfig(e.target.checked ? { ...rest, cover: true } : rest);
+            }}
+          />
+          <span>
+            {t("property.useAsCover")}
+            <span className="block text-xs text-neutral-500">{t("property.useAsCoverHelp")}</span>
+          </span>
+        </label>
+      )}
       {hasOptions(prop.type) && <OptionsEditor prop={prop} onChange={onChangeConfig} />}
       {prop.type !== "title" && (
         <label className="block">
