@@ -300,7 +300,15 @@ function PageView({ page }: { page: PageDetail }) {
       </header>
 
       {page.cover && (
-        <PageCover pageId={page.id} cover={page.cover} position={page.coverPosition} credit={page.coverCredit} editable={canEdit} onChange={save} />
+        <PageCover
+          pageId={page.id}
+          cover={page.cover}
+          position={page.coverPosition}
+          credit={page.coverCredit}
+          fromProperty={page.coverProperty ? page.coverProperty.name || t("common.untitled") : null}
+          editable={canEdit}
+          onChange={save}
+        />
       )}
       <div
         className={`mx-auto px-5 pb-24 ${page.cover ? "pt-6" : "pt-8 sm:pt-16"} sm:px-12 ${page.fullWidth ? "max-w-none sm:px-24" : page.kind === "database" ? "max-w-6xl" : "max-w-3xl"}`}

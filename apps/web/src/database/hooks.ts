@@ -198,10 +198,16 @@ export function useDatabaseActions(id: string, owner?: ViewOwner | null) {
   const updateProperty = useMutation({
     mutationFn: ({ propId, ...body }: { propId: string; name?: string; type?: PropertyType; config?: PropertyConfig; position?: number }) =>
       api<{ property: DatabaseProperty }>(`/databases/${id}/properties/${propId}`, { method: "PATCH", body }),
-    onMutate: ({ propId, name, config }) =>
-      patch((d) => ({ ...d, properties: d.properties.map((p) => (p.id === propId ? { ...p, ...(name ? { name } : {}), ...(config ? { config } : {}) } : p)) })),
+    onMutate: ({ propId, name, type, config }) => {
+      const before = qc.getQueryData<DatabaseData>(key)?.properties.find((p) => p.id === propId);
+      patch((d) => ({ ...d, properties: d.properties.map((p) => (p.id === propId ? { ...p, ...(name ? { name } : {}), ...(config ? { config } : {}) } : p)) }));
+      // The cover column gives the row pages their covers (see PropertyConfig.cover).
+      const wasCover = !!before?.config.cover;
+      return { coverChanged: wasCover !== !!(config ?? before?.config)?.cover || (wasCover && !!type && type !== "file") || (wasCover && !!name) };
+    },
     // Type changes convert values on the server: reload everything.
-    onSettled: refresh,
+    onSettled: (_res, _err, _vars, context) =>
+      Promise.all([refresh(), ...(context?.coverChanged ? [qc.invalidateQueries({ queryKey: ["page"] }), qc.invalidateQueries({ queryKey: ["database-row"] })] : [])]),
     onError: (err) => alert(err instanceof Error ? err.message : String(err)),
   });
 

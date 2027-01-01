@@ -65,6 +65,11 @@ export interface PageDetail extends PageSummary {
   coverPosition: number;
   /** The photographer of a cover found in a photo library. */
   coverCredit: CoverCredit | null;
+  /**
+   * Rows only: the file column the cover comes from, when it holds an image (see PropertyConfig.cover). `cover` is
+   * then that image, and the cover set by hand stays saved underneath.
+   */
+  coverProperty?: { id: string; name: string } | null;
   createdAt: string;
   updatedAt: string;
   /** The reader's own home page. */

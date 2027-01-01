@@ -77,12 +77,16 @@ export function CoverCreditLine({ credit, className = "" }: { credit: CoverCredi
 
 const BANNER = "relative h-36 w-full overflow-hidden bg-neutral-100 sm:h-52 dark:bg-neutral-800";
 
-/** Banner at the top of a page. Editors change it, and drag an image up or down to choose the part shown. */
+/**
+ * Banner at the top of a page. Editors change it, and drag an image up or down to choose the part shown. A row's
+ * cover that comes from its database's cover column (`fromProperty`, the column's name) is changed in that column.
+ */
 export function PageCover({
   pageId,
   cover,
   position,
   credit,
+  fromProperty = null,
   editable,
   onChange,
 }: {
@@ -90,6 +94,7 @@ export function PageCover({
   cover: string;
   position: number;
   credit?: CoverCredit | null;
+  fromProperty?: string | null;
   editable: boolean;
   onChange: (patch: CoverPatch) => void;
 }) {
@@ -163,9 +168,15 @@ export function PageCover({
         <div className="absolute bottom-2 right-2 flex max-w-[calc(100%-1rem)] items-center justify-end gap-1">
           {editable && (
             <div className="flex shrink-0 gap-1 opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100 touch:opacity-100">
-              <button className={btn} onClick={(e) => setPicker(e.currentTarget)}>
-                {t("cover.change")}
-              </button>
+              {fromProperty !== null ? (
+                <span className={`${btn} cursor-default`} title={t("cover.fromPropertyHint", { name: fromProperty })} data-cover-from-property>
+                  {t("cover.fromProperty", { name: fromProperty })}
+                </span>
+              ) : (
+                <button className={btn} onClick={(e) => setPicker(e.currentTarget)}>
+                  {t("cover.change")}
+                </button>
+              )}
               {!gradient && (
                 <button className={btn} onClick={() => setMoving(position)}>
                   {t("cover.reposition")}
