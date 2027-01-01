@@ -159,3 +159,49 @@ describe("copies of blocks", () => {
     expect(ids(b)).toEqual([renewed]);
   });
 });
+
+describe("comments on moved blocks", () => {
+  it("go with them, anchored on the same words in the page they went to", async () => {
+    const { commentThreads, comments } = await import("../src/db/schema.js");
+    const Y = await import("yjs");
+    const a = await boris.createPage(ws, "A");
+    const b = await boris.createPage(ws, "B");
+    await write(b, [para("Déjà là"), { type: "paragraph" }]);
+    await write(a, [para("reste"), para("Les abeilles dansent", "blk-c")]);
+    const thread = (await boris.post(`/api/pages/${a}/comments`, { body: "Vraiment ?", anchor: { start: "AA==", end: "AA==" }, quote: "abeilles" })).json()
+      .thread;
+    await boris.post(`/api/comments/threads/${thread.id}/resolve`, { resolved: true });
+    const other = (await boris.post(`/api/pages/${a}/comments`, { body: "Sur la page" })).json().thread;
+    const listItem = { type: "bulletList", content: [{ type: "listItem", content: [para("un point")] }] };
+    const res = await boris.post(`/api/pages/${b}/content`, {
+      content: { type: "doc", content: [para("Les abeilles dansent", "blk-c"), listItem] },
+      beforeBlankLine: true,
+      movedFrom: a,
+      threads: [
+        { threadId: thread.id, start: { path: [0], offset: 4, inline: true }, end: { path: [0], offset: 12, inline: true } },
+        // Someone else's thread, not on page A: stays.
+        { threadId: "nope", start: { path: [1, 0, 0], offset: 0, inline: true }, end: { path: [1, 0, 0], offset: 2, inline: true } },
+      ],
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    const moved = app.db.select().from(commentThreads).where(eq(commentThreads.id, thread.id)).get()!;
+    expect(moved.pageId).toBe(b);
+    expect(moved.resolvedAt).not.toBeNull();
+    expect(app.db.select().from(comments).where(eq(comments.threadId, thread.id)).all()).toHaveLength(1);
+    expect(app.db.select().from(commentThreads).where(eq(commentThreads.id, other.id)).get()!.pageId).toBe(a);
+
+    // The anchor names the words "abeilles" in B's document.
+    const row = app.db.select().from(pages).where(eq(pages.id, b)).get()!;
+    const doc = new Y.Doc();
+    Y.applyUpdate(doc, new Uint8Array(row.contentState!));
+    const at = (b64: string) => Y.createAbsolutePositionFromRelativePosition(Y.decodeRelativePosition(Buffer.from(b64, "base64")), doc)!;
+    const start = at(moved.anchorStart!);
+    const end = at(moved.anchorEnd!);
+    expect(start.type).toBeInstanceOf(Y.XmlText);
+    expect((start.type as InstanceType<typeof Y.XmlText>).toString()).toBe("Les abeilles dansent");
+    expect([start.index, end.index]).toEqual([4, 12]);
+    // Added before B's empty last line, after its own text.
+    const fragment = doc.getXmlFragment("default");
+    expect(fragment.get(1)).toBe((start.type as InstanceType<typeof Y.XmlText>).parent);
+  });
+});

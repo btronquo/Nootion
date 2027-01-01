@@ -3,7 +3,7 @@ import * as Y from "yjs";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { atLeast } from "@nootion/shared";
 import type { Db } from "./db/index.js";
-import { blockRenames, contentChores, databaseViews, pages } from "./db/schema.js";
+import { blockRenames, commentThreads, contentChores, databaseViews, pages } from "./db/schema.js";
 import { CONTENT_FIELD, editContent, readContent, type Collab, type ProseMirrorNode } from "./collab.js";
 import { getPageRole } from "./permissions.js";
 
@@ -195,4 +195,78 @@ export async function renewCopiedBlockIds(db: Db, collab: Collab): Promise<numbe
   }
   db.delete(contentChores).where(eq(contentChores.name, "block-ids")).run();
   return renamed;
+}
+
+/**
+ * A point of a comment's passage in blocks being moved: in the block of text at `path` (indices from the blocks moved,
+ * then down their children), before its `offset`-th character (inline), or before the `offset`-th child of the block
+ * at `path` (a block commented as a whole, an image). The browser reads it from the page the blocks leave.
+ */
+export interface MovedPoint {
+  path: number[];
+  offset: number;
+  inline: boolean;
+}
+
+export interface MovedThread {
+  threadId: string;
+  start: MovedPoint;
+  end: MovedPoint;
+}
+
+/** The point as a Yjs relative position in the page the blocks went to (added at `index` of its content). */
+function relativeAt(fragment: Y.XmlFragment, index: number, p: MovedPoint, assoc: number): Y.RelativePosition | null {
+  if (!p.path.length) {
+    if (p.inline || p.offset < 0) return null;
+    return Y.createRelativePositionFromTypeIndex(fragment, index + p.offset, assoc);
+  }
+  let el: unknown = fragment.get(index + p.path[0]!);
+  for (const i of p.path.slice(1)) el = el instanceof Y.XmlElement ? el.get(i) : null;
+  if (!(el instanceof Y.XmlElement)) return null;
+  const kids = el.toArray();
+  if (!p.inline) return p.offset >= 0 && p.offset <= kids.length ? Y.createRelativePositionFromTypeIndex(el, p.offset, assoc) : null;
+  // Text runs are one Yjs text each; an inline node (a link to a page, a date…) counts for one.
+  let seen = 0;
+  for (const k of kids) {
+    const size = k instanceof Y.XmlText ? k.length : 1;
+    if (k instanceof Y.XmlText) {
+      const inside = assoc >= 0 ? p.offset >= seen && p.offset < seen + size : p.offset > seen && p.offset <= seen + size;
+      if (inside) return Y.createRelativePositionFromTypeIndex(k, p.offset - seen, assoc);
+    }
+    seen += size;
+  }
+  // Next to an inline node, or in an empty block: among the children.
+  let child = 0;
+  for (let at = 0; child < kids.length && at < p.offset; child++) at += kids[child] instanceof Y.XmlText ? (kids[child] as Y.XmlText).length : 1;
+  return Y.createRelativePositionFromTypeIndex(el, child, assoc);
+}
+
+const encodePosition = (rp: Y.RelativePosition) => Buffer.from(Y.encodeRelativePosition(rp)).toString("base64");
+
+/**
+ * The anchors, in the page the blocks went to, of the comments on passages of the moved blocks (the threads of `from`
+ * only). Called in the change that adds the blocks: the positions name what it added.
+ */
+export function movedAnchors(fragment: Y.XmlFragment, index: number, threads: MovedThread[]): Map<string, { start: string; end: string }> {
+  const out = new Map<string, { start: string; end: string }>();
+  for (const th of threads) {
+    try {
+      const start = relativeAt(fragment, index, th.start, 0);
+      const end = relativeAt(fragment, index, th.end, -1);
+      if (start && end) out.set(th.threadId, { start: encodePosition(start), end: encodePosition(end) });
+    } catch {
+      // A point that doesn't match the blocks: that thread stays where it was.
+    }
+  }
+  return out;
+}
+
+/** Comment threads on the moved blocks go with them, with their replies and whether they are resolved. */
+export function moveThreads(db: Db, anchors: Map<string, { start: string; end: string }>, from: string, to: string) {
+  for (const [id, anchor] of anchors) {
+    db.update(commentThreads)
+      .set({ pageId: to, anchorStart: anchor.start, anchorEnd: anchor.end })
+      .where(and(eq(commentThreads.id, id), eq(commentThreads.pageId, from)))
+      .run();
+  }
 }

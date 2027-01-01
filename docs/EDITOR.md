@@ -62,7 +62,8 @@ selected for the next action.
 *Move to…* in the menu of a block's handle (⋮⋮), or of the selected blocks, opens a search of the pages of the space
 (a list at the top chooses another space): a click on one, or Enter for the first found, sends the blocks to the end of
 that page. They keep their identity: a link to one of them (*Copy link*), shared before or after, leads to its new page
-and shows it for a moment.
+and shows it for a moment. Comments on their text go with them, replies and resolved ones included: they are then
+seen by the people who can read that page.
 
 ![Move to a page: a search of the space's pages, with the chosen block highlighted behind](screenshots/block-move-to.png)
 

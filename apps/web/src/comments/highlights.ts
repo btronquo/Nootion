@@ -116,3 +116,14 @@ export const CommentHighlights = Extension.create<{ onOpen: (threadId: string) =
     ];
   },
 });
+
+/** The comment threads (resolved ones too) whose passage is between `from` and `to`: they go with blocks moved away. */
+export function threadsWithin(state: EditorState, from: number, to: number): { id: string; from: number; to: number }[] {
+  const threads = key.getState(state)?.threads ?? [];
+  const out: { id: string; from: number; to: number }[] = [];
+  for (const th of threads) {
+    const range = th.anchor ? resolve(state, th.anchor) : null;
+    if (range && range.from >= from && range.to <= to) out.push({ id: th.id, ...range });
+  }
+  return out;
+}

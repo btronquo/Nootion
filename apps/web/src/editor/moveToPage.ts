@@ -5,6 +5,8 @@ import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import { t } from "@nootion/shared";
 import { api } from "../lib/api";
 import { blockSelectionKey } from "./blockSelection";
+import { threadsWithin } from "../comments/highlights";
+import { COMMENTS_MOVED } from "../comments/queries";
 
 /**
  * Blocks dragged by their handle (one, or all the selected ones) and dropped on a link to a page: they move to the end
@@ -74,6 +76,7 @@ function linkAt(view: EditorView, target: EventTarget | null): HTMLElement | nul
  */
 export function moveBlocksToPage(view: EditorView, drag: { target: string; from: number; to: number; nodes: Node[] }, sourcePageId: string): Promise<boolean> {
   const content = drag.nodes.map((n) => n.toJSON());
+  const threads = movedThreads(view.state, drag);
   const tr = view.state.tr
     .setMeta(moveToPageKey, { moving: { from: drag.from, to: drag.to } })
     .setMeta(blockSelectionKey, { drag: null })
@@ -81,8 +84,12 @@ export function moveBlocksToPage(view: EditorView, drag: { target: string; from:
   // Nothing selected any more.
   tr.setSelection(TextSelection.near(tr.doc.resolve(drag.from), -1));
   view.dispatch(tr);
-  return api(`/pages/${drag.target}/content`, { method: "POST", body: { content: { type: "doc", content }, beforeBlankLine: true, movedFrom: sourcePageId } })
+  return api(`/pages/${drag.target}/content`, {
+    method: "POST",
+    body: { content: { type: "doc", content }, beforeBlankLine: true, movedFrom: sourcePageId, threads },
+  })
     .then(() => {
+      if (threads.length) window.dispatchEvent(new CustomEvent(COMMENTS_MOVED, { detail: [sourcePageId, drag.target] }));
       if (view.isDestroyed) return true;
       const moving = moveToPageKey.getState(view.state)?.moving;
       view.dispatch(moving ? removeMoved(view.state, moving) : view.state.tr.setMeta(moveToPageKey, { moving: null }));
@@ -93,6 +100,29 @@ export function moveBlocksToPage(view: EditorView, drag: { target: string; from:
       alert(`${t("block.moveToPageFailed")} ${err.message}`);
       return false;
     });
+}
+
+/** Where a point of the page is in the blocks as they are sent (see MovedPoint on the server). */
+export function pointIn(sent: Node, movedSize: number, offset: number) {
+  // The blocks sent may be wrapped (items of a list in a list like theirs): one more opening per level.
+  const wraps = (sent.content.size - movedSize) / 2;
+  const $q = sent.resolve(offset + wraps);
+  const path: number[] = [];
+  for (let d = 0; d < $q.depth; d++) path.push($q.index(d));
+  return $q.parent.isTextblock ? { path, offset: $q.parentOffset, inline: true } : { path, offset: $q.index($q.depth), inline: false };
+}
+
+/** The comments on passages of the blocks, and where those passages are in them: they go with the blocks. */
+export function movedThreads(state: EditorState, drag: { from: number; to: number; nodes: Node[] }) {
+  const found = threadsWithin(state, drag.from, drag.to);
+  if (!found.length) return [];
+  const sent = state.schema.topNodeType.create(null, drag.nodes);
+  const size = drag.to - drag.from;
+  return found.map((th) => ({
+    threadId: th.id,
+    start: pointIn(sent, size, th.from - drag.from),
+    end: pointIn(sent, size, th.to - drag.from),
+  }));
 }
 
 /** Blocks dropped on a link: moved, and the link shows it took them. */
