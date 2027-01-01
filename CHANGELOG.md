@@ -3,16 +3,16 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and version numbers follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [6.5.0] - 2027-01-01
 
 ### Added
 
 - A database's view tabs can show another database: the "+" after the tabs opens a grid of layouts, then *Another data
   source*, to add a tab showing an existing database of the space, or a new one made next to it. On such a tab, the
-  grid makes views of the database it shows, named at the top of the menu. The tab has its own
-  layout, icon, filters and sorts; its rows and columns are the other database's, edited with the rights one has there.
-  People who can't open that database don't see the tab, which also hides while that database is in the trash and on
-  public links that don't publish it. The REST API (`sourceId`, `newSource`) and the MCP tools (`dataSource`) do it too.
+  grid makes views of the database it shows, named at the top of the menu. The tab has its own layout, icon, filters
+  and sorts; its rows and columns are the other database's, edited with the rights one has there. People who can't
+  open that database don't see the tab, which also hides while that database is in the trash and on public links that
+  don't publish it. The REST API (`sourceId`, `newSource`) and the MCP tools (`dataSource`) do it too.
 - Assistants connected over MCP can add files to a page (#153): the `attach_file` tool uploads an image, a screenshot,
   a PDF, a sound or any document, sent in base64 or as a `data:` URL, and shows it at the end of the page (an image, a
   player, or a file block), or only uploads it and returns the Markdown to place it elsewhere. The server's upload size
@@ -39,19 +39,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   emptied or converted, and agents are told to ask you before calling again with `confirm: true`; a column without
   values goes at once. Over the REST API, `PATCH` and `DELETE /api/databases/:id/properties/:propId` take a dry run that
   tells the same without changing anything.
-
 - On phones, cells open their choices in a sheet from the bottom of the screen (#157): select, multi-select, status,
   person and relation cells show a full-width list with large rows, without opening the keyboard first. One tap picks
   a single choice and closes the sheet; Done closes a multi-select. The search only appears from 9 options, and a
-  "New option" row creates one. Relations keep their search in sight, unfocused. Date and file cells open in the same sheet, with large rows and
-  buttons, and the phone's date picker only opens when a date is tapped. Computers and tablets are unchanged.
-
+  "New option" row creates one. Relations keep their search in sight, unfocused. Date and file cells open in the same
+  sheet, with large rows and buttons, and the phone's date picker only opens when a date is tapped. Computers and
+  tablets are unchanged.
 - Databases: a file column can give each row its cover (#164). Tick *Use as page cover* in the column's menu, and the
   first image of each row's cell becomes the cover of its page, of its gallery card and of its public page; PDFs and
   other files are skipped. The cover follows the column whenever the image changes. A row whose cell has no image keeps
   the cover set on its page (or, in a gallery, the first image of its content), and unticking the option brings every
   cover set by hand back. One file column at most holds the option.
-
 - Databases: a row template can be applied to rows that already exist (#165), rows imported from other tools for
   example. An empty row offers its database's templates under its properties, the default one first; a row with
   content gets them from its page's menu or the row menu, and the template's content goes after its own, without
@@ -87,8 +85,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   don't come along, and the database goes to the trash, where it can be restored. A linked view becomes a table too,
   but leaves its database where it is.
 
+### Changed
+
+- On phones, a database row opens as its own page instead of a side panel that covered the whole screen with less
+  than the page has (#156). A link copied on a computer with `?peek=` opens the row's page too, with the database
+  behind it, so that going back returns there.
+
 ### Fixed
 
+- Changing a text column into a date column no longer erases the dates it can't read (#163). Dates written out in
+  full, as other tools export them ("18 October 2018", "October 18, 2018 3:00 PM"), are understood in the five
+  interface languages, with a weekday, a time or a period's end; "03/15/2026" is read month first when the column's
+  dates can only be read that way. Nothing without a year is invented. Before any change of type, the confirmation
+  now says how many values out of how many can't be converted and would be erased. Spreadsheets imported as
+  databases read their dates the same way.
 - The icon of a currency column follows its currency ($, £, ¥…) instead of always showing €.
 - Text highlighted across several lines no longer jumps back to one line when the handle (⋮⋮) of one of them is
   clicked: the blocks it covers become selected, and the menu acts on all of them.
@@ -97,6 +107,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   you open from its database still starts at the top.
 - A block being dragged can go to the top or the bottom of a long page: the page scrolls when the pointer nears its
   top or its bottom, faster the closer it gets, and with the mouse wheel where the browser lets it through.
+- Code blocks: *Wrap lines* shows its label in the block's bar, the sideways scrollbar of a long block shows while the
+  mouse is over the code, and selecting past its left or right edge scrolls it.
 
 ## [6.4.0] - 2026-12-27
 
