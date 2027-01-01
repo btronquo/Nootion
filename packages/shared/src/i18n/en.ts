@@ -404,6 +404,11 @@ export const en = {
   "block.someone": "someone",
   "block.textColor": "Text color",
   "block.turnInto": "Turn into",
+  "block.simpleTable": "Turn into simple table",
+  "block.simpleTableAction": "Turn into table",
+  "block.simpleTableConfirm": "Turn “{title}” into a simple table?\n\nEach row becomes a line of the table, with the text of its cells. Views, filters, column types and the content of each row's page are lost.\n\nThe database goes to the trash, where you can restore it.",
+  "block.simpleTableConfirmKeep": "Turn “{title}” into a simple table?\n\nEach row becomes a line of the table, with the text of its cells. This block's views and filters are lost.\n\nThe database itself stays where it is.",
+  "block.simpleTableFailed": "The database could not be turned into a table:",
   "board.column": "Column {name}",
   "board.new": "New",
   "board.noGroup":

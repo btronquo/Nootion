@@ -265,16 +265,21 @@ export function useDatabaseActions(id: string, owner?: ViewOwner | null) {
 
 const VIEW_KEY = "nootion-view-";
 
+const viewKey = (databaseId: string, linkId?: string) => VIEW_KEY + databaseId + (linkId ? `-${linkId}` : "");
+
+/** The view last picked for a database (or a linked view of it) in this browser, if any. */
+export function rememberedViewId(databaseId: string, linkId?: string): string | null {
+  try {
+    return localStorage.getItem(viewKey(databaseId, linkId));
+  } catch {
+    return null;
+  }
+}
+
 /** The view shown for a database, remembered per browser. */
 export function useActiveView(databaseId: string, views: DatabaseViewInfo[], linkId?: string) {
-  const storageKey = VIEW_KEY + databaseId + (linkId ? `-${linkId}` : "");
-  const [picked, setPicked] = useState<string | null>(() => {
-    try {
-      return localStorage.getItem(storageKey);
-    } catch {
-      return null;
-    }
-  });
+  const storageKey = viewKey(databaseId, linkId);
+  const [picked, setPicked] = useState<string | null>(() => rememberedViewId(databaseId, linkId));
   const view = views.find((v) => v.id === picked) ?? views[0];
   const select = (viewId: string) => {
     setPicked(viewId);

@@ -61,6 +61,7 @@ See [Writing and finding](../../docs/EDITOR.md).
 - **Public forms**: each answer becomes a row, with questions that depend on earlier answers.
 - **Linked views** of a database in any page, **calculations** under columns, **templates** that can repeat.
 - **Row templates for existing rows**: apply one to an empty row, after a row's content, or to many rows at once.
+- **Turn a database into a simple table** when it no longer needs views: its rows become an ordinary table of the page.
 - A **calendar block** gathering several databases, with a private iCal link for your phone.
 
 See [Databases](../../docs/DATABASES.md).

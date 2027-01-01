@@ -75,6 +75,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Several selected blocks can be turned into another kind at once: the menu of their handle now offers "Turn into",
   for text, headings, lists, quotes, callouts or code, in one step that Ctrl+Z undoes. Made into a list, they become
   the items of one list; each keeps its colour and its links, and they stay selected.
+- A database inside a page can be turned into a simple table, from its block's menu (**Turn into simple table**): a
+  header line with the column names, then a line per row with the text of its cells, in the order and with the columns
+  of the view shown. It is confirmed first, since views, filters, column types and the content of each row's page
+  don't come along, and the database goes to the trash, where it can be restored. A linked view becomes a table too,
+  but leaves its database where it is.
 
 ### Fixed
 

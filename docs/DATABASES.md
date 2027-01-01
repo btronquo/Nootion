@@ -239,6 +239,24 @@ changed. An empty row also takes the template's width, font and properties displ
 Applying a template needs the right to edit the row: locked rows and rows someone can only read are left as they are,
 and counted as skipped.
 
+## Turning a database into a simple table
+
+A database inside a page can become an ordinary table of the page, when its views, columns and row pages are more than
+it needs: open the block's menu (its ⋮⋮ handle) and choose **Turn into simple table**.
+
+![The menu of a database block, with "Turn into simple table" first](screenshots/simple-table-menu.png)
+
+- The table has a header line with the column names, then a line per row with the text each cell shows: option names,
+  formatted numbers and dates, people's names, the titles of related rows, the results of formulas and rollups.
+- It follows the view shown in the block: its columns in their order (hidden ones are left out, buttons too) and its
+  sort. Every row is kept, even those the view's filters hide.
+- It is confirmed first, since the views, filters, column types and the content of each row's page don't come along.
+  The database then goes to the **trash**, with its rows, where it can be restored.
+- A **linked view**, or a database that only appears in this page, becomes a table too, but the database itself stays
+  where it is: only the block changes. So does a database you may edit but not delete.
+
+![The same rows, now an ordinary table of the page](screenshots/simple-table-result.png)
+
 ## Searching a view
 
 The **magnifier** in a view's toolbar opens a search box: the rows of the view are filtered as you type, on top of the

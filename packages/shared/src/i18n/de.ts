@@ -409,6 +409,11 @@ export const de: Catalogue = {
   "block.someone": "jemandem",
   "block.textColor": "Textfarbe",
   "block.turnInto": "Umwandeln in",
+  "block.simpleTable": "In einfache Tabelle umwandeln",
+  "block.simpleTableAction": "Umwandeln",
+  "block.simpleTableConfirm": "„{title}“ in eine einfache Tabelle umwandeln?\n\nJede Zeile wird zu einer Tabellenzeile mit dem Text ihrer Zellen. Ansichten, Filter, Spaltentypen und der Inhalt der Seite jeder Zeile gehen verloren.\n\nDie Datenbank kommt in den Papierkorb, wo du sie wiederherstellen kannst.",
+  "block.simpleTableConfirmKeep": "„{title}“ in eine einfache Tabelle umwandeln?\n\nJede Zeile wird zu einer Tabellenzeile mit dem Text ihrer Zellen. Die Ansichten und Filter dieses Blocks gehen verloren.\n\nDie Datenbank selbst bleibt erhalten.",
+  "block.simpleTableFailed": "Die Datenbank konnte nicht in eine Tabelle umgewandelt werden:",
   "board.column": "Spalte {name}",
   "board.new": "Neu",
   "board.noGroup":

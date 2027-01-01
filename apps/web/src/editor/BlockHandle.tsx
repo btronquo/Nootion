@@ -37,6 +37,7 @@ import {
   Scissors,
   Unlink,
   SmilePlus,
+  Table,
 } from "lucide-react";
 import { OPTION_COLORS, TASK_REPEAT_CHOICES, blockAttachmentId, parseTaskRepeat, t, type MessageKey, type OptionColor } from "@nootion/shared";
 import { Popover } from "../database/Popover";
@@ -65,6 +66,7 @@ import { canTurnIntoSynced, copySyncedBlock, turnIntoSynced, unsyncBlock } from 
 import { blockRange, blocksIn, deleteRange, duplicateRange, extendTo, moveRange, selectBlocks, textSelectionBlocks, type BlockRange } from "./blockSelection";
 import { NESTED } from "./nestedBlock";
 import { firstLineIsBlock, toggleTitleIsBlock } from "./handleTargets";
+import { turnIntoSimpleTable } from "../database/turnIntoSimpleTable";
 
 /**
  * The handles shown left of the block under the mouse, as in Notion: "+" adds a block below it (the "/" menu opens),
@@ -499,6 +501,18 @@ function BlockMenu({
     ? groupActions
     : [
         ...(kinds.length ? [{ id: "turn", label: t("block.turnInto"), icon: <Repeat2 size={16} />, sub: "turn" as const, run: open("turn") }] : []),
+        // A database (or a linked view of one): its rows become an ordinary table of the page.
+        ...(block.node.type.name === "databaseBlock" && block.node.attrs.pageId
+          ? [
+              {
+                id: "simple-table",
+                label: t("block.simpleTable"),
+                icon: <Table size={16} />,
+                keywords: "simple table database",
+                run: act(() => void turnIntoSimpleTable(editor, block, pageId).catch((err: Error) => alert(`${t("block.simpleTableFailed")} ${err.message}`))),
+              },
+            ]
+          : []),
         ...(colors.length ? [{ id: "color", label: t("block.color"), icon: <Palette size={16} />, sub: "color" as const, run: open("color") }] : []),
         ...(calloutPos !== null
           ? [{ id: "callout-icon", label: t("icon.change"), icon: <SmilePlus size={16} />, run: act(() => openCalloutIcon(editor, calloutPos)) }]

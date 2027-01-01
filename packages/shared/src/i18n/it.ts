@@ -407,6 +407,11 @@ export const it: Catalogue = {
   "block.someone": "qualcuno",
   "block.textColor": "Colore del testo",
   "block.turnInto": "Trasforma in",
+  "block.simpleTable": "Trasforma in tabella semplice",
+  "block.simpleTableAction": "Trasforma",
+  "block.simpleTableConfirm": "Trasformare «{title}» in una tabella semplice?\n\nOgni riga diventa una riga della tabella, con il testo delle sue celle. Vengono persi le viste, i filtri, i tipi di colonna e il contenuto della pagina di ogni riga.\n\nIl database va nel cestino, da dove puoi ripristinarlo.",
+  "block.simpleTableConfirmKeep": "Trasformare «{title}» in una tabella semplice?\n\nOgni riga diventa una riga della tabella, con il testo delle sue celle. Le viste e i filtri di questo blocco vengono persi.\n\nIl database resta dove si trova.",
+  "block.simpleTableFailed": "Impossibile trasformare il database in tabella:",
   "board.column": "Colonna {name}",
   "board.new": "Nuovo",
   "board.noGroup":
