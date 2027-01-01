@@ -10,8 +10,9 @@
  *
  * 1: before it was sent (6.2.0 and older).
  * 2: nested blocks (blocks indented under a block of text).
+ * 3: references to blocks (blockMention).
  */
-export const CONTENT_VERSION = 2;
+export const CONTENT_VERSION = 3;
 
 /** Close code of a live-editing connection refused because the app is older than the server. */
 export const OUTDATED_APP_CLOSE_CODE = 4426;

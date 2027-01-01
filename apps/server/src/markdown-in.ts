@@ -396,7 +396,7 @@ const NODES = new Set([
   "codeBlock", "horizontalRule", "table", "tableRow", "tableHeader", "tableCell", "image", "callout", "details", "detailsSummary",
   "detailsContent", "columns", "column", "fileAttachment", "pageLink", "dateMention", "userMention", "databaseBlock", "calendarBlock", "tableOfContents",
   "recentPages", "favoritesList", "tasksList", "upcomingEvents", "databaseRows", "buttonBlock", "chart", "metric", "progressBar", "countdown", "pomodoro",
-  "habitTracker", "clock", "weather", "quoteOfDay", "imageCarousel", "drawing", "video", "audio", "mathInline", "mathBlock", "syncedBlock",
+  "habitTracker", "clock", "weather", "quoteOfDay", "imageCarousel", "drawing", "video", "audio", "mathInline", "mathBlock", "syncedBlock", "blockMention",
 ]);
 const MARKS = new Set(["bold", "italic", "strike", "underline", "code", "link", "textColor", "highlight"]);
 /** Marks whose only attribute is one of the blocks' colors, never a free CSS value. */
@@ -440,6 +440,11 @@ export function checkContent(json: unknown, userId: string, maxNodes = 20_000): 
       // An equation is its LaTeX, as text: never longer than the editor draws.
       if (n.type === "mathInline" || n.type === "mathBlock") attrs = { latex: typeof attrs.latex === "string" ? attrs.latex.slice(0, MAX_LATEX) : "" };
       if (n.type === "image") attrs = { ...attrs, ...imageLayout(attrs) };
+      // A reference to a block: its id and the page it was in, nothing more (what it shows is read where it is).
+      if (n.type === "blockMention") {
+        const id = (v: unknown) => (typeof v === "string" && /^[\w-]{1,100}$/.test(v) ? v : null);
+        attrs = { target: id(attrs.target), pageId: id(attrs.pageId) };
+      }
       if (n.type === "dateMention") {
         attrs.id = randomUUID();
         if (attrs.remindUser !== userId) attrs = { ...attrs, reminder: null, remindAt: null, remindUser: null };

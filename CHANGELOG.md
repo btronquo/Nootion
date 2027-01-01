@@ -7,6 +7,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- References to blocks, and the pages that cite them (#149): a link to a block pasted on its own becomes a short
+  preview of its text, kept up to date, that opens its page and shows it, wherever it moved since. A block cited
+  elsewhere shows a count after its text; a click lists the pages that cite it (text links to the block count too).
+  Only people who can read the block's page see its text: others, and public pages, don't, and a deleted block shows
+  *Block not found*. The REST API lists a page's cited blocks (`GET /api/pages/:id/block-references`) and a reference's
+  preview (`GET /api/blocks/:id/preview`). Apps older than this version are asked to reload before editing.
 - Links to blocks follow them (#149): a block moved to another page keeps its identity, so a link to it (*Copy link*
   in its menu), even shared before the move, leads to its new page and shows it. *Move to…* in the menu of a block, or
   of the selected blocks, sends them to any page found by its title, in this space or another; linked database views

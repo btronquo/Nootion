@@ -40,6 +40,7 @@ import { RepeatingTaskItem, TaskRepeatExtension } from "./taskRepeat";
 import { SyncedBlock } from "./syncedBlock";
 import { NestedBlock, NestedBlockKeys } from "./nestedBlock";
 import { t } from "@nootion/shared";
+import { BlockMention } from "./blockReferences";
 
 /** Extensions shared by the collaborative editor and the read-only public view. Keep both schemas identical. */
 export function baseExtensions(opts: {
@@ -92,6 +93,7 @@ export function baseExtensions(opts: {
     // PDFs show their pages in the app, not in public views (their highlights are for the people of the server).
     FileAttachment.configure({ preview: !opts.publicToken }),
     PageLink.configure(opts.pageLink ?? {}),
+    BlockMention.configure({ live: opts.pageLink?.live ?? true, ...(opts.pageLink?.hrefFor ? { hrefFor: opts.pageLink.hrefFor } : {}) }),
     DateMention,
     UserMention,
     TableOfContents,

@@ -117,6 +117,24 @@ A block deleted, or in a page you can't read, shows *This block can't be found* 
 saying which. Duplicating a page, or making one from a template, gives the copy's blocks links of their own; links
 inside the copy lead to the copy.
 
+### References to blocks
+
+Paste a link to a block (*Copy link* in its menu) on its own, with no text selected, and it becomes a **reference**: a
+short pill with the start of the block's text, kept up to date when the block changes (it is read again every half
+minute, and when you come back to the tab). Rest the mouse on it to see its page; a click opens that page and shows
+the block, even if it moved to another page since. With text selected, the pasted link goes on the text, as any link.
+
+A block cited elsewhere shows a small count after its text (↩ 2): a click lists the pages that cite it, with the line
+around. Text links to the block count too. Nothing shows on the other blocks.
+
+A reference shows the block only to people who can read the page it is in: anyone else, and a block deleted, sees
+*Block not found*. Public pages show *Referenced block* without its text, and Markdown exports a link to the block.
+A reference is not a synced block: it shows the block, it doesn't edit it.
+
+![A page citing two blocks of another page, and one deleted since](screenshots/block-reference.png)
+
+![The count after a cited block, and the pages that cite it](screenshots/block-backlinks.png)
+
 ## Text colour and highlight
 
 Select some text: the selection toolbar has an **A** button. It opens the nine colours that blocks already have,

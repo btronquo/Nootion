@@ -299,7 +299,7 @@ body {
 .nootion-content h4 {
   @apply mt-3 text-lg font-semibold;
 }
-.nootion-content a:not(.page-link):not(.file-attachment):not([data-pdf-block] a):not(.home-widget a):not(.metric-block a):not(.calendar-block a):not(.database-block a) {
+.nootion-content a:not(.page-link):not(.block-mention):not(.file-attachment):not([data-pdf-block] a):not(.home-widget a):not(.metric-block a):not(.calendar-block a):not(.database-block a) {
   /* As in Notion: the colour of the text around it, with a soft line well under the letters, which darkens on hover.
      No bright blue, which clashed with most themes; a theme still tints links through the text colour. */
   @apply cursor-pointer underline decoration-1;
@@ -308,7 +308,7 @@ body {
   text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
   transition: text-decoration-color var(--nt-dur-fast) ease-out;
 }
-.nootion-content a:not(.page-link):not(.file-attachment):not([data-pdf-block] a):not(.home-widget a):not(.metric-block a):not(.calendar-block a):not(.database-block a):hover {
+.nootion-content a:not(.page-link):not(.block-mention):not(.file-attachment):not([data-pdf-block] a):not(.home-widget a):not(.metric-block a):not(.calendar-block a):not(.database-block a):hover {
   text-decoration-color: currentColor;
 }
 .nootion-content ul {
@@ -1693,4 +1693,29 @@ body.nt-dragging-over-link .nt-dropcursor {
 }
 .nt-pdf-mark-active {
   box-shadow: 0 0 0 2px rgb(245 158 11 / 0.85);
+}
+
+/* A reference to a block (blockReferences.ts): the start of its text, in a soft pill that says it's a quote from
+   elsewhere; cut short on one line. */
+.nootion-content .block-mention {
+  @apply inline-flex max-w-[24rem] items-baseline gap-1 rounded bg-neutral-100 px-1 align-baseline text-neutral-700 no-underline hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700;
+}
+.nootion-content .block-mention-arrow {
+  @apply shrink-0 text-neutral-400;
+}
+.nootion-content .block-mention-text {
+  @apply truncate;
+}
+.nootion-content .block-mention-missing {
+  @apply cursor-default italic text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800;
+}
+/* The count after a block cited elsewhere; a click lists the pages that cite it. */
+.nootion-content .block-refs-badge {
+  @apply ml-1.5 inline-flex items-center rounded-full border border-neutral-200 px-1.5 align-middle text-[11px] leading-4 font-medium text-neutral-500 select-none hover:bg-neutral-100 hover:text-neutral-700 dark:border-neutral-700 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-200;
+}
+.nootion-content .block-refs-float {
+  @apply relative h-0;
+}
+.nootion-content .block-refs-float .block-refs-badge {
+  @apply absolute top-1 -right-10;
 }
