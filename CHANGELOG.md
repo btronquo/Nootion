@@ -46,6 +46,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   the cover set on its page (or, in a gallery, the first image of its content), and unticking the option brings every
   cover set by hand back. One file column at most holds the option.
 
+- Databases: a row template can be applied to rows that already exist (#165), rows imported from other tools for
+  example. An empty row offers its database's templates under its properties, the default one first; a row with
+  content gets them from its page's menu or the row menu, and the template's content goes after its own, without
+  removing anything. Several ticked rows can get a template at once from the selection bar. The template only fills
+  empty cells: values, titles, icons and covers already set are kept. Locked rows and rows that can only be read are
+  skipped.
+
 ### Fixed
 
 - The side panel, where a database row opens beside its page, comes back where you left it too (#131): going back or

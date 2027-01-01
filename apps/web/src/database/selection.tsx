@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { Check, ChevronLeft, Pencil, Trash2, X } from "lucide-react";
+import { Check, ChevronLeft, LayoutTemplate, Pencil, Trash2, X } from "lucide-react";
 import { t, type BulkUpdateMode, type CellValue, type DatabaseData, type DatabaseProperty, type DatabaseRow, type PropertyType } from "@nootion/shared";
 import type { useDatabaseActions } from "./hooks";
 import { Popover } from "./Popover";
@@ -7,6 +7,7 @@ import { PropertyIcon } from "./icons";
 import { OptionChip } from "./OptionPicker";
 import { PersonPicker, RelatedRowsPicker } from "./Cell";
 import { askConfirm } from "../lib/confirm";
+import { ApplyRowTemplateMenu } from "./RowTemplates";
 
 /** The rows ticked in a view, shared by the table, the board, the gallery and the list. */
 export interface RowSelection {
@@ -135,6 +136,7 @@ type Actions = ReturnType<typeof useDatabaseActions>;
 /** "N selected", with what can be done to them: change a property, select all the rows shown, delete. */
 export function SelectionBar({ data, actions, rows, selection }: { data: DatabaseData; actions: Actions; rows: DatabaseRow[]; selection: RowSelection }) {
   const [editing, setEditing] = useState<HTMLElement | null>(null);
+  const [templating, setTemplating] = useState<HTMLElement | null>(null);
   // Only the rows still shown count (a filter or a search may have hidden some since).
   const ids = rows.filter((r) => selection.selected.has(r.id)).map((r) => r.id);
   const count = ids.length;
@@ -157,6 +159,11 @@ export function SelectionBar({ data, actions, rows, selection }: { data: Databas
       <button onClick={(e) => setEditing(e.currentTarget)} title={t("selection.editTitle")} className={button}>
         <Pencil size={14} /> {t("selection.edit")}
       </button>
+      {data.templates.length > 0 && (
+        <button onClick={(e) => setTemplating(e.currentTarget)} title={t("template.applyTitle")} className={button} data-apply-template>
+          <LayoutTemplate size={14} /> {t("template.apply")}
+        </button>
+      )}
       {count < rows.length && (
         <button onClick={() => selection.setSelected(new Set(rows.map((r) => r.id)))} className={button}>
           {t("selection.selectAll", { count: rows.length })}
@@ -175,6 +182,15 @@ export function SelectionBar({ data, actions, rows, selection }: { data: Databas
       <button onClick={() => selection.setSelected(new Set())} aria-label={t("selection.clear")} title={t("selection.clear")} className={`${button} px-1`}>
         <X size={14} />
       </button>
+      {templating && (
+        <ApplyRowTemplateMenu
+          data={data}
+          rowIds={ids}
+          anchor={templating}
+          onClose={() => setTemplating(null)}
+          onDone={() => selection.setSelected(new Set())}
+        />
+      )}
       {editing && (
         <Popover anchor={editing} onClose={() => setEditing(null)} width={260}>
           <BulkEdit

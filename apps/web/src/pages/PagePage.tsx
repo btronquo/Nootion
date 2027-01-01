@@ -60,6 +60,7 @@ import { AddCoverButton, PageCover } from "../components/PageCover";
 import { PageEditor } from "../editor/PageEditor";
 import { DatabaseTable } from "../database/DatabaseTable";
 import { RowProperties } from "../database/RowProperties";
+import { ApplyRowTemplateItem, RowPageTemplateMenu, RowTemplatePicker } from "../database/RowTemplates";
 import { displayLabel } from "../database/propertyVisibility";
 import { dbKey } from "../database/hooks";
 import { Popover } from "../database/Popover";
@@ -119,6 +120,8 @@ function PageView({ page }: { page: PageDetail }) {
   const [printing, setPrinting] = useState(false);
   const [automations, setAutomations] = useState(false);
   const [menu, setMenu] = useState<HTMLElement | null>(null);
+  // The row templates menu, opened from the page menu (at the same place).
+  const [rowTemplates, setRowTemplates] = useState<HTMLElement | null>(null);
   const localGraph = useLocalGraph().enabled;
   const [moving, setMoving] = useState(false);
   const qc = useQueryClient();
@@ -150,6 +153,8 @@ function PageView({ page }: { page: PageDetail }) {
   }, [search, setSearch]);
   // An empty page can start from a template.
   const offerTemplates = canEdit && page.kind === "page" && !page.template && !page.home;
+  // A database row starts from one of its database's templates; one with content can have one added after it.
+  const offerRowTemplates = canEdit && page.kind === "row" && !page.template && !!page.parentId;
 
   useEffect(() => {
     if (canEdit && !page.title) titleRef.current?.focus();
@@ -348,6 +353,7 @@ function PageView({ page }: { page: PageDetail }) {
         {page.template && <TemplateBanner page={page} canEdit={canEdit} />}
         {page.kind === "row" && page.parentId && <RowProperties databaseId={page.parentId} rowId={page.id} locked={page.locked} display={page.propertiesDisplay} />}
         {offerTemplates && empty && <TemplatePicker page={page} />}
+        {offerRowTemplates && empty && <RowTemplatePicker page={page} />}
         <div className="mt-4">
           {page.kind === "database" ? (
             <DatabaseTable id={page.id} />
@@ -355,7 +361,7 @@ function PageView({ page }: { page: PageDetail }) {
             <PageEditor
               page={page}
               canEdit={canEdit}
-              onEmpty={offerTemplates ? setEmpty : undefined}
+              onEmpty={offerTemplates || offerRowTemplates ? setEmpty : undefined}
               comments={{
                 // The passage of a comment being written shows as the open one.
                 threads:
@@ -435,6 +441,15 @@ function PageView({ page }: { page: PageDetail }) {
               />
             </label>
           )}
+          {offerRowTemplates && (
+            <ApplyRowTemplateItem
+              page={page}
+              onClick={() => {
+                setRowTemplates(menu);
+                setMenu(null);
+              }}
+            />
+          )}
           {canWrite && page.kind === "page" && !page.home && (
             <label className="flex cursor-pointer items-center justify-between gap-2 rounded px-2 py-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-800">
               {t("template.pageToggle")}
@@ -498,6 +513,7 @@ function PageView({ page }: { page: PageDetail }) {
           )}
         </Popover>
       )}
+      {rowTemplates && <RowPageTemplateMenu page={page} anchor={rowTemplates} onClose={() => setRowTemplates(null)} />}
       {hasComments && commentsOpen && (
         <CommentsPanel
           closeRef={closeComments}

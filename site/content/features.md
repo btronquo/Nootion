@@ -56,6 +56,7 @@ See [Writing and finding](../../docs/EDITOR.md).
 - Rows open in a **side panel** beside the page; board cards glide into place as you drag them.
 - **Public forms**: each answer becomes a row, with questions that depend on earlier answers.
 - **Linked views** of a database in any page, **calculations** under columns, **templates** that can repeat.
+- **Row templates for existing rows**: apply one to an empty row, after a row's content, or to many rows at once.
 - A **calendar block** gathering several databases, with a private iCal link for your phone.
 
 See [Databases](../../docs/DATABASES.md).
