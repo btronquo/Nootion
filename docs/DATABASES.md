@@ -205,11 +205,38 @@ unticks it instead of opening it, and a bar above the view offers:
   status columns take one option; multi-select, relation and person columns can **add** options, related rows or
   people to the ones each row has, **remove** some, or **replace** them all (a two-way relation follows on the other
   side). **Clear** empties the column on every ticked row.
+- **Apply a template**: adds one of the database's row templates to every ticked row, as described in
+  [Applying a template to existing rows](#applying-a-template-to-existing-rows).
 - **Select all**: ticks every row the view shows, so only the rows its filters and search leave.
 - **Delete** moves the rows to the trash, and the cross (or **Escape**) unticks them all.
 
 Every row is checked before any is changed: if one of them can't be edited (a locked row, or a row someone doesn't
 have the right to change), none is. Automations run for each row changed.
+
+## Applying a template to existing rows
+
+![An empty row offering the database's templates, the default one first](screenshots/row-template-apply.png)
+
+A row template is not only for new rows: it can be applied to rows that already exist, rows imported from other tools
+for example.
+
+- **An empty row** offers its database's templates under its properties, the default one first: pick one and its
+  content, subpages and files are copied into the row.
+- **A row with content** gets them from its page's menu (**⋯** › **Apply a template**), or from the row's menu in a
+  view (right click, or its ⋮⋮ handle). The template's content goes **after** what the row already has: nothing is
+  replaced or removed.
+- **Several rows at once**: tick them and choose **Apply a template** in the bar above the view (or in the row menu).
+  It is confirmed first, and each row gets the template as described above.
+
+![Two ticked rows and the "Apply a template" menu of the selection bar](screenshots/row-template-bulk.png)
+
+The template only **fills what is empty**: a cell that already has a value keeps it, and the row keeps its own title,
+icon and cover when it has one (an empty title takes the template's). Computed columns, numbered IDs and sub-items are
+left alone; a two-way relation filled by the template follows on the other side, and automations run for each row
+changed. An empty row also takes the template's width, font and properties display; a row with content keeps its own.
+
+Applying a template needs the right to edit the row: locked rows and rows someone can only read are left as they are,
+and counted as skipped.
 
 ## Searching a view
 

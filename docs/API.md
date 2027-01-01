@@ -137,6 +137,7 @@ A database is a page of kind `database`; its rows are pages of kind `row`, with 
 | `POST /api/databases` | Creates one: `{ "workspaceId", "parentId": null, "title" }`. |
 | `POST /api/databases/:id/rows` | Adds a row: `{ "values": { … }, "markdown"? (or `content`), "after"? }`. With `after` (a row id, or `null` for first), the row is placed right after that row instead of last. |
 | `PATCH /api/databases/:id/rows/:rowId` | Changes cells: `{ "values": { … } }` (cells not named stay as they are; `null` empties one). |
+| `POST /api/databases/:id/rows/apply-template` | Applies a row template of the database to existing rows: `{ "templateId", "rowIds": [...] }` (up to 1,000). Its content and subpages are added to each row (after the content already there), and its cells fill only the empty ones; the row keeps its title, icon and cover when it has them. Answers `{ "applied", "skipped" }`: locked rows and rows you can't edit are skipped, and `403` when none could be changed. |
 | `POST /api/databases/:id/rows/:rowId/duplicate` | Copies a row (cells, content, subpages, files) right after it. |
 | `POST /api/databases/:id/rows/:rowId/move` | Changes the manual order of the rows: `{ "after": rowId \| null }` (`null`: first). Views without a sort show this order. |
 | `POST /api/databases/:id/rows/delete` | Moves rows to the trash: `{ "ids": [ … ] }`. |

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { eq } from "drizzle-orm";
 import { attachments, databaseProperties, databaseViews, pages } from "../src/db/schema.js";
-import type { ProseMirrorNode } from "../src/collab.js";
+import { writeContent, type ProseMirrorNode } from "../src/collab.js";
 import { Client, inviteUser, makeApp, setupAdmin } from "./helpers.js";
 
 let app: FastifyInstance;
@@ -92,6 +92,106 @@ describe("row templates", () => {
     expect(data.defaultTemplateId).toBeNull();
     expect((await boris.post(`/api/databases/${db.id}/rows`, { values: {} })).json().row.title).toBe("");
     expect((await boris.post(`/api/databases/${db.id}/rows`, { values: {}, templateId: tpl.id })).statusCode).toBe(404);
+  });
+});
+
+describe("applying a row template to existing rows", () => {
+  const paragraph = (text: string) => ({ type: "paragraph", content: [{ type: "text", text }] });
+  const texts = (pageId: string) => (content(pageId)?.content ?? []).map((n) => n.content?.[0]?.text ?? null);
+
+  async function withTemplate() {
+    const db = await invoices();
+    const note = (await boris.post(`/api/databases/${db.id}/properties`, { name: "Note", type: "text", config: {} })).json().property.id as string;
+    const tpl = (await boris.post(`/api/databases/${db.id}/templates`)).json().template.id as string;
+    await boris.patch(`/api/databases/${db.id}/rows/${tpl}`, { values: { [db.title]: "Facture type", [db.status]: "todo", [note]: "À vérifier" } });
+    await boris.patch(`/api/pages/${tpl}`, { icon: "🧾" });
+    const ws = await boris.personalWorkspace();
+    await boris.createPage(ws, "Justificatifs", tpl);
+    setContent(tpl, [paragraph("Montant :"), paragraph("Échéance :")]);
+    return { ...db, note, tpl };
+  }
+
+  it("fills an empty row: content, subpages, empty cells, and the title and icon it doesn't have", async () => {
+    const db = await withTemplate();
+    const named = (await boris.post(`/api/databases/${db.id}/rows`, { values: { [db.title]: "EDF janvier", [db.status]: "paid" } })).json().row;
+    const blank = (await boris.post(`/api/databases/${db.id}/rows`, { values: {} })).json().row;
+
+    const res = await boris.post(`/api/databases/${db.id}/rows/apply-template`, { templateId: db.tpl, rowIds: [named.id] });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json()).toEqual({ applied: 1, skipped: 0 });
+    const row = (await boris.get(`/api/databases/${db.id}/rows/${named.id}`)).json().row;
+    // A value already there is kept; an empty cell is filled.
+    expect(row.title).toBe("EDF janvier");
+    expect(row.values[db.status]).toBe("paid");
+    expect(row.values[db.note]).toBe("À vérifier");
+    expect(row.icon).toBe("🧾");
+    expect(texts(named.id)).toEqual(["Montant :", "Échéance :"]);
+    const sub = app.db.select().from(pages).where(eq(pages.parentId, named.id)).all();
+    expect(sub.map((p) => p.title)).toEqual(["Justificatifs"]);
+
+    await boris.post(`/api/databases/${db.id}/rows/apply-template`, { templateId: db.tpl, rowIds: [blank.id] });
+    const filled = (await boris.get(`/api/databases/${db.id}/rows/${blank.id}`)).json().row;
+    expect(filled.title).toBe("Facture type");
+    expect(filled.values[db.status]).toBe("todo");
+    // The template itself is untouched, and still a template.
+    expect(app.db.select().from(pages).where(eq(pages.id, db.tpl)).get()).toMatchObject({ template: true, title: "Facture type" });
+  });
+
+  it("adds the template's content after a row's own, which stays", async () => {
+    const db = await withTemplate();
+    const row = (await boris.post(`/api/databases/${db.id}/rows`, { values: { [db.title]: "Gaz" } })).json().row;
+    // Written as the editor does, live document included.
+    await writeContent(app.collab, app.db, row.id, { type: "doc", content: [paragraph("Déjà noté"), { type: "paragraph" }] });
+    await boris.patch(`/api/pages/${row.id}`, { fullWidth: false });
+    app.db.update(pages).set({ fullWidth: true }).where(eq(pages.id, db.tpl)).run();
+    expect((await boris.post(`/api/databases/${db.id}/rows/apply-template`, { templateId: db.tpl, rowIds: [row.id] })).statusCode).toBe(200);
+    // Before the empty line people type on, which stays last.
+    expect(texts(row.id)).toEqual(["Déjà noté", "Montant :", "Échéance :", null]);
+    // A row with content keeps its own layout.
+    expect(app.db.select().from(pages).where(eq(pages.id, row.id)).get()!.fullWidth).toBe(false);
+  });
+
+  it("applies to several rows at once, leaving out locked rows and refusing rows nobody can change", async () => {
+    const db = await withTemplate();
+    const a = (await boris.post(`/api/databases/${db.id}/rows`, { values: {} })).json().row;
+    const b = (await boris.post(`/api/databases/${db.id}/rows`, { values: {} })).json().row;
+    const locked = (await boris.post(`/api/databases/${db.id}/rows`, { values: {} })).json().row;
+    await boris.patch(`/api/pages/${locked.id}`, { locked: true });
+
+    const res = await boris.post(`/api/databases/${db.id}/rows/apply-template`, { templateId: db.tpl, rowIds: [a.id, b.id, locked.id, db.tpl] });
+    expect(res.json()).toEqual({ applied: 2, skipped: 2 });
+    for (const id of [a.id, b.id]) expect(texts(id)).toEqual(["Montant :", "Échéance :"]);
+    expect(texts(locked.id)).toEqual([]);
+    expect((await boris.post(`/api/databases/${db.id}/rows/apply-template`, { templateId: db.tpl, rowIds: [locked.id] })).statusCode).toBe(403);
+
+    // Only a template of this database.
+    const other = await invoices();
+    const foreign = (await boris.post(`/api/databases/${other.id}/templates`)).json().template.id;
+    expect((await boris.post(`/api/databases/${db.id}/rows/apply-template`, { templateId: foreign, rowIds: [a.id] })).statusCode).toBe(404);
+
+    // Someone who can only read the database changes nothing.
+    const alice = await inviteUser(app, boris, { name: "Alice", email: "alice@example.com", password: "motdepasse-alice" });
+    await boris.put(`/api/pages/${db.id}/shares`, { userId: await alice.id(), role: "viewer" });
+    const c = (await boris.post(`/api/databases/${db.id}/rows`, { values: {} })).json().row;
+    expect((await alice.post(`/api/databases/${db.id}/rows/apply-template`, { templateId: db.tpl, rowIds: [c.id] })).statusCode).toBe(403);
+    expect(texts(c.id)).toEqual([]);
+  });
+
+  it("links the related rows back through a two-way relation it fills", async () => {
+    const ws = await boris.personalWorkspace();
+    const suppliers = (await boris.post("/api/databases", { workspaceId: ws, parentId: null, title: "Fournisseurs" })).json().database;
+    const edf = (await boris.post(`/api/databases/${suppliers.id}/rows`, { values: { [suppliers.properties[0].id]: "EDF" } })).json().row;
+    const db = await invoices();
+    const rel = (await boris.post(`/api/databases/${db.id}/properties`, { name: "Fournisseur", type: "relation", config: { databaseId: suppliers.id }, twoWay: true }))
+      .json().property;
+    const tpl = (await boris.post(`/api/databases/${db.id}/templates`)).json().template.id;
+    await boris.patch(`/api/databases/${db.id}/rows/${tpl}`, { values: { [rel.id]: [edf.id] } });
+    const row = (await boris.post(`/api/databases/${db.id}/rows`, { values: {} })).json().row;
+
+    await boris.post(`/api/databases/${db.id}/rows/apply-template`, { templateId: tpl, rowIds: [row.id] });
+    expect((await boris.get(`/api/databases/${db.id}/rows/${row.id}`)).json().row.values[rel.id]).toEqual([edf.id]);
+    const back = (await boris.get(`/api/databases/${suppliers.id}/rows/${edf.id}`)).json().row.values[rel.config.twinPropertyId];
+    expect(back).toContain(row.id);
   });
 });
 

@@ -29,13 +29,14 @@ import {
   viewOwnerSchema,
   type DatabaseData,
   type ViewOwner,
+  isEmptyCell,
 } from "@nootion/shared";
 import { and, eq, inArray, isNull, max } from "drizzle-orm";
 import { databaseProperties, databaseViews, pages } from "../db/schema.js";
 import { HttpError, notFound, parseBody, requireUser } from "../http.js";
 import { CAN_CREATE_ROOT_PAGES, getPageRole, requirePageRole, requireWorkspaceRole } from "../permissions.js";
 import { nextPosition } from "../pages.js";
-import { copyTree } from "../templates.js";
+import { copyTree, copyTreeWithProps } from "../templates.js";
 import { readContent, writeContent, type ProseMirrorNode } from "../collab.js";
 import { recordAgentVersion } from "../history.js";
 import { API_MARKDOWN, checkContent, parseMarkdown } from "../markdown-in.js";
@@ -149,6 +150,11 @@ const queryInput = z.object({
   limit: z.number().int().min(1).max(1000).default(100),
   cursor: z.string().regex(/^\d+$/).optional(),
 });
+
+/** A body with nothing written in it: no blocks, or only empty lines. */
+function isEmptyDoc(doc: ProseMirrorNode): boolean {
+  return (doc.content ?? []).every((n) => n.type === "paragraph" && !n.content?.length);
+}
 
 /** After a row's links were written: a row given as a sub-item leaves its previous parent. */
 function afterRoleLinks(tx: DbLike, properties: DatabaseProperty[], rowId: string, values: Record<string, CellValue>, before: Record<string, CellValue> = {}) {
@@ -692,6 +698,66 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
     if (templateId && !listRowTemplates(db, req.params.id).some((tpl) => tpl.id === templateId)) throw notFound();
     db.update(pages).set({ defaultTemplateId: templateId }).where(eq(pages.id, req.params.id)).run();
     return { ok: true };
+  });
+
+  /**
+   * Applies a row template to existing rows (one opened, or several selected). The template's content and subpages
+   * are added to each row: in place of an empty body, or after the content already there, which is never removed.
+   * Its cells fill only the row's empty cells, and the row keeps its own title, icon and cover when it has them.
+   * Rows the user can't edit, and locked rows, are left as they are and counted as skipped.
+   */
+  app.post<{ Params: { id: string } }>("/:id/rows/apply-template", async (req) => {
+    const user = requireUser(req);
+    const input = parseBody(z.object({ templateId: z.string().min(1), rowIds: z.array(z.string().min(1)).min(1).max(1000) }), req.body);
+    const { page: database } = requireDatabase(db, user.id, req.params.id, "viewer");
+    const template = listRowTemplates(db, database.id).find((tpl) => tpl.id === input.templateId);
+    if (!template) throw notFound();
+    const properties = listProperties(db, database.id);
+    // Computed cells and sub-items stay the row's own (a sub-item has one parent: it isn't moved to every row).
+    const fillable = properties.filter((p) => !COMPUTED_TYPES.includes(p.type) && p.config.role !== "children");
+    let applied = 0;
+    let skipped = 0;
+    for (const rowId of [...new Set(input.rowIds)]) {
+      const role = getPageRole(db, user.id, rowId);
+      const row = db.select().from(pages).where(eq(pages.id, rowId)).get();
+      if (!row || row.kind !== "row" || row.parentId !== database.id || row.template || row.deletedAt || !atLeast(role, "editor") || row.locked) {
+        skipped++;
+        continue;
+      }
+      const append = !isEmptyDoc(readContent(app.collab, db, rowId));
+      const before = rowSnapshot(db, database.id, rowId);
+      const { props: fromTemplate } = await copyTreeWithProps(
+        db,
+        app.collab,
+        app.config.dataDir,
+        template.id,
+        { workspaceId: row.workspaceId, parentId: row.id, position: 0, userId: user.id },
+        { pageId: row.id, title: row.title, icon: row.icon, cover: row.cover, append },
+      );
+      db.transaction((tx) => {
+        const current = { ...((tx.select({ props: pages.props }).from(pages).where(eq(pages.id, rowId)).get()?.props ?? {}) as Record<string, CellValue>) };
+        const filled: Record<string, CellValue> = {};
+        for (const p of fillable) {
+          const value = fromTemplate[p.id] as CellValue | undefined;
+          if (isEmptyCell(value) || !isEmptyCell(current[p.id])) continue;
+          filled[p.id] = value!;
+        }
+        dropUnreachableTwins(user.id, properties, filled);
+        tx.update(pages)
+          .set({ props: { ...current, ...filled }, updatedAt: new Date(), updatedBy: user.id })
+          .where(eq(pages.id, rowId))
+          .run();
+        for (const p of properties) if (p.type === "relation" && Array.isArray(filled[p.id])) syncTwin(tx, p, rowId, [], filled[p.id] as string[]);
+        afterRoleLinks(tx, properties, rowId, filled, current);
+      });
+      applied++;
+      if (!fromAutomation(req)) {
+        const after = rowSnapshot(db, database.id, rowId);
+        if (before && after) await app.automations.rowChanged({ databaseId: database.id, rowId, before, after });
+      }
+    }
+    if (!applied && skipped) throw new HttpError(403, "cannot_apply_template", t("error.templateRowsReadOnly"));
+    return { applied, skipped };
   });
 
   app.get<{ Params: { id: string; rowId: string } }>("/:id/rows/:rowId", async (req) => {
