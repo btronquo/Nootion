@@ -477,6 +477,13 @@
       "when": 1798800570709,
       "tag": "0069_default_currency",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "6",
+      "when": 1798802718832,
+      "tag": "0070_view_data_sources",
+      "breakpoints": true
     }
   ]
 }

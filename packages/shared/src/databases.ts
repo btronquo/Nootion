@@ -343,6 +343,21 @@ export interface DatabaseViewInfo {
   type: ViewType;
   config: ViewConfig;
   position: number;
+  /**
+   * Another data source: the database this view shows, among the tabs of the one it belongs to. Left out for the
+   * database's own rows. Views of a database the reader can't open are left out altogether.
+   */
+  source?: ViewSource;
+}
+
+/** The views of a database's own rows, without the tabs showing other data sources (whose settings name other columns). */
+export const ownViews = <T extends Pick<DatabaseViewInfo, "source">>(views: T[]): T[] => views.filter((v) => !v.source);
+
+/** The database that a view of another data source shows. */
+export interface ViewSource {
+  id: string;
+  title: string;
+  icon: string | null;
 }
 
 export interface DatabaseRow {
@@ -486,6 +501,13 @@ export const createViewInput = z.object({
   duplicateOf: z.string().min(1).optional(),
   /** A view of a linked view: the page showing it and the block's id there. */
   owner: viewOwnerSchema.optional(),
+  /** Another data source: the database this view shows (one the user can open, in the same space). */
+  sourceId: z.string().min(1).max(100).optional(),
+  /**
+   * Another data source made for it: a new database named so, next to this one (in the page showing a linked view).
+   * Not with `sourceId`.
+   */
+  newSource: z.object({ title: z.string().trim().max(500).default("") }).optional(),
 });
 
 const UNSAFE_URL = /^(javascript|data|vbscript|file|blob):/i;

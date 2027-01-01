@@ -52,6 +52,8 @@ import {
   listProperties,
   listRowPages,
   findView,
+  getViewRow,
+  listViews,
   viewScope,
   listRowTemplates,
   loadDatabase,
@@ -937,13 +939,10 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
   app.patch<{ Params: { id: string; viewId: string } }>("/:id/views/:viewId", async (req) => {
     const user = requireUser(req);
     const input = parseBody(updateViewInput, req.body);
-    const view = db
-      .select()
-      .from(databaseViews)
-      .where(and(eq(databaseViews.id, req.params.viewId), eq(databaseViews.databaseId, req.params.id)))
-      .get();
+    const view = getViewRow(db, req.params.id, req.params.viewId);
     requireViewEditor(db, user.id, req.params.id, ownerOf(view));
-    if (!view) throw notFound();
+    // A tab of another data source is nobody's business but the readers of that database.
+    if (!view || (view.sourceId && !canReadAs(db, user.id)(view.sourceId))) throw notFound();
     db.update(databaseViews)
       .set({
         ...(input.name ? { name: input.name } : {}),
@@ -960,56 +959,93 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
     const user = requireUser(req);
     const input = parseBody(createViewInput, req.body);
     const owner = input.owner ?? null;
-    requireViewEditor(db, user.id, req.params.id, owner);
+    const { page: host } = requireViewEditor(db, user.id, req.params.id, owner);
     let config: Record<string, unknown> = {};
+    let sourceId: string | null = null;
     if (input.duplicateOf) {
-      // Any view of the database: a linked view may start from one of the original's.
-      const source = findView(db, req.params.id, input.duplicateOf);
-      if (!source) throw notFound();
-      config = source.config as Record<string, unknown>;
+      // Any view of the database (a linked view may start from one of the original's), or one of these tabs.
+      const copied = getViewRow(db, req.params.id, input.duplicateOf);
+      if (!copied || (copied.sourceId && !canReadAs(db, user.id)(copied.sourceId))) throw notFound();
+      config = copied.config as Record<string, unknown>;
+      sourceId = copied.sourceId;
+    }
+    if (input.newSource) {
+      // A new database, where the tabs are: next to this one, or in the page showing the linked view.
+      const parentId = owner ? owner.pageId : host.parentId;
+      if (parentId) {
+        const { page: parent } = requirePageRole(db, user.id, parentId, "editor");
+        if (parent.workspaceId !== host.workspaceId || parent.kind === "database") throw new HttpError(400, "view_source", t("error.viewSource"));
+      } else {
+        requireWorkspaceRole(db, user.id, host.workspaceId, CAN_CREATE_ROOT_PAGES);
+      }
+      sourceId = createDatabase(db, {
+        workspaceId: host.workspaceId,
+        parentId,
+        title: input.newSource.title,
+        position: nextPosition(db, host.workspaceId, parentId),
+        userId: user.id,
+        fullWidth: user.fullWidthPages,
+      });
+      config = {};
+    } else if (input.sourceId && input.sourceId !== req.params.id) {
+      // Another data source: a database the user can open, out of the trash, in the same space.
+      const { page: source } = requireDatabase(db, user.id, input.sourceId, "viewer");
+      if (source.deletedAt || source.workspaceId !== host.workspaceId) throw new HttpError(400, "view_source", t("error.viewSource"));
+      if (sourceId !== source.id) config = {};
+      sourceId = source.id;
+    } else if (input.sourceId) {
+      // The database's own rows: a copy of another source's view keeps nothing of it.
+      if (sourceId) config = {};
+      sourceId = null;
     }
     const last = db.select({ p: max(databaseViews.position) }).from(databaseViews).where(viewScope(req.params.id, owner)).get();
     const view = { id: randomUUID(), databaseId: req.params.id, name: input.name, type: input.type, config, position: (last?.p ?? -1) + 1 };
     db.insert(databaseViews)
-      .values({ ...view, ownerPageId: owner?.pageId ?? null, ownerBlockId: owner?.blockId ?? null })
+      .values({ ...view, sourceId, ownerPageId: owner?.pageId ?? null, ownerBlockId: owner?.blockId ?? null })
       .run();
-    return { view: { id: view.id, name: view.name, type: view.type, config: view.config, position: view.position } };
+    const created = listViews(db, req.params.id, owner, canReadAs(db, user.id)).find((v) => v.id === view.id);
+    return { view: created ?? { id: view.id, name: view.name, type: view.type, config: view.config, position: view.position } };
   });
 
   app.delete<{ Params: { id: string; viewId: string } }>("/:id/views/:viewId", async (req) => {
     const user = requireUser(req);
-    const view = db
-      .select()
-      .from(databaseViews)
-      .where(and(eq(databaseViews.id, req.params.viewId), eq(databaseViews.databaseId, req.params.id)))
-      .get();
+    const view = getViewRow(db, req.params.id, req.params.viewId);
     const owner = ownerOf(view);
     requireViewEditor(db, user.id, req.params.id, owner);
     if (!view) throw notFound();
-    const views = db.select({ id: databaseViews.id }).from(databaseViews).where(viewScope(req.params.id, owner)).all();
-    if (views.length === 1) throw new HttpError(400, "last_view", t("error.lastView"));
+    // The tabs keep at least one view of the database's own rows.
+    if (!view.sourceId) {
+      const own = db.select({ id: databaseViews.id, sourceId: databaseViews.sourceId }).from(databaseViews).where(viewScope(req.params.id, owner)).all();
+      if (own.filter((v) => !v.sourceId).length === 1) throw new HttpError(400, "last_view", t("error.lastView"));
+    }
     db.delete(databaseViews).where(eq(databaseViews.id, req.params.viewId)).run();
     return { ok: true };
   });
 
   // Puts the view tabs in a new order (dragged in the tab bar): the views of the database, or of one linked view.
+  // Tabs of other data sources that this person can't open aren't theirs to place: they keep their order, at the end.
   app.put<{ Params: { id: string } }>("/:id/views/order", async (req) => {
     const user = requireUser(req);
     const input = parseBody(reorderViewsInput, req.body);
-    const first = db
-      .select()
-      .from(databaseViews)
-      .where(and(eq(databaseViews.id, input.viewIds[0]!), eq(databaseViews.databaseId, req.params.id)))
-      .get();
+    const first = getViewRow(db, req.params.id, input.viewIds[0]!);
     const owner = ownerOf(first);
     requireViewEditor(db, user.id, req.params.id, owner);
     if (!first) throw notFound();
-    const ids = db.select({ id: databaseViews.id }).from(databaseViews).where(viewScope(req.params.id, owner)).all().map((v) => v.id);
+    const shown = listViews(db, req.params.id, owner, canReadAs(db, user.id)).map((v) => v.id);
     const given = new Set(input.viewIds);
-    if (given.size !== input.viewIds.length || given.size !== ids.length || ids.some((id) => !given.has(id)))
+    if (given.size !== input.viewIds.length || given.size !== shown.length || shown.some((id) => !given.has(id)))
       throw new HttpError(400, "view_order", t("error.viewOrder"));
+    const unseen = listViews(db, req.params.id, owner, () => true)
+      .map((v) => v.id)
+      .filter((id) => !given.has(id));
+    const all = db.select({ id: databaseViews.id, position: databaseViews.position }).from(databaseViews).where(viewScope(req.params.id, owner)).all();
+    // Views of a source in the trash too (they come back with it).
+    const rest = all
+      .filter((v) => !given.has(v.id) && !unseen.includes(v.id))
+      .sort((a, b) => a.position - b.position)
+      .map((v) => v.id);
     db.transaction((tx) => {
-      input.viewIds.forEach((id, position) => tx.update(databaseViews).set({ position }).where(eq(databaseViews.id, id)).run());
+      [...input.viewIds, ...unseen, ...rest].forEach((id, position) => tx.update(databaseViews).set({ position }).where(eq(databaseViews.id, id)).run());
     });
     return { ok: true };
   });

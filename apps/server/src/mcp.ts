@@ -343,7 +343,21 @@ function viewForAgent(properties: DatabaseProperty[], v: DatabaseViewInfo) {
     ...(c.groupBy ? { groupBy: name(c.groupBy) } : {}),
     ...(c.dateProperty ? { dateColumn: name(c.dateProperty) } : {}),
     ...(hidden.length ? { hiddenColumns: hidden } : {}),
+    // A tab showing another database: its settings name that database's columns.
+    ...(v.source ? { dataSource: { databaseId: v.source.id, title: v.source.title } } : {}),
   };
+}
+
+/** The columns a view's settings name: those of the database it shows (another data source, or its own). */
+async function viewProperties(get: (id: string) => Promise<{ properties: DatabaseProperty[] }>, own: DatabaseProperty[], v: Pick<DatabaseViewInfo, "source">) {
+  return v.source ? (await get(v.source.id)).properties : own;
+}
+
+/** Each view as an agent reads it, tabs of other data sources by the columns of the database they show. */
+async function viewsForAgent(get: (id: string) => Promise<{ properties: DatabaseProperty[] }>, database: { properties: DatabaseProperty[]; views: DatabaseViewInfo[] }) {
+  const cache = new Map<string, Promise<{ properties: DatabaseProperty[] }>>();
+  const cached = (id: string) => cache.get(id) ?? cache.set(id, get(id)).get(id)!;
+  return Promise.all(database.views.map(async (v) => viewForAgent(await viewProperties(cached, database.properties, v), v)));
 }
 interface QueryAnswer {
   properties: DatabaseProperty[];
@@ -631,18 +645,20 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
       title: "Get a database",
       description:
         "A database's columns (name, type, select options), its views with their filters, sorts, grouping and hidden columns, and how many rows it has. " +
+        "A view with dataSource shows the rows of another database among this one's tabs: its settings name that database's columns. " +
         "locked: its columns and views can't be changed (its rows still can).",
       inputSchema: { databaseId: id("database") },
       annotations: read,
     },
     async ({ databaseId }) => {
-      const { database } = await call<DatabaseAnswer>("GET", `/databases/${encodeURIComponent(databaseId)}`);
+      const get = async (id: string) => (await call<DatabaseAnswer>("GET", `/databases/${encodeURIComponent(id)}`)).database;
+      const database = await get(databaseId);
       return json({
         id: database.id,
         title: database.title,
         ...(database.locked ? { locked: true } : {}),
         columns: columns(database.properties),
-        views: database.views.map((v) => viewForAgent(database.properties, v)),
+        views: await viewsForAgent(get, database),
         rowCount: database.rows.length,
       });
     },
@@ -1237,27 +1253,32 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
       title: "Create a view",
       description:
         "Adds a view to a database (a table, board, list, gallery, calendar or timeline), with its filters, sorts, grouping and hidden columns given by column and option names. " +
-        "copyOf starts from another view's settings. Views only change how rows are shown: no row is changed.",
+        "copyOf starts from another view's settings. dataSource adds a tab showing the rows of another database (its settings then name that database's columns). " +
+        "Views only change how rows are shown: no row is changed.",
       inputSchema: {
         databaseId: id("database"),
         name: z.string().trim().min(1).max(100),
         type: z.enum(["table", "board", "list", "gallery", "calendar", "timeline"]).optional().describe("table by default."),
         copyOf: z.string().min(1).optional().describe("The id of a view whose settings to start from."),
+        dataSource: z.string().min(1).optional().describe("The id of another database, in the same space, whose rows this tab shows."),
         ...viewSettings,
       },
       annotations: write,
     },
-    async ({ databaseId, name, type, copyOf, ...settings }) => {
+    async ({ databaseId, name, type, copyOf, dataSource, ...settings }) => {
       const database = await getDatabase(databaseId);
       const source = copyOf ? database.views.find((v) => v.id === copyOf) : undefined;
       if (copyOf && !source) throw new ApiError(`No view ${copyOf} in this database: see get_database.`);
+      const shown = dataSource && dataSource !== databaseId ? dataSource : (source?.source?.id ?? null);
       // Names are checked before the view is made, so that a mistake leaves nothing behind.
-      const config = viewConfig(database.properties, source?.config ?? {}, settings);
+      const base = source && (source.source?.id ?? null) === shown ? source.config : {};
+      const config = viewConfig(shown ? (await getDatabase(shown)).properties : database.properties, base ?? {}, settings);
       const dbId = encodeURIComponent(databaseId);
       const { view } = await call<{ view: DatabaseViewInfo }>("POST", `/databases/${dbId}/views`, {
         name,
         type: type ?? source?.type ?? "table",
         ...(copyOf ? { duplicateOf: copyOf } : {}),
+        ...(dataSource ? { sourceId: dataSource } : {}),
       });
       if (Object.values(settings).some((v) => v !== undefined)) {
         try {
@@ -1268,7 +1289,8 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
         }
       }
       const done = await getDatabase(databaseId);
-      return json({ created: true, view: viewForAgent(done.properties, done.views.find((v) => v.id === view.id) ?? view) });
+      const made = done.views.find((v) => v.id === view.id) ?? view;
+      return json({ created: true, view: viewForAgent(await viewProperties(getDatabase, done.properties, made), made) });
     },
   );
 
@@ -1293,13 +1315,14 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
       if (!view) throw new ApiError(`No view ${viewId} in this database: see get_database.`);
       const changed = Object.values(settings).some((v) => v !== undefined);
       if (!name && !type && !changed) throw new ApiError("Nothing to change: give a name, a type or settings.");
+      const properties = await viewProperties(getDatabase, database.properties, view);
       await call("PATCH", `/databases/${encodeURIComponent(databaseId)}/views/${encodeURIComponent(viewId)}`, {
         ...(name ? { name } : {}),
         ...(type ? { type } : {}),
-        ...(changed ? { config: viewConfig(database.properties, view.config ?? {}, settings) } : {}),
+        ...(changed ? { config: viewConfig(properties, view.config ?? {}, settings) } : {}),
       });
       const done = await getDatabase(databaseId);
-      return json({ ok: true, view: viewForAgent(done.properties, done.views.find((v) => v.id === viewId)!) });
+      return json({ ok: true, view: viewForAgent(properties, done.views.find((v) => v.id === viewId)!) });
     },
   );
 

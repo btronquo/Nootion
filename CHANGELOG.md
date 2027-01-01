@@ -7,6 +7,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- A database's view tabs can show another database: the "+" after the tabs opens a grid of layouts, then *Another data
+  source*, to add a tab showing an existing database of the space, or a new one made next to it. On such a tab, the
+  grid makes views of the database it shows, named at the top of the menu. The tab has its own
+  layout, icon, filters and sorts; its rows and columns are the other database's, edited with the rights one has there.
+  People who can't open that database don't see the tab, which also hides while that database is in the trash and on
+  public links that don't publish it. The REST API (`sourceId`, `newSource`) and the MCP tools (`dataSource`) do it too.
 - Assistants connected over MCP can add files to a page (#153): the `attach_file` tool uploads an image, a screenshot,
   a PDF, a sound or any document, sent in base64 or as a `data:` URL, and shows it at the end of the page (an image, a
   player, or a file block), or only uploads it and returns the Markdown to place it elsewhere. The server's upload size

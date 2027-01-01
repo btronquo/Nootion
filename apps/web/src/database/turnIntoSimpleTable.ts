@@ -1,6 +1,6 @@
 import type { Editor } from "@tiptap/core";
 import type { Node } from "@tiptap/pm/model";
-import { t, type DatabaseData, type PageDetail } from "@nootion/shared";
+import { ownViews, t, type DatabaseData, type PageDetail } from "@nootion/shared";
 import { api } from "../lib/api";
 import { askConfirm } from "../lib/confirm";
 import { rememberedViewId } from "./hooks";
@@ -31,7 +31,9 @@ export async function turnIntoSimpleTable(editor: Editor, block: { node: Node; p
   if (!ok || editor.isDestroyed) return false;
   const pos = findDatabaseBlock(editor.state.doc, block);
   if (pos === null) return false;
-  const view = data.views.find((v) => v.id === rememberedViewId(databaseId, linkId)) ?? data.views[0];
+  // A tab of another data source shows other rows: the table is made of this database's own, as its first view shows them.
+  const views = ownViews(data.views);
+  const view = views.find((v) => v.id === rememberedViewId(databaseId, linkId)) ?? views[0];
   const table = editor.schema.nodeFromJSON(simpleTableJson(tableCells(data, view)));
   const node = editor.state.doc.nodeAt(pos)!;
   editor.view.dispatch(editor.state.tr.replaceWith(pos, pos + node.nodeSize, table).scrollIntoView());

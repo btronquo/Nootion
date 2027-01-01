@@ -97,6 +97,8 @@ export interface SyncColumn {
   /** Views of a linked view: the page showing it, and its block there. */
   ownerPageId?: string | null;
   ownerBlockId?: string | null;
+  /** Views of another data source: the database they show. */
+  sourceId?: string | null;
 }
 
 export interface SyncAttachment {
@@ -238,6 +240,7 @@ const toSyncColumn = (r: typeof databaseProperties.$inferSelect | typeof databas
   createdAt: r.createdAt.getTime(),
   syncClock: r.syncClock,
   ...("ownerPageId" in r && r.ownerPageId ? { ownerPageId: r.ownerPageId, ownerBlockId: r.ownerBlockId } : {}),
+  ...("sourceId" in r && r.sourceId ? { sourceId: r.sourceId } : {}),
 });
 
 const ms = (d: Date | null) => d?.getTime() ?? null;
@@ -725,9 +728,17 @@ export async function applyChanges(
                   : null
                 : {};
             if (!owner) continue;
+            // A view of another data source needs that database, in this space too.
+            const source =
+              c.entity === "view" && col.sourceId
+                ? tx.select({ ws: pages.workspaceId }).from(pages).where(eq(pages.id, col.sourceId)).get()?.ws === workspaceId
+                  ? { sourceId: col.sourceId }
+                  : null
+                : {};
+            if (!source) continue;
             if (!row) {
               tx.insert(table)
-                .values({ id: col.id, createdAt: new Date(col.createdAt), ...values, ...owner })
+                .values({ id: col.id, createdAt: new Date(col.createdAt), ...values, ...owner, ...source })
                 .run();
               applied++;
             } else if (col.syncClock > row.syncClock) {

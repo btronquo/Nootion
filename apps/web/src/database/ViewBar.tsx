@@ -67,6 +67,9 @@ import { askConfirm } from "../lib/confirm";
 import { pageIcon } from "../lib/icons";
 import { libraryIconCss, loadLibraryIcons } from "../lib/libraryIcons";
 import { IconPanel, remember } from "../components/IconPicker";
+import { Link as RouterLink } from "react-router-dom";
+import { pageTitle } from "../lib/tree";
+import { AddViewMenu, sourceHint } from "./AddViewMenu";
 
 type Actions = ReturnType<typeof useDatabaseActions>;
 
@@ -163,6 +166,7 @@ const menuItem = "flex w-full items-center gap-2 rounded px-2 py-1.5 text-left h
 /** View tabs, and the buttons that set the filters, sorts, groups and visible properties of the current view. */
 export function ViewBar({
   data,
+  host,
   view,
   onSelect,
   actions,
@@ -173,6 +177,11 @@ export function ViewBar({
   onSearch,
 }: {
   data: DatabaseData;
+  /**
+   * On a tab of another data source: the database whose tabs these are (`data` is then the other database, with
+   * these tabs).
+   */
+  host?: DatabaseData;
   view: DatabaseViewInfo;
   onSelect: (viewId: string) => void;
   actions?: Actions;
@@ -300,7 +309,8 @@ export function ViewBar({
             role="tab"
             aria-selected={v.id === view.id}
             data-view-tab={v.id}
-            title={canReorder ? t("view.dragHint") : undefined}
+            title={[sourceHint(data, v.id), canReorder ? t("view.dragHint") : undefined].filter(Boolean).join(" · ") || undefined}
+            data-view-source-tab={v.source ? v.source.id : undefined}
             onPointerDown={(e) => startDrag(e, v.id)}
             onClick={(e) => {
               if (justDragged.current) return;
@@ -431,7 +441,7 @@ export function ViewBar({
               {t("view.toolLabels")}
             </label>
           )}
-          {editable && <StructureOptions data={data} actions={actions} />}
+          {editable && structureEditable && <StructureOptions data={data} actions={actions} />}
           <a className={menuItem} href={`/api/databases/${data.id}/export?viewId=${view.id}`} download onClick={close}>
             <Download size={14} /> {t("view.exportCsv")}
           </a>
@@ -461,7 +471,8 @@ export function ViewBar({
         <Popover anchor={menu.anchor} onClose={close} width={240}>
           <ViewMenu
             view={view}
-            canDelete={data.views.length > 1}
+            // The tabs keep a view of the database's own rows.
+            canDelete={!!view.source || data.views.filter((v) => !v.source).length > 1}
             actions={actions}
             onDuplicated={onSelect}
             onClose={close}
@@ -488,24 +499,17 @@ export function ViewBar({
         />
       )}
       {menu?.kind === "add" && actions && (
-        <Popover anchor={menu.anchor} onClose={close} width={200}>
-          <div className="px-2 py-1 text-xs text-neutral-500">{t("view.new")}</div>
-          {VIEW_TYPES.map((type) => (
-            <button
-              key={type}
-              className={menuItem}
-              onClick={async () => {
-                close();
-                const count = data.views.filter((v) => v.type === type).length;
-                const name = count ? `${viewTypeLabel(type)} ${count + 1}` : viewTypeLabel(type);
-                const { view: created } = await actions.createView.mutateAsync({ name, type });
-                onSelect(created.id);
-              }}
-            >
-              <ViewIcon type={type} /> {viewTypeLabel(type)}
-            </button>
-          ))}
-        </Popover>
+        <AddViewMenu
+          anchor={menu.anchor}
+          hostId={host?.id ?? data.id}
+          hostTitle={(host ?? data).title}
+          hostIcon={(host ?? data).icon}
+          source={view.source}
+          views={data.views}
+          actions={actions}
+          onSelect={onSelect}
+          onClose={close}
+        />
       )}
       {menu?.kind === "filter" && (
         <AddFilterMenu
@@ -853,6 +857,19 @@ function ViewMenu({
           className={`${control} min-w-0 flex-1`}
         />
       </div>
+      {view.source && (
+        <RouterLink
+          to={`/page/${view.source.id}`}
+          onClick={onClose}
+          title={t("viewSource.open")}
+          data-view-source-link
+          className={`${menuItem} mb-1 text-xs text-neutral-600 dark:text-neutral-300`}
+        >
+          <span className="text-neutral-500">{t("viewSource.label")}</span>
+          <span className="w-4 shrink-0 text-center">{pageIcon(view.source.icon) ?? "🗃"}</span>
+          <span className="min-w-0 flex-1 truncate font-medium">{pageTitle(view.source.title)}</span>
+        </RouterLink>
+      )}
       <div className="px-2 py-1 text-xs text-neutral-500">{t("view.layout")}</div>
       {VIEW_TYPES.map((type) => (
         <button key={type} className={menuItem} onClick={() => actions.updateView.mutate({ viewId: view.id, type })}>

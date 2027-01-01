@@ -457,8 +457,17 @@ export const databaseViews = sqliteTable(
     ownerBlockId: text("owner_block_id"),
     /** Since when the block is no longer in its page (ms): its views go after a while, so that undo can bring them back. */
     orphanedAt: integer("orphaned_at"),
+    /**
+     * Another data source: the database whose rows and columns this view shows, among the tabs of `databaseId` (or of
+     * its linked view). Its settings name that database's columns. Null: the rows of `databaseId` itself.
+     */
+    sourceId: text("source_id").references(() => pages.id, { onDelete: "cascade" }),
   },
-  (t) => [index("database_views_db_idx").on(t.databaseId), index("database_views_owner_idx").on(t.ownerPageId, t.ownerBlockId)],
+  (t) => [
+    index("database_views_db_idx").on(t.databaseId),
+    index("database_views_owner_idx").on(t.ownerPageId, t.ownerBlockId),
+    index("database_views_source_idx").on(t.sourceId),
+  ],
 );
 
 export const plugins = sqliteTable("plugins", {
