@@ -6,6 +6,7 @@ import { attachments, databaseProperties, databaseViews, pages } from "./db/sche
 import { fileStore, holdFiles } from "./files.js";
 import { appendContent, encodeContent, setProsemirrorJSON, writeContent, type Collab, type ProseMirrorNode } from "./collab.js";
 import { listDescendants } from "./pages.js";
+import { blockIdsIn } from "./block-links.js";
 
 export interface CopyTarget {
   workspaceId: string;
@@ -17,6 +18,7 @@ export interface CopyTarget {
 }
 
 /**
+ * (Block ids, for links to blocks, are renewed with the other ids of a copy: see copyTreeWithProps.)
  * Calendar blocks get a new id, so iCal links of the original don't follow the copy. Dates lose their reminder:
  * it was set for the original.
  */
@@ -101,6 +103,8 @@ export async function copyTreeWithProps(
     .all();
   const files = db.select().from(attachments).where(inArray(attachments.pageId, pageIds)).all();
   for (const x of [...props, ...views, ...files]) ids.set(x.id, randomUUID());
+  // Blocks get ids of their own: a link to a block of the original leads to it, one within the copy to the copy's.
+  for (const p of sources) for (const id of blockIdsIn(p.contentJson as ProseMirrorNode | null)) if (!ids.has(id)) ids.set(id, randomUUID());
 
   const pattern = new RegExp([...ids.keys()].map((id) => id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g");
   const remap = <T>(value: T): T =>

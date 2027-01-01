@@ -14,6 +14,7 @@ import {
   ChevronRight,
   Code,
   Copy,
+  CornerUpRight,
   FileX,
   GripVertical,
   Heading1,
@@ -67,6 +68,7 @@ import { blockRange, blocksIn, deleteRange, duplicateRange, extendTo, moveRange,
 import { NESTED } from "./nestedBlock";
 import { firstLineIsBlock, toggleTitleIsBlock } from "./handleTargets";
 import { turnIntoSimpleTable } from "../database/turnIntoSimpleTable";
+import { MoveBlocksDialog } from "./MoveBlocksDialog";
 
 /**
  * The handles shown left of the block under the mouse, as in Notion: "+" adds a block below it (the "/" menu opens),
@@ -75,11 +77,14 @@ import { turnIntoSimpleTable } from "../database/turnIntoSimpleTable";
 export function BlockHandle({
   editor,
   pageId,
+  workspaceId,
   onComment,
   personName,
 }: {
   editor: Editor;
   pageId: string;
+  /** The page's space: "Move to…" shows its pages first. */
+  workspaceId: string;
   onComment?: () => void;
   /** Today's name of someone, from their id (the one kept in the block may be older). */
   personName?: (id: string) => string | undefined;
@@ -94,6 +99,8 @@ export function BlockHandle({
   } | null>(null);
   // The "Custom…" repeat of a to-do, at its position.
   const [repeating, setRepeating] = useState<{ pos: number; repeat: string | null } | null>(null);
+  // "Move to…": the blocks to move, while their page is chosen.
+  const [moving, setMoving] = useState<{ from: number; to: number } | null>(null);
 
   function addBelow() {
     const block = current.current;
@@ -194,6 +201,7 @@ export function BlockHandle({
           onComment={onComment}
           personName={personName}
           onCustomRepeat={(pos, repeat) => setRepeating({ pos, repeat })}
+          onMoveTo={(range) => setMoving(range)}
           onClose={() => {
             // Several blocks: still selected, the keys (Ctrl+C, Delete…) go on acting on them.
             if (menu.group && !editor.isDestroyed) editor.view.focus();
@@ -201,6 +209,7 @@ export function BlockHandle({
           }}
         />
       )}
+      {moving && <MoveBlocksDialog editor={editor} pageId={pageId} workspaceId={workspaceId} range={moving} onClose={() => setMoving(null)} />}
       {repeating && <TaskRepeatDialog initial={repeating.repeat} onSave={(r) => setTaskRepeat(editor, repeating.pos, r)} onClose={() => setRepeating(null)} />}
     </>
   );
@@ -348,6 +357,7 @@ function BlockMenu({
   onComment,
   personName,
   onCustomRepeat,
+  onMoveTo,
   onClose,
 }: {
   editor: Editor;
@@ -358,6 +368,7 @@ function BlockMenu({
   onComment?: () => void;
   personName?: (id: string) => string | undefined;
   onCustomRepeat?: (pos: number, repeat: string | null) => void;
+  onMoveTo?: (range: { from: number; to: number }) => void;
   onClose: () => void;
 }) {
   const [query, setQuery] = useState("");
@@ -485,6 +496,9 @@ function BlockMenu({
     { id: "copy", label: t("block.copy"), icon: <ClipboardCopy size={16} />, keys: `${mod}C`, run: clipboard("copy") },
     { id: "cut", label: t("block.cut"), icon: <Scissors size={16} />, keys: `${mod}X`, run: clipboard("cut") },
     { id: "duplicate", label: t("block.duplicate"), icon: <Copy size={16} />, keys: `${mod}D`, run: run((r) => duplicateRange(editor.state, r)) },
+    ...(onMoveTo && group
+      ? [{ id: "move-to", label: t("block.moveTo"), icon: <CornerUpRight size={16} />, keywords: "move page", run: act(() => onMoveTo(group)) }]
+      : []),
     { id: "up", label: t("block.moveUp"), icon: <ArrowUp size={16} />, keys: `${mod}${shift}↑`, run: run((r) => moveRange(editor.state, r, -1)) },
     { id: "down", label: t("block.moveDown"), icon: <ArrowDown size={16} />, keys: `${mod}${shift}↓`, run: run((r) => moveRange(editor.state, r, 1)) },
     {
@@ -565,6 +579,17 @@ function BlockMenu({
               ]
             : []),
         { id: "duplicate", label: t("block.duplicate"), icon: <Copy size={16} />, keys: `${mod}D`, run: act(() => duplicateBlock(editor, block)) },
+        ...(onMoveTo
+          ? [
+              {
+                id: "move-to",
+                label: t("block.moveTo"),
+                icon: <CornerUpRight size={16} />,
+                keywords: "move page",
+                run: act(() => onMoveTo({ from: block.pos, to: block.pos + block.node.nodeSize })),
+              },
+            ]
+          : []),
         { id: "up", label: t("block.moveUp"), icon: <ArrowUp size={16} />, keys: `${mod}${shift}↑`, run: act(() => moveBlock(editor, block, -1)) },
         { id: "down", label: t("block.moveDown"), icon: <ArrowDown size={16} />, keys: `${mod}${shift}↓`, run: act(() => moveBlock(editor, block, 1)) },
         ...(onComment && own.node.textContent.trim()

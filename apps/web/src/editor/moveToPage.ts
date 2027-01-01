@@ -68,8 +68,11 @@ function linkAt(view: EditorView, target: EventTarget | null): HTMLElement | nul
   return el && view.dom.contains(el) && el.dataset.pageLink ? el : null;
 }
 
-/** Sends the blocks to the page, then takes them off this one (faded meanwhile); they stay if it can't take them. */
-function moveBlocks(view: EditorView, drag: { target: string; from: number; to: number; nodes: Node[] }, link: HTMLElement) {
+/**
+ * Sends the blocks to the page, then takes them off this one (faded meanwhile); they stay if it can't take them.
+ * They keep their ids (links to them follow them), and linked database views their views. Resolves whether they moved.
+ */
+export function moveBlocksToPage(view: EditorView, drag: { target: string; from: number; to: number; nodes: Node[] }, sourcePageId: string): Promise<boolean> {
   const content = drag.nodes.map((n) => n.toJSON());
   const tr = view.state.tr
     .setMeta(moveToPageKey, { moving: { from: drag.from, to: drag.to } })
@@ -78,20 +81,27 @@ function moveBlocks(view: EditorView, drag: { target: string; from: number; to: 
   // Nothing selected any more.
   tr.setSelection(TextSelection.near(tr.doc.resolve(drag.from), -1));
   view.dispatch(tr);
-  api(`/pages/${drag.target}/content`, { method: "POST", body: { content: { type: "doc", content }, beforeBlankLine: true } })
+  return api(`/pages/${drag.target}/content`, { method: "POST", body: { content: { type: "doc", content }, beforeBlankLine: true, movedFrom: sourcePageId } })
     .then(() => {
-      if (view.isDestroyed) return;
+      if (view.isDestroyed) return true;
       const moving = moveToPageKey.getState(view.state)?.moving;
       view.dispatch(moving ? removeMoved(view.state, moving) : view.state.tr.setMeta(moveToPageKey, { moving: null }));
-      // The link shows it took them.
-      if (!link.isConnected) return;
-      link.classList.add(DONE);
-      window.setTimeout(() => link.classList.remove(DONE), 900);
+      return true;
     })
     .catch((err: Error) => {
       if (!view.isDestroyed) view.dispatch(view.state.tr.setMeta(moveToPageKey, { moving: null }).setMeta("addToHistory", false));
       alert(`${t("block.moveToPageFailed")} ${err.message}`);
+      return false;
     });
+}
+
+/** Blocks dropped on a link: moved, and the link shows it took them. */
+function moveBlocks(view: EditorView, drag: { target: string; from: number; to: number; nodes: Node[] }, link: HTMLElement, sourcePageId: string) {
+  void moveBlocksToPage(view, drag, sourcePageId).then((moved) => {
+    if (!moved || !link.isConnected) return;
+    link.classList.add(DONE);
+    window.setTimeout(() => link.classList.remove(DONE), 900);
+  });
 }
 
 export const MoveToPage = Extension.create<{ pageId: string | null }>({
@@ -161,7 +171,7 @@ export const MoveToPage = Extension.create<{ pageId: string | null }>({
               if (!drag || !link) return false;
               event.preventDefault();
               view.dragging = null;
-              moveBlocks(view, drag, link);
+              moveBlocks(view, drag, link, pageId);
               return true;
             },
           },

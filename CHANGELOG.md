@@ -3,6 +3,18 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and version numbers follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Links to blocks follow them (#149): a block moved to another page keeps its identity, so a link to it (*Copy link*
+  in its menu), even shared before the move, leads to its new page and shows it. *Move to…* in the menu of a block, or
+  of the selected blocks, sends them to any page found by its title, in this space or another; linked database views
+  keep their own views on the way. A link to a block that was deleted, or that you can't read, says it can't be found.
+  Copies get blocks of their own: duplicating a page, using a template or sending content through the API no longer
+  gives two blocks the same link. Copies made before get theirs once, when the server starts, and links already shared
+  to them still lead to them.
+
 ## [6.5.0] - 2027-01-01
 
 ### Added
