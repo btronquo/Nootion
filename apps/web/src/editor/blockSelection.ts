@@ -1,7 +1,7 @@
 import { Extension } from "@tiptap/core";
 import { NodeRangeSelection } from "@tiptap/extension-node-range";
 import { Fragment, type Node, type ResolvedPos } from "@tiptap/pm/model";
-import { NodeSelection, Plugin, PluginKey, SelectionRange, TextSelection, type EditorState, type Selection, type Transaction } from "@tiptap/pm/state";
+import { NodeSelection, Plugin, PluginKey, Selection, SelectionRange, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import type { Mappable, Mapping } from "@tiptap/pm/transform";
 import { dropPoint, insertPoint } from "@tiptap/pm/transform";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
@@ -174,7 +174,25 @@ export function firstMovable(parent: Node): number {
 /** The block selection reaching from the selected blocks to the block at `pos` (Shift+click). */
 export function extendTo(doc: Node, sel: Selection, pos: number): BlockRangeSelection | null {
   const r = blockRange(sel) ?? (sel instanceof NodeSelection ? { from: sel.from, to: sel.to, depth: sel.$from.depth } : null);
-  if (!r) return null;
+  return r ? extendRange(doc, r, pos) : null;
+}
+
+/**
+ * The blocks a text selection runs across, as a block selection: those of the page, or the items of a list when it
+ * stays in one list. Null when it is in a single block. The menu of a block's handle then acts on all of them, instead
+ * of selecting the one it was opened from (the highlighted text jumped back to that line).
+ */
+export function textSelectionBlocks(doc: Node, sel: Selection): BlockRangeSelection | null {
+  if (!(sel instanceof TextSelection) || sel.empty) return null;
+  const first = blockAround(sel.$from);
+  // Up to the start of a line (a triple click, Shift+↓): that line has nothing selected, it stays out.
+  const $to = sel.$to.parentOffset === 0 && sel.$to.depth > 0 ? Selection.near(doc.resolve(sel.$to.before()), -1).$head : sel.$to;
+  const last = blockAround($to.pos < sel.from ? sel.$from : $to);
+  if (!first || !last || first.pos === last.pos) return null;
+  return extendRange(doc, { from: first.pos, to: first.pos + first.node.nodeSize, depth: doc.resolve(first.pos).depth }, last.pos + 1);
+}
+
+function extendRange(doc: Node, r: BlockRange, pos: number): BlockRangeSelection | null {
   // The deepest parent both are in, no deeper than the selection's: blocks of the page, or items of the same list.
   const depth = Math.min(r.depth, doc.resolve(r.from).sharedDepth(pos));
   const $lo = doc.resolve(Math.min(r.from, pos));

@@ -37,7 +37,7 @@ declare module "@tiptap/core" {
     databaseBlock: { insertDatabase: (pageId: string) => ReturnType; insertLinkedView: () => ReturnType };
     calendarBlock: { insertCalendar: () => ReturnType };
     widget: { insertWidget: (name: WidgetName) => ReturnType };
-    toggle: { insertToggle: (level?: 1 | 2 | 3) => ReturnType };
+    toggle: { insertToggle: (level?: 1 | 2 | 3 | 4) => ReturnType };
     columns: { insertColumns: (count: number) => ReturnType };
     buttonBlock: { insertButton: () => ReturnType };
     drawing: { insertDrawing: () => ReturnType };

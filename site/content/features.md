@@ -32,6 +32,8 @@ Everything Nootion does today, by theme. Each guide of the documentation goes in
 - **Real-time collaboration**: several people edit the same page at once; comments on a passage or on the whole page,
   with replies, and @mentions that notify.
 - **Synced blocks**: the same content in several pages, edited from any of them.
+- **Four levels of headings**, and **several blocks changed at once**: select them, then turn them all into headings,
+  a list, quotes or code from the menu of their handle. See [Selecting several blocks](../../docs/EDITOR.md#selecting-several-blocks).
 - **Equations** in LaTeX, in a line or as a block, and **Mermaid diagrams** drawn as you type.
 - **Code blocks** coloured for about 35 languages, a **drawing block** with a full-screen whiteboard.
 - **Page history** with authors and highlighted changes, any version or a single block restored, backlinks, a graph
@@ -49,7 +51,9 @@ See [Writing and finding](../../docs/EDITOR.md).
 
 - **Typed columns**: text, number, currency, percent and progress bars, dates, select, status, checkbox, link, e-mail,
   phone, person, files, numbered IDs, created and edited times and authors.
-- **Six views**, each with its own filters, sorts and groups: table, board, list, gallery, calendar and timeline.
+- **Six views**, each with its own filters, sorts and groups: table, board, list, gallery, calendar and timeline. Their
+  tabs take an icon each and move by dragging; the bar of filters and sorts hides with a click.
+- **Currencies** with their own sign, and a default currency for each account.
 - **Covers as data**: a file column can give every row its cover, on its page, its gallery card and public pages.
 - **Relations** both ways, **rollups** and **formulas**, with an editor that checks them as you type.
 - **Sub-items and dependencies**, drawn as arrows on the timeline.
@@ -57,6 +61,7 @@ See [Writing and finding](../../docs/EDITOR.md).
 - **Public forms**: each answer becomes a row, with questions that depend on earlier answers.
 - **Linked views** of a database in any page, **calculations** under columns, **templates** that can repeat.
 - **Row templates for existing rows**: apply one to an empty row, after a row's content, or to many rows at once.
+- **Turn a database into a simple table** when it no longer needs views: its rows become an ordinary table of the page.
 - A **calendar block** gathering several databases, with a private iCal link for your phone.
 
 See [Databases](../../docs/DATABASES.md).
@@ -76,10 +81,13 @@ See [Buttons and automations](../../docs/BUTTONS.md).
 
 ## Search
 
-- Full-text search in titles and content (Ctrl+K), accent-insensitive, limited to what each person can read.
+- Full-text search in titles and content (Ctrl+K), accent-insensitive, limited to what each person can read, with
+  exact phrases between double quotes (`"a thing"`).
 - Search inside attached files: PDFs, images and scans (OCR), text files.
 - Search inside database values, with filters and saved searches.
 - A **command palette** in the same box: type ">" for actions only.
+- **Keyboard shortcuts of your own** for search, the sidebar, today's note and quick capture (Ctrl+P instead of
+  Ctrl+K, for example), kept with your account.
 
 ## Sharing and security
 

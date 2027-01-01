@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, ListFilter, MoreHorizontal, Plus, Trash2, X } from "lucide-react";
 import {
   t,
@@ -129,6 +129,7 @@ export function FilterBar({
   onChange,
   focus,
   setFocus,
+  leading,
 }: {
   data: DatabaseData;
   config: ViewConfig;
@@ -136,6 +137,8 @@ export function FilterBar({
   onChange: (patch: Partial<ViewConfig>) => void;
   focus: FilterFocus;
   setFocus: (focus: FilterFocus) => void;
+  /** Shown before the filters: the chip of the view's sorts. */
+  leading?: ReactNode;
 }) {
   const simple = config.simpleFilters ?? [];
   const advanced = config.filters ?? [];
@@ -155,7 +158,9 @@ export function FilterBar({
   };
 
   return (
-    <div className="flex w-full basis-full flex-wrap items-center gap-1.5 pt-1" role="toolbar" aria-label={t("view.filter")}>
+    <div className="flex w-full basis-full flex-wrap items-center gap-1.5 pt-1" role="toolbar" aria-label={t("view.filter")} data-filter-bar>
+      {leading}
+      {leading && (simple.length > 0 || advanced.length > 0) && <span aria-hidden className="mx-0.5 h-4 w-px bg-neutral-200 dark:bg-neutral-700" />}
       {simple.map((f, i) => {
         const prop = data.properties.find((p) => p.id === f.propertyId);
         if (!prop) return null;
@@ -205,7 +210,7 @@ export function FilterBar({
   );
 }
 
-const chipClass = (active: boolean) =>
+export const chipClass = (active: boolean) =>
   `flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 transition-colors duration-150 ${
     active
       ? "border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300 dark:hover:bg-blue-500/25"
@@ -243,7 +248,7 @@ function SimpleFilterChip({
   return (
     <>
       <button ref={setEl} disabled={!editable} aria-expanded={open} onClick={() => (open ? onClose() : onOpen())} className={chipClass(active)}>
-        <PropertyIcon type={prop.type} />
+        <PropertyIcon type={prop.type} currency={prop.config.currency} />
         <span className="max-w-40 truncate font-medium">{prop.name}</span>
         {summary && <span className="max-w-56 truncate">: {summary}</span>}
         {editable && <ChevronDown size={13} className={`shrink-0 opacity-70 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />}
@@ -385,7 +390,7 @@ export function AddFilterMenu({
             className={`${menuItem} ${i === active ? "bg-neutral-100 dark:bg-neutral-800" : ""}`}
           >
             <span className="text-neutral-500">
-              <PropertyIcon type={p.type} />
+              <PropertyIcon type={p.type} currency={p.config.currency} />
             </span>
             <span className="truncate">{p.name}</span>
           </button>

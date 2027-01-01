@@ -231,7 +231,8 @@ on a phone, offline use and imports.
 ### Pages and editor
 
 - Page tree (subpages, drag and drop, icons), cover images (uploaded, linked or found in free photo libraries),
-  trash with restore, favorites at the top of the sidebar.
+  trash with restore, favorites at the top of the sidebar; the favorites, each space and "Shared with me" fold with a
+  click on their name.
 - Pages are private by default: share a page with a user (inherited by subpages), or through a revocable read-only public link, optionally protected by a password and an end date.
   A public page and its subpages can be published as a mini-site, with a search, its own colour and a domain of
   its own. See [docs/EDITOR.md](docs/EDITOR.md#mini-sites).
@@ -361,11 +362,14 @@ on a phone, offline use and imports.
 ### Search
 
 - Full-text search in page titles and content (Ctrl+K or ⌘K), accent-insensitive, limited to the pages the user can read.
+  Words between double quotes (`"a thing"`) are searched as an exact phrase.
 - Search inside attached files: PDFs, images and scans (OCR), text files.
 - Search inside database values ("Dupont" finds the invoice whose customer is Dupont), with filters (space, type,
   database, author, edited since) and searches saved under a name.
 - Command palette: the same Ctrl+K box lists actions too (new page, go to…, theme, the open page's share, history,
   move, print…); type ">" for actions only. See [docs/EDITOR.md](docs/EDITOR.md).
+- Keyboard shortcuts of one's own (My account › Shortcuts) for search, the sidebar, today's note and quick capture,
+  kept with the account: Ctrl+P can replace Ctrl+K, for example.
 
 ### Integrations and extensions
 

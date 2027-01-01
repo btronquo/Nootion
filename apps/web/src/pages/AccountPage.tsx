@@ -14,6 +14,7 @@ import {
   Monitor,
   Moon,
   Palette,
+  Keyboard,
   Plug,
   Settings,
   ShieldCheck,
@@ -25,6 +26,7 @@ import {
 } from "lucide-react";
 import {
   AVATAR_MAX_BYTES,
+  CURRENCIES,
   EMAIL_KINDS,
   intlLocale,
   t,
@@ -62,6 +64,7 @@ import { SectionCard, SectionNav, useCurrentSection, useScrollToHash, type NavSe
 import { askConfirm } from "../lib/confirm";
 import { PagePropertiesChoice } from "../components/PagePropertiesChoice";
 import { useNameNewPages } from "../lib/newPage";
+import { ShortcutSettings } from "../components/ShortcutSettings";
 
 /** The page's sections, in order: the menu on the left and the cards share these ids (links like /account#import). */
 const SECTIONS: (NavSection & { memberOnly?: boolean })[] = [
@@ -73,6 +76,7 @@ const SECTIONS: (NavSection & { memberOnly?: boolean })[] = [
   { id: "language", icon: Languages, label: () => t("account.nav.language") },
   { id: "appearance", icon: Palette, label: () => t("account.nav.appearance") },
   { id: "themes", icon: SwatchBook, label: () => t("account.nav.themes") },
+  { id: "shortcuts", icon: Keyboard, label: () => t("account.nav.shortcuts") },
   { id: "email", icon: Mail, label: () => t("account.nav.emails") },
   // A guest has no space to import into, and no tokens nor connected apps.
   { id: "import", icon: Import, label: () => t("account.nav.import"), memberOnly: true },
@@ -122,6 +126,9 @@ export function AccountPage() {
           <ThemeSection />
           <Section title={t("themes.title")} id="themes">
             <ColorThemes />
+          </Section>
+          <Section title={t("shortcuts.title")} id="shortcuts">
+            <ShortcutSettings />
           </Section>
           <EmailPrefsSection />
           {/* A guest has no space to import into, and no tokens nor connected apps. */}
@@ -615,8 +622,40 @@ function LanguageSection({ user }: { user: PublicUser }) {
       <div className="max-w-xs">
         <LanguageSelect value={user.locale} onChange={change} />
       </div>
+      {user.role !== "guest" && <DefaultCurrency user={user} />}
       <ErrorText error={error} />
     </Section>
+  );
+}
+
+/** The currency the currency columns this person creates start in. */
+function DefaultCurrency({ user }: { user: PublicUser }) {
+  const { refresh } = useSession();
+  const [error, setError] = useState<unknown>(null);
+  const names = new Intl.DisplayNames(intlLocale(user.locale), { type: "currency" });
+  const change = async (defaultCurrency: string) => {
+    setError(null);
+    try {
+      await api("/auth/me", { method: "PATCH", body: { defaultCurrency } });
+      await refresh();
+    } catch (err) {
+      setError(err);
+    }
+  };
+  const list: readonly string[] = (CURRENCIES as readonly string[]).includes(user.defaultCurrency) ? CURRENCIES : [user.defaultCurrency, ...CURRENCIES];
+  return (
+    <label className="mt-4 block max-w-xs" data-default-currency-setting>
+      <span className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300">{t("account.defaultCurrency")}</span>
+      <Select value={user.defaultCurrency} onChange={(e) => void change(e.target.value)} className="w-full py-2">
+        {list.map((c) => (
+          <option key={c} value={c}>
+            {c} · {names.of(c)}
+          </option>
+        ))}
+      </Select>
+      <span className="mt-1 block text-xs text-neutral-500">{t("account.defaultCurrencyHelp")}</span>
+      <ErrorText error={error} />
+    </label>
   );
 }
 

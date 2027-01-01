@@ -147,7 +147,8 @@ async function convertBlock(block: BlockTree, ctx: ConvertContext): Promise<Pros
       return nest(paragraph(inline()), await children());
     case "heading_1":
     case "heading_2":
-    case "heading_3": {
+    case "heading_3":
+    case "heading_4": {
       const level = Number(block.type.slice(-1));
       const heading: ProseMirrorNode = { type: "heading", attrs: { level }, ...(inline().length ? { content: inline() } : {}) };
       if (data.is_toggleable) return [toggle(inline(), await children(), level)];

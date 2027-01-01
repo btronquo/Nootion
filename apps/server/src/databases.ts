@@ -828,7 +828,8 @@ export function assignUniqueIds(db: DbLike, databaseId: string): number {
   return changed.size;
 }
 
-export function defaultConfig(type: PropertyType): PropertyConfig {
+/** The settings a new column starts with; a currency column takes its creator's currency (My account). */
+export function defaultConfig(type: PropertyType, currency = "EUR"): PropertyConfig {
   switch (type) {
     case "select":
     case "multi_select":
@@ -836,7 +837,7 @@ export function defaultConfig(type: PropertyType): PropertyConfig {
     case "status":
       return { options: defaultStatusOptions() };
     case "currency":
-      return { currency: "EUR", decimals: 2 };
+      return { currency, decimals: 2 };
     case "percent":
       return { decimals: 0 };
     default:

@@ -463,6 +463,20 @@
       "when": 1798570361720,
       "tag": "0067_comment_agents",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "6",
+      "when": 1798799877653,
+      "tag": "0068_user_shortcuts",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "6",
+      "when": 1798800570709,
+      "tag": "0069_default_currency",
+      "breakpoints": true
     }
   ]
 }

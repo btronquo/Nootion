@@ -29,8 +29,6 @@ export const OPTION_CLASSES: Record<OptionColor, string> = {
 
 export const colorLabel = (color: OptionColor) => t(`color.${color}` as MessageKey);
 
-export const CURRENCIES = ["EUR", "USD", "GBP", "CHF", "CAD", "JPY"];
-
 export function formatNumber(value: number, prop: DatabaseProperty): string {
   const decimals = prop.config.decimals;
   const opts: Intl.NumberFormatOptions =

@@ -296,6 +296,9 @@ body {
 .nootion-content h3 {
   @apply mt-4 text-xl font-semibold;
 }
+.nootion-content h4 {
+  @apply mt-3 text-lg font-semibold;
+}
 .nootion-content a:not(.page-link):not(.file-attachment):not([data-pdf-block] a):not(.home-widget a):not(.metric-block a):not(.calendar-block a):not(.database-block a) {
   /* As in Notion: the colour of the text around it, with a soft line well under the letters, which darkens on hover.
      No bright blue, which clashed with most themes; a theme still tints links through the text colour. */
@@ -938,6 +941,9 @@ body.nt-marquee-active .drag-handle {
 .nootion-content [data-type="details"][data-level="3"] summary {
   @apply text-xl font-semibold;
 }
+.nootion-content [data-type="details"][data-level="4"] summary {
+  @apply text-lg font-semibold;
+}
 .nootion-content [data-type="details"][data-level="1"] > button {
   @apply mt-2;
 }
@@ -946,6 +952,9 @@ body.nt-marquee-active .drag-handle {
 }
 .nootion-content [data-type="details"][data-level="3"] > button {
   @apply mt-1;
+}
+.nootion-content [data-type="details"][data-level="4"] > button {
+  @apply mt-0.5;
 }
 .nootion-content [data-type="detailsContent"][hidden] {
   display: none;
@@ -1087,6 +1096,9 @@ body.nt-dragging-column * {
 }
 .nootion-content .nested-block:has(> .nested-content > h3:first-child) {
   @apply mt-4;
+}
+.nootion-content .nested-block:has(> .nested-content > h4:first-child) {
+  @apply mt-3;
 }
 /* Folded: only the parent's own block shows. */
 .nootion-content .nested-block.is-collapsed > .nested-content > :not(:first-child) {
@@ -1249,6 +1261,7 @@ body.nt-dragging-over-link .nt-dropcursor {
 .nootion-content h1.is-empty::before,
 .nootion-content h2.is-empty::before,
 .nootion-content h3.is-empty::before,
+.nootion-content h4.is-empty::before,
 .nootion-content summary:has(> br.ProseMirror-trailingBreak:only-child)::before {
   content: attr(data-placeholder);
   @apply pointer-events-none float-left h-0 text-neutral-400;
@@ -1571,7 +1584,8 @@ body.nt-dragging-over-link .nt-dropcursor {
   }
   .nootion-content h1,
   .nootion-content h2,
-  .nootion-content h3 {
+  .nootion-content h3,
+  .nootion-content h4 {
     break-after: avoid;
   }
   .nootion-content thead {

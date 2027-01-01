@@ -1,6 +1,12 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
   ArrowUpDown,
+  ChevronDown,
   ChevronLeft,
   ClipboardList,
   Copy,
@@ -44,6 +50,7 @@ import {
   type ViewSort,
   type ViewType,
   atLeast,
+  libraryIconName,
 } from "@nootion/shared";
 import { Popover } from "./Popover";
 import { NewPropertyPicker, PropertySettings } from "./PropertySettings";
@@ -51,12 +58,15 @@ import { TemplatesMenu } from "./TemplatesMenu";
 import { AutomationsDialog } from "./Automations";
 import { FormDialog } from "./FormDialog";
 import { PropertyIcon } from "./icons";
-import { AddFilterMenu, FilterBar, newFilter, type FilterFocus } from "./Filters";
+import { AddFilterMenu, chipClass, FilterBar, newFilter, type FilterFocus } from "./Filters";
 import { orderedColumns } from "./DatabaseTable";
 import { boardGroupProp } from "./BoardView";
 import type { useDatabaseActions } from "./hooks";
 import { api } from "../lib/api";
 import { askConfirm } from "../lib/confirm";
+import { pageIcon } from "../lib/icons";
+import { libraryIconCss, loadLibraryIcons } from "../lib/libraryIcons";
+import { IconPanel, remember } from "../components/IconPicker";
 
 type Actions = ReturnType<typeof useDatabaseActions>;
 
@@ -68,6 +78,82 @@ const DATE_TYPES = ["date", "created_time", "last_edited_time"];
 export function ViewIcon({ type, size = 14 }: { type: ViewType; size?: number }) {
   const Icon = VIEW_ICONS[type] ?? Table2;
   return <Icon size={size} className="shrink-0" />;
+}
+
+/** A view's tab icon: the one chosen for it (an emoji, an uploaded icon or a library icon), else its layout's. */
+export function ViewTabIcon({ view, size = 14 }: { view: Pick<DatabaseViewInfo, "type" | "config">; size?: number }) {
+  const icon = view.config.icon;
+  const library = libraryIconName(icon);
+  if (library) return <LibraryIcon name={library} size={size} fallback={<ViewIcon type={view.type} size={size} />} />;
+  if (icon)
+    return (
+      <span className="flex shrink-0 items-center justify-center leading-none" style={{ width: size, height: size, fontSize: size }} data-view-icon>
+        {pageIcon(icon)}
+      </span>
+    );
+  return <ViewIcon type={view.type} size={size} />;
+}
+
+/** An icon of the built-in library, drawn in the color of the text once the library is loaded. */
+function LibraryIcon({ name, size, fallback }: { name: string; size: number; fallback: ReactNode }) {
+  const icons = useQuery({ queryKey: ["library-icons"], queryFn: async () => [...(await loadLibraryIcons())], staleTime: Infinity });
+  const body = icons.data?.find(([n]) => n === name)?.[1];
+  // An icon the library no longer has (or a name given over the API): the layout's icon.
+  if (icons.data && !body) return fallback;
+  return (
+    <span
+      aria-hidden
+      data-view-icon
+      className={`shrink-0 ${body ? "bg-current" : ""}`}
+      style={{ width: size, height: size, ...(body ? { mask: `${libraryIconCss(body)} center / contain no-repeat` } : {}) }}
+    />
+  );
+}
+
+/** The views whose bar of filters and sorts this person hid on this device (they still apply). */
+const HIDDEN_BARS_KEY = "nootion-hidden-filter-bars";
+
+function readHiddenBars(): string[] {
+  try {
+    const list: unknown = JSON.parse(localStorage.getItem(HIDDEN_BARS_KEY) ?? "[]");
+    return Array.isArray(list) ? list.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function useHiddenBars(): [Set<string>, (viewId: string, hidden: boolean) => void] {
+  const [hidden, setHidden] = useState(() => new Set(readHiddenBars()));
+  const set = (viewId: string, on: boolean) => {
+    const next = new Set(readHiddenBars());
+    if (on) next.add(viewId);
+    else next.delete(viewId);
+    try {
+      localStorage.setItem(HIDDEN_BARS_KEY, JSON.stringify([...next].slice(-500)));
+    } catch {
+      // Private browsing: hidden until the page is reloaded.
+    }
+    setHidden(next);
+  };
+  return [hidden, set];
+}
+
+/** Where a tab dragged to (x, y) would go among the tabs of `box`: its new index, and the line that shows it. */
+function tabDropPlace(box: HTMLElement, x: number, y: number) {
+  const rects = [...box.querySelectorAll<HTMLElement>("[data-view-tab]")].map((el) => el.getBoundingClientRect());
+  if (!rects.length) return null;
+  // The row of tabs under the pointer (they wrap on wide screens), else the nearest one.
+  const distance = (r: DOMRect) => (y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0);
+  const nearest = Math.min(...rects.map(distance));
+  const row = rects.map((r, i) => ({ r, i })).filter(({ r }) => distance(r) === nearest);
+  const hit = row.find(({ r }) => x < r.left + r.width / 2);
+  const last = row[row.length - 1]!;
+  const ref = hit ? hit.r : last.r;
+  const base = box.getBoundingClientRect();
+  return {
+    index: hit ? hit.i : last.i + 1,
+    line: { left: (hit ? ref.left - 2 : ref.right) - base.left + box.scrollLeft, top: ref.top - base.top + box.scrollTop, height: ref.height },
+  };
 }
 
 const control =
@@ -100,7 +186,10 @@ export function ViewBar({
   search?: string;
   onSearch?: (query: string) => void;
 }) {
-  const [menu, setMenu] = useState<{ kind: "view" | "add" | "filter" | "sort" | "group" | "date" | "props" | "more" | "templates"; anchor: HTMLElement } | null>(null);
+  const [menu, setMenu] = useState<{
+    kind: "view" | "viewIcon" | "add" | "filter" | "sort" | "group" | "date" | "props" | "more" | "templates";
+    anchor: HTMLElement;
+  } | null>(null);
   const close = () => setMenu(null);
   const [automations, setAutomations] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
@@ -113,7 +202,77 @@ export function ViewBar({
   const simpleFilters = config.simpleFilters ?? [];
   const advancedFilters = config.filters ?? [];
   const activeFilters = [...simpleFilters, ...advancedFilters].filter((f) => isActiveFilter(f, data)).length;
-  const sorts = (config.sorts ?? []).filter((s) => data.properties.some((p) => p.id === s.propertyId)).length;
+  const sortList = (config.sorts ?? []).filter((s) => data.properties.some((p) => p.id === s.propertyId));
+  const sorts = sortList.length;
+  // The bar of filters and sorts: a click on Filter or Sort hides it (they still apply, the buttons stay blue).
+  const [hiddenBars, setBarHidden] = useHiddenBars();
+  const barHidden = hiddenBars.has(view.id);
+  const hasBar = !!actions && (simpleFilters.length > 0 || advancedFilters.length > 0 || sorts > 0);
+  const barShown = hasBar && !barHidden;
+  const barToggle = (label: string) => ({
+    title: `${label} · ${barHidden ? t("view.barShow") : t("view.barHide")}`,
+    "aria-expanded": barShown,
+    "data-bar-toggle": "",
+  });
+  // A tab being dragged to a new place.
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const [drag, setDrag] = useState<{ id: string; line: { left: number; top: number; height: number } } | null>(null);
+  const justDragged = useRef(false);
+  const canReorder = editable && !!actions && data.views.length > 1;
+  const reorder = (ids: string[]) => {
+    if (ids.some((id, i) => id !== data.views[i]?.id)) actions?.reorderViews.mutate(ids);
+  };
+  const moveView = (id: string, delta: number) => {
+    const ids = data.views.map((v) => v.id);
+    const from = ids.indexOf(id);
+    const to = Math.max(0, Math.min(ids.length - 1, from + delta));
+    ids.splice(to, 0, ...ids.splice(from, 1));
+    reorder(ids);
+  };
+  const startDrag = (e: ReactPointerEvent, id: string) => {
+    // With the mouse or a pen; on a touch screen the strip of tabs scrolls instead.
+    if (!canReorder || e.button !== 0 || e.pointerType === "touch") return;
+    const x0 = e.clientX;
+    const y0 = e.clientY;
+    const from = data.views.findIndex((v) => v.id === id);
+    let started = false;
+    let to = -1;
+    const move = (ev: PointerEvent) => {
+      if (!started && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return;
+      started = true;
+      const place = tabsRef.current && tabDropPlace(tabsRef.current, ev.clientX, ev.clientY);
+      if (!place) return;
+      to = place.index;
+      setDrag({ id, line: place.line });
+    };
+    const finish = (commit: boolean) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", cancel);
+      window.removeEventListener("keydown", key, true);
+      setDrag(null);
+      if (!started) return;
+      // The click that ends a drag doesn't open the tab.
+      justDragged.current = true;
+      setTimeout(() => (justDragged.current = false), 0);
+      if (!commit || to < 0) return;
+      const ids = data.views.map((v) => v.id);
+      ids.splice(to > from ? to - 1 : to, 0, ...ids.splice(from, 1));
+      reorder(ids);
+    };
+    const up = () => finish(true);
+    const cancel = () => finish(false);
+    const key = (ev: KeyboardEvent) => {
+      if (ev.key !== "Escape" || !started) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      finish(false);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", cancel);
+    window.addEventListener("keydown", key, true);
+  };
   const groupProp = view.type === "board" ? boardGroupProp(data, view) : data.properties.find((p) => p.id === config.groupBy);
   const dateProp = view.type === "calendar" || view.type === "timeline" ? calendarDateProp(data.properties, config.dateProperty) : undefined;
   const tool = (on: boolean) =>
@@ -132,19 +291,36 @@ export function ViewBar({
         role="tablist"
         aria-label={t("view.tabs")}
         data-view-tabs
-        className="flex min-w-0 max-w-full items-center gap-0.5 overflow-x-auto [scrollbar-width:none] sm:flex-wrap sm:overflow-visible"
+        ref={tabsRef}
+        className="relative flex min-w-0 max-w-full items-center gap-0.5 overflow-x-auto [scrollbar-width:none] sm:flex-wrap sm:overflow-visible"
       >
         {data.views.map((v) => (
           <button
             key={v.id}
             role="tab"
             aria-selected={v.id === view.id}
-            onClick={(e) => (v.id === view.id ? editable && setMenu({ kind: "view", anchor: e.currentTarget }) : onSelect(v.id))}
-            className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded px-2 py-1 ${v.id === view.id ? "bg-neutral-100 font-medium text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100" : "text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800"}`}
+            data-view-tab={v.id}
+            title={canReorder ? t("view.dragHint") : undefined}
+            onPointerDown={(e) => startDrag(e, v.id)}
+            onClick={(e) => {
+              if (justDragged.current) return;
+              if (v.id === view.id) {
+                if (editable) setMenu({ kind: "view", anchor: e.currentTarget });
+              } else onSelect(v.id);
+            }}
+            className={`flex shrink-0 select-none items-center gap-1.5 whitespace-nowrap rounded px-2 py-1 ${v.id === view.id ? "bg-neutral-100 font-medium text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100" : "text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800"} ${drag?.id === v.id ? "opacity-50" : ""}`}
           >
-            <ViewIcon type={v.type} /> <span className="max-w-40 truncate">{v.name}</span>
+            <ViewTabIcon view={v} /> <span className="max-w-40 truncate">{v.name}</span>
           </button>
         ))}
+        {drag && (
+          <span
+            aria-hidden
+            data-view-drop-line
+            className="pointer-events-none absolute w-0.5 rounded bg-blue-500"
+            style={{ left: drag.line.left, top: drag.line.top, height: drag.line.height }}
+          />
+        )}
         {editable && (
           <button
             data-print-hide
@@ -181,16 +357,26 @@ export function ViewBar({
             <>
               <button
                 className={tool(activeFilters > 0)}
-                onClick={(e) => setMenu({ kind: "filter", anchor: e.currentTarget })}
+                onClick={(e) => {
+                  if (simpleFilters.length > 0 || advancedFilters.length > 0) return setBarHidden(view.id, !barHidden);
+                  setBarHidden(view.id, false);
+                  setMenu({ kind: "filter", anchor: e.currentTarget });
+                }}
                 {...named(activeFilters > 0 ? `${t("view.filter")} (${activeFilters})` : t("view.filter"))}
+                {...(simpleFilters.length > 0 || advancedFilters.length > 0 ? barToggle(t("view.filter")) : {})}
               >
                 <ListFilter size={14} /> {labels && t("view.filter")}
                 {labels && activeFilters > 0 && ` (${activeFilters})`}
               </button>
               <button
                 className={tool(sorts > 0)}
-                onClick={(e) => setMenu({ kind: "sort", anchor: e.currentTarget })}
+                onClick={(e) => {
+                  if (sorts > 0) return setBarHidden(view.id, !barHidden);
+                  setBarHidden(view.id, false);
+                  setMenu({ kind: "sort", anchor: e.currentTarget });
+                }}
                 {...named(sorts > 0 ? `${t("view.sort")} (${sorts})` : t("view.sort"))}
+                {...(sorts > 0 ? barToggle(t("view.sort")) : {})}
               >
                 <ArrowUpDown size={14} /> {labels && t("view.sort")}
                 {labels && sorts > 0 && ` (${sorts})`}
@@ -273,8 +459,33 @@ export function ViewBar({
 
       {menu?.kind === "view" && actions && (
         <Popover anchor={menu.anchor} onClose={close} width={240}>
-          <ViewMenu view={view} canDelete={data.views.length > 1} actions={actions} onDuplicated={onSelect} onClose={close} />
+          <ViewMenu
+            view={view}
+            canDelete={data.views.length > 1}
+            actions={actions}
+            onDuplicated={onSelect}
+            onClose={close}
+            onPickIcon={() => setMenu({ kind: "viewIcon", anchor: menu.anchor })}
+            onMove={canReorder ? (delta) => moveView(view.id, delta) : undefined}
+            index={data.views.findIndex((v) => v.id === view.id)}
+            count={data.views.length}
+          />
         </Popover>
+      )}
+      {menu?.kind === "viewIcon" && actions && (
+        <IconPanel
+          anchor={menu.anchor}
+          hasIcon={!!config.icon}
+          library
+          removeLabel={t("view.iconRemove")}
+          onClose={close}
+          onPick={(icon) => {
+            // Library icons can't be page icons: they stay out of the recent ones that the page picker shows too.
+            if (icon && !libraryIconName(icon)) remember(icon);
+            save({ icon: icon ?? undefined });
+            close();
+          }}
+        />
       )}
       {menu?.kind === "add" && actions && (
         <Popover anchor={menu.anchor} onClose={close} width={200}>
@@ -315,8 +526,39 @@ export function ViewBar({
           }}
         />
       )}
-      {actions && (simpleFilters.length > 0 || advancedFilters.length > 0) && (
-        <FilterBar data={data} config={config} editable={editable} onChange={save} focus={filterFocus} setFocus={setFilterFocus} />
+      {barShown && (
+        <FilterBar
+          data={data}
+          config={config}
+          editable={editable}
+          onChange={save}
+          focus={filterFocus}
+          setFocus={setFilterFocus}
+          leading={
+            sorts > 0 && (
+              <button
+                disabled={!editable}
+                className={chipClass(true)}
+                onClick={(e) => setMenu({ kind: "sort", anchor: e.currentTarget })}
+                aria-label={t("view.sort")}
+                data-sort-chip
+              >
+                {sorts === 1 ? (
+                  <>
+                    {sortList[0]!.direction === "asc" ? <ArrowUp size={13} /> : <ArrowDown size={13} />}
+                    <span className="truncate">{data.properties.find((p) => p.id === sortList[0]!.propertyId)?.name}</span>
+                  </>
+                ) : (
+                  <>
+                    <ArrowUpDown size={13} />
+                    <span className="truncate">{t("sort.chip", { count: sorts })}</span>
+                  </>
+                )}
+                <ChevronDown size={12} className="shrink-0 opacity-60" />
+              </button>
+            )
+          }
+        />
       )}
       {menu?.kind === "sort" && (
         <Popover anchor={menu.anchor} onClose={close} width={380}>
@@ -336,7 +578,7 @@ export function ViewBar({
               .filter((p) => canGroupBy(p.type))
               .map((p) => (
                 <button key={p.id} className={menuItem} onClick={() => (save({ groupBy: p.id, collapsedGroups: [] }), close())}>
-                  <PropertyIcon type={p.type} /> <span className="truncate">{p.name}</span>
+                  <PropertyIcon type={p.type} currency={p.config.currency} /> <span className="truncate">{p.name}</span>
                   {groupProp?.id === p.id && <span className="ml-auto text-blue-600">✓</span>}
                 </button>
               ))}
@@ -350,7 +592,7 @@ export function ViewBar({
             .filter((p) => DATE_TYPES.includes(p.type))
             .map((p) => (
               <button key={p.id} className={menuItem} onClick={() => (save({ dateProperty: p.id }), close())}>
-                <PropertyIcon type={p.type} /> <span className="truncate">{p.name}</span>
+                <PropertyIcon type={p.type} currency={p.config.currency} /> <span className="truncate">{p.name}</span>
                 {dateProp?.id === p.id && <span className="ml-auto text-blue-600">✓</span>}
               </button>
             ))}
@@ -530,7 +772,7 @@ function PropertiesMenu({
         {title && actions && (
           <div className="flex items-center">
             <button className={menuItem} onClick={() => setPanel({ propId: title.id })}>
-              <PropertyIcon type={title.type} /> <span className="truncate">{title.name}</span>
+              <PropertyIcon type={title.type} currency={title.config.currency} /> <span className="truncate">{title.name}</span>
             </button>
             {settings(title)}
           </div>
@@ -540,7 +782,7 @@ function PropertiesMenu({
           .map((c) => (
             <div key={c.prop.id} className="flex items-center">
               <button className={menuItem} onClick={() => setHidden(c.prop.id, !c.col.hidden)}>
-                <PropertyIcon type={c.prop.type} /> <span className="truncate">{c.prop.name}</span>
+                <PropertyIcon type={c.prop.type} currency={c.prop.config.currency} /> <span className="truncate">{c.prop.name}</span>
                 <span className="ml-auto text-neutral-400" aria-label={c.col.hidden ? t("view.hidden") : t("view.shown")}>
                   {c.col.hidden ? <EyeOff size={14} /> : <Eye size={14} />}
                 </span>
@@ -566,26 +808,51 @@ function ViewMenu({
   actions,
   onDuplicated,
   onClose,
+  onPickIcon,
+  onMove,
+  index,
+  count,
 }: {
   view: DatabaseViewInfo;
   canDelete: boolean;
   actions: Actions;
   onDuplicated: (id: string) => void;
   onClose: () => void;
+  /** Opens the icon picker of the view's tab. */
+  onPickIcon: () => void;
+  /** Present: moves the tab one place to the left (-1) or to the right (1). */
+  onMove?: (delta: number) => void;
+  index: number;
+  count: number;
 }) {
   const [name, setName] = useState(view.name);
   const rename = () => name.trim() && name.trim() !== view.name && actions.updateView.mutate({ viewId: view.id, name: name.trim() });
   return (
     <div>
-      <input
-        autoFocus
-        aria-label={t("view.name")}
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        onBlur={rename}
-        onKeyDown={(e) => e.key === "Enter" && (rename(), onClose())}
-        className={`${control} mb-1 w-full`}
-      />
+      <div className="mb-1 flex items-center gap-1">
+        <button
+          type="button"
+          className={`${control} flex h-[30px] w-[30px] shrink-0 items-center justify-center text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800`}
+          onClick={() => {
+            rename();
+            onPickIcon();
+          }}
+          aria-label={t("view.iconChoose")}
+          title={t("view.iconChoose")}
+          data-view-icon-button
+        >
+          <ViewTabIcon view={view} size={16} />
+        </button>
+        <input
+          autoFocus
+          aria-label={t("view.name")}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onBlur={rename}
+          onKeyDown={(e) => e.key === "Enter" && (rename(), onClose())}
+          className={`${control} min-w-0 flex-1`}
+        />
+      </div>
       <div className="px-2 py-1 text-xs text-neutral-500">{t("view.layout")}</div>
       {VIEW_TYPES.map((type) => (
         <button key={type} className={menuItem} onClick={() => actions.updateView.mutate({ viewId: view.id, type })}>
@@ -604,6 +871,16 @@ function ViewMenu({
       >
         <Copy size={14} /> {t("view.duplicate")}
       </button>
+      {onMove && index > 0 && (
+        <button className={menuItem} onClick={() => onMove(-1)} data-view-move-left>
+          <ArrowLeft size={14} /> {t("view.moveLeft")}
+        </button>
+      )}
+      {onMove && index < count - 1 && (
+        <button className={menuItem} onClick={() => onMove(1)} data-view-move-right>
+          <ArrowRight size={14} /> {t("view.moveRight")}
+        </button>
+      )}
       {canDelete && (
         <button
           className={`${menuItem} text-red-600`}

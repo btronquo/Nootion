@@ -197,7 +197,7 @@ function element(el: HTMLElement, marks: Mark[], o: HtmlInOptions): ProseMirrorN
     case "h5":
     case "h6": {
       const content = toInline(children());
-      return [{ type: "heading", attrs: { level: Math.min(3, Number(tag[1])) }, ...(content.length ? { content } : {}) }];
+      return [{ type: "heading", attrs: { level: Math.min(4, Number(tag[1])) }, ...(content.length ? { content } : {}) }];
     }
     case "ul":
     case "ol":

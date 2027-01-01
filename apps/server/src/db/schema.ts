@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { blob, index, type AnySQLiteColumn, integer, primaryKey, sqliteTable, sqliteView, text, uniqueIndex } from "drizzle-orm/sqlite-core";
-import type { CoverCredit, CustomTheme, DatabaseFormConfig, PdfHighlightColor, PdfRect } from "@nootion/shared";
+import type { CoverCredit, CustomTheme, DatabaseFormConfig, PdfHighlightColor, PdfRect, ShortcutId } from "@nootion/shared";
 
 const createdAt = () =>
   integer("created_at", { mode: "timestamp_ms" })
@@ -42,6 +42,10 @@ export const users = sqliteTable(
     nameNewPages: integer("name_new_pages", { mode: "boolean" }).notNull().default(true),
     // The pages and database rows this person creates start full width; off until they turn it on.
     fullWidthPages: integer("full_width_pages", { mode: "boolean" }).notNull().default(false),
+    // The app-wide keyboard shortcuts this person changed, by action ("search": "Mod+P"); "" turns one off.
+    shortcuts: text("shortcuts", { mode: "json" }).$type<Partial<Record<ShortcutId, string>>>().notNull().default({}),
+    // The currency of the currency columns this person creates (ISO 4217).
+    defaultCurrency: text("default_currency").notNull().default("EUR"),
     // How the properties of database rows opened as pages show for this person, unless a page chooses for everyone.
     pageProperties: text("page_properties", { enum: ["shown", "collapsed", "hidden"] })
       .notNull()

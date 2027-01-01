@@ -52,9 +52,40 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   removing anything. Several ticked rows can get a template at once from the selection bar. The template only fills
   empty cells: values, titles, icons and covers already set are kept. Locked rows and rows that can only be read are
   skipped.
+- The app-wide keyboard shortcuts can be changed (My account › Shortcuts): search and commands (Ctrl+K), showing or
+  hiding the sidebar (Ctrl+\\), today's note (Ctrl+Alt+J) and quick capture (Ctrl+Alt+N). Click a shortcut and press
+  the new keys, Delete removes it, and the arrow puts the default back. They are kept with the account, so they follow
+  you on every computer, and the menus and tips show yours. Ctrl+P can replace Ctrl+K, as in other tools; the
+  editor's own shortcuts (Ctrl+B, Ctrl+Z…) can't be taken.
+- Search finds an exact phrase between double quotes: `"tarte aux pommes"` only finds pages where those words follow
+  each other, in that order, while `tarte pommes` still finds every page with both words. A quote left open while
+  typing already searches the phrase; curly and « » quotes work too. This also applies to the search of mini-sites.
+- The Favorites, the spaces and "Shared with me" in the sidebar fold and unfold with a click on their name, and stay
+  that way on this device.
+- Databases: view tabs can be dragged to a new place, and each view can have its own icon (an emoji, a library icon or
+  an uploaded one), chosen beside its name in the tab's menu, which also has *Move left* and *Move right*. Over the
+  API, `PUT /api/databases/:id/views/order` puts the views in a new order.
+- Databases: a click on Filter or Sort hides the bar of filters and sorts under the tabs, and shows it again, without
+  turning them off; the buttons stay blue while they apply. The view's sorts show as a chip in that bar.
+- My account › Language › **Default currency**: the currency columns you create start in that currency, instead of
+  the euro. Currency columns can pick among 25 currencies.
+- A fourth level of headings, *Smallest heading*: from the "/" menu, `####` followed by a space, Ctrl+Alt+4, or a block's
+  "Turn into" menu, with a toggle heading 4 too. Markdown and HTML brought in (imports from other tools, the API, MCP)
+  keep their fourth-level headings, where they became level 3, and deeper ones become level 4.
+- Several selected blocks can be turned into another kind at once: the menu of their handle now offers "Turn into",
+  for text, headings, lists, quotes, callouts or code, in one step that Ctrl+Z undoes. Made into a list, they become
+  the items of one list; each keeps its colour and its links, and they stay selected.
+- A database inside a page can be turned into a simple table, from its block's menu (**Turn into simple table**): a
+  header line with the column names, then a line per row with the text of its cells, in the order and with the columns
+  of the view shown. It is confirmed first, since views, filters, column types and the content of each row's page
+  don't come along, and the database goes to the trash, where it can be restored. A linked view becomes a table too,
+  but leaves its database where it is.
 
 ### Fixed
 
+- The icon of a currency column follows its currency ($, £, ¥…) instead of always showing €.
+- Text highlighted across several lines no longer jumps back to one line when the handle (⋮⋮) of one of them is
+  clicked: the blocks it covers become selected, and the menu acts on all of them.
 - The side panel, where a database row opens beside its page, comes back where you left it too (#131): going back or
   forward, from one row to another, after a reload and when changing tabs in the tab bar. It came back at the top. A row
   you open from its database still starts at the top.

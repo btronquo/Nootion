@@ -11,6 +11,7 @@ import {
   moveRowInput,
   updatePropertyInput,
   updateViewInput,
+  reorderViewsInput,
   createViewInput,
   STRUCTURAL_TYPES,
   renameFormulaReference,
@@ -308,7 +309,7 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
     const input = parseBody(createPropertyInput, req.body);
     const { page: database } = requireDatabase(db, user.id, req.params.id, "editor", { structure: true });
     const config: PropertyConfig = {
-      ...defaultConfig(input.type),
+      ...defaultConfig(input.type, user.defaultCurrency),
       ...input.config,
     };
     delete config.twinPropertyId;
@@ -432,7 +433,7 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
         const current = rows.map((r) => toRow(r, properties).values[prop.id]);
         const target = input.type as PropertyType;
         const { values, config } = convertColumn(current, prop, target, {
-          ...defaultConfig(target),
+          ...defaultConfig(target, user.defaultCurrency),
           ...(input.config ?? {}),
         });
         rows.forEach((r, i) => {
@@ -988,6 +989,28 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
     const views = db.select({ id: databaseViews.id }).from(databaseViews).where(viewScope(req.params.id, owner)).all();
     if (views.length === 1) throw new HttpError(400, "last_view", t("error.lastView"));
     db.delete(databaseViews).where(eq(databaseViews.id, req.params.viewId)).run();
+    return { ok: true };
+  });
+
+  // Puts the view tabs in a new order (dragged in the tab bar): the views of the database, or of one linked view.
+  app.put<{ Params: { id: string } }>("/:id/views/order", async (req) => {
+    const user = requireUser(req);
+    const input = parseBody(reorderViewsInput, req.body);
+    const first = db
+      .select()
+      .from(databaseViews)
+      .where(and(eq(databaseViews.id, input.viewIds[0]!), eq(databaseViews.databaseId, req.params.id)))
+      .get();
+    const owner = ownerOf(first);
+    requireViewEditor(db, user.id, req.params.id, owner);
+    if (!first) throw notFound();
+    const ids = db.select({ id: databaseViews.id }).from(databaseViews).where(viewScope(req.params.id, owner)).all().map((v) => v.id);
+    const given = new Set(input.viewIds);
+    if (given.size !== input.viewIds.length || given.size !== ids.length || ids.some((id) => !given.has(id)))
+      throw new HttpError(400, "view_order", t("error.viewOrder"));
+    db.transaction((tx) => {
+      input.viewIds.forEach((id, position) => tx.update(databaseViews).set({ position }).where(eq(databaseViews.id, id)).run());
+    });
     return { ok: true };
   });
 

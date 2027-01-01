@@ -19,6 +19,7 @@ import {
   Heading1,
   Heading2,
   Heading3,
+  Heading4,
   Lightbulb,
   Link,
   List,
@@ -36,6 +37,7 @@ import {
   Scissors,
   Unlink,
   SmilePlus,
+  Table,
 } from "lucide-react";
 import { OPTION_COLORS, TASK_REPEAT_CHOICES, blockAttachmentId, parseTaskRepeat, t, type MessageKey, type OptionColor } from "@nootion/shared";
 import { Popover } from "../database/Popover";
@@ -44,14 +46,27 @@ import { editedLabel } from "../components/EditedAt";
 import { copyText } from "../lib/browser";
 import { deleteFile } from "../lib/deleteFile";
 import { openCalloutIcon } from "./CalloutIconMenu";
-import { canTurnInto, currentKind, deleteBlock, duplicateBlock, moveBlock, stillThere, turnInto, type Block, type TurnInto } from "./blockActions";
+import {
+  canTurnInto,
+  currentKind,
+  currentKindOf,
+  deleteBlock,
+  duplicateBlock,
+  moveBlock,
+  stillThere,
+  turnInto,
+  turnIntoBlocks,
+  type Block,
+  type TurnInto,
+} from "./blockActions";
 import { canColor, ensureBlockId, lastEdit, setBlockColor, type BlockColor } from "./blockAttrs";
 import { setTaskRepeat, taskRepeatLabel } from "./taskRepeat";
 import { TaskRepeatDialog } from "./TaskRepeatDialog";
 import { canTurnIntoSynced, copySyncedBlock, turnIntoSynced, unsyncBlock } from "./syncedBlock";
-import { blockRange, blocksIn, deleteRange, duplicateRange, extendTo, moveRange, selectBlocks, type BlockRange } from "./blockSelection";
+import { blockRange, blocksIn, deleteRange, duplicateRange, extendTo, moveRange, selectBlocks, textSelectionBlocks, type BlockRange } from "./blockSelection";
 import { NESTED } from "./nestedBlock";
 import { firstLineIsBlock, toggleTitleIsBlock } from "./handleTargets";
+import { turnIntoSimpleTable } from "../database/turnIntoSimpleTable";
 
 /**
  * The handles shown left of the block under the mouse, as in Notion: "+" adds a block below it (the "/" menu opens),
@@ -119,8 +134,12 @@ export function BlockHandle({
       editor.view.focus();
       return;
     }
+    // Text highlighted across several blocks, this one among them: they become selected blocks, and the menu acts on
+    // all of them (it selected this block alone, and the highlight jumped back to it).
+    const across = blockRange(sel) ? null : textSelectionBlocks(editor.state.doc, sel);
+    if (across && block.pos + block.node.nodeSize > across.from && block.pos < across.to) editor.view.dispatch(editor.state.tr.setSelection(across));
     // One of several selected blocks: the menu acts on all of them.
-    const range = blockRange(sel);
+    const range = blockRange(editor.state.selection);
     const group =
       range && block.pos >= range.from && block.pos + block.node.nodeSize <= range.to && blocksIn(editor.state.doc, range).length > 1 ? range : undefined;
     // Not focused: the menu's search takes the keys (the editor's focus would come back a frame later).
@@ -291,6 +310,7 @@ const KINDS: { kind: TurnInto; label: () => string; icon: ReactNode; keywords: s
   { kind: "h1", label: () => t("command.h1"), icon: <Heading1 size={16} />, keywords: "heading 1 h1 title" },
   { kind: "h2", label: () => t("command.h2"), icon: <Heading2 size={16} />, keywords: "heading 2 h2 title" },
   { kind: "h3", label: () => t("command.h3"), icon: <Heading3 size={16} />, keywords: "heading 3 h3 title" },
+  { kind: "h4", label: () => t("command.h4"), icon: <Heading4 size={16} />, keywords: "heading 4 h4 title" },
   { kind: "bulletList", label: () => t("command.bullets"), icon: <List size={16} />, keywords: "bullet list ul" },
   { kind: "orderedList", label: () => t("command.numbers"), icon: <ListOrdered size={16} />, keywords: "numbered list ordered ol" },
   { kind: "taskList", label: () => t("command.todo"), icon: <CheckSquare size={16} />, keywords: "to-do list todo task checkbox" },
@@ -368,19 +388,20 @@ function BlockMenu({
   const open = (which: Sub) => () => (setSub(which), setActive(0), setQuery(""));
   // A parent: its kind, color and link are those of its own first block (its children keep theirs).
   const own = ownBlock(block);
-  const kind = currentKind(own);
+  // Of several blocks: those made of text (a parent's own first block), which all change at once.
+  const turnable = group ? blocksIn(editor.state.doc, group).map(ownBlock).filter(canTurnInto) : canTurnInto(own) ? [own] : [];
+  const kind = group ? currentKindOf(turnable) : currentKind(own);
   const fileId = group ? null : blockAttachmentId(own.node);
-  const kinds: Action[] =
-    !group && canTurnInto(own)
-      ? KINDS.map((k) => ({
-          id: `into-${k.kind}`,
-          label: k.label(),
-          icon: k.icon,
-          keywords: k.keywords,
-          checked: kind === k.kind,
-          run: act(() => turnInto(editor, own, k.kind)),
-        }))
-      : [];
+  const kinds: Action[] = turnable.length
+    ? KINDS.map((k) => ({
+        id: `into-${k.kind}`,
+        label: k.label(),
+        icon: k.icon,
+        keywords: k.keywords,
+        checked: kind === k.kind,
+        run: act(() => (group ? turnIntoBlocks(editor, turnable, k.kind) : turnInto(editor, own, k.kind))),
+      }))
+    : [];
   const color = (own.node.attrs.color as BlockColor | null) ?? null;
   // Of several blocks: those that take a color (a parent's own first block).
   const colored = group
@@ -459,6 +480,7 @@ function BlockMenu({
       document.execCommand(command);
     });
   const groupActions: Action[] = [
+    ...(kinds.length ? [{ id: "turn", label: t("block.turnInto"), icon: <Repeat2 size={16} />, sub: "turn" as const, run: open("turn") }] : []),
     ...(colors.length ? [{ id: "color", label: t("block.color"), icon: <Palette size={16} />, sub: "color" as const, run: open("color") }] : []),
     { id: "copy", label: t("block.copy"), icon: <ClipboardCopy size={16} />, keys: `${mod}C`, run: clipboard("copy") },
     { id: "cut", label: t("block.cut"), icon: <Scissors size={16} />, keys: `${mod}X`, run: clipboard("cut") },
@@ -479,6 +501,18 @@ function BlockMenu({
     ? groupActions
     : [
         ...(kinds.length ? [{ id: "turn", label: t("block.turnInto"), icon: <Repeat2 size={16} />, sub: "turn" as const, run: open("turn") }] : []),
+        // A database (or a linked view of one): its rows become an ordinary table of the page.
+        ...(block.node.type.name === "databaseBlock" && block.node.attrs.pageId
+          ? [
+              {
+                id: "simple-table",
+                label: t("block.simpleTable"),
+                icon: <Table size={16} />,
+                keywords: "simple table database",
+                run: act(() => void turnIntoSimpleTable(editor, block, pageId).catch((err: Error) => alert(`${t("block.simpleTableFailed")} ${err.message}`))),
+              },
+            ]
+          : []),
         ...(colors.length ? [{ id: "color", label: t("block.color"), icon: <Palette size={16} />, sub: "color" as const, run: open("color") }] : []),
         ...(calloutPos !== null
           ? [{ id: "callout-icon", label: t("icon.change"), icon: <SmilePlus size={16} />, run: act(() => openCalloutIcon(editor, calloutPos)) }]
