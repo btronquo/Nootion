@@ -417,7 +417,7 @@ export const fr: Messages = {
   "block.simpleTableConfirm": "Transformer « {title} » en tableau simple ?\n\nChaque ligne devient une ligne du tableau, avec le texte de ses cellules. Les vues, les filtres, les types de colonnes et le contenu de la page de chaque ligne sont perdus.\n\nLa base va dans la corbeille, d'où vous pourrez la restaurer.",
   "block.simpleTableConfirmKeep": "Transformer « {title} » en tableau simple ?\n\nChaque ligne devient une ligne du tableau, avec le texte de ses cellules. Les vues et les filtres de ce bloc sont perdus.\n\nLa base elle-même reste en place.",
   "block.simpleTableFailed": "La base n'a pas pu être transformée en tableau :",
-  "blockRef.citedIn": { one: "Cité dans {count} page", other: "Cité dans {count} pages" },
+  "blockRef.citations": { one: "Cité une fois", other: "Cité {count} fois" },
   "blockRef.in": "Dans « {page} »",
   "blockRef.kind.audio": "Son",
   "blockRef.kind.database": "Base de données",

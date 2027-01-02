@@ -43,7 +43,7 @@ import { pageRoutes } from "./routes/pages.js";
 import { commentRoutes } from "./routes/comments.js";
 import { syncedBlockRoutes } from "./routes/synced-blocks.js";
 import { blockRoutes } from "./routes/blocks.js";
-import { renewCopiedBlockIds } from "./block-links.js";
+import { createBlockIndexer, renewCopiedBlockIds } from "./block-links.js";
 import { automationRoutes } from "./routes/automations.js";
 import { createAutomations, type Automations } from "./automations.js";
 import { createRecurrences, type Recurrences } from "./recurrences.js";
@@ -206,6 +206,10 @@ export async function buildApp(opts: {
   const searchIndexer = createSearchIndexer(opts.db, app.log);
   app.addHook("onReady", async () => searchIndexer.wake());
   app.addHook("onClose", async () => searchIndexer.stop());
+  // Reads which page holds each block, and which blocks pages cite, as their content changes (links to blocks).
+  const blockIndexer = createBlockIndexer(opts.db, app.log);
+  app.addHook("onReady", async () => blockIndexer.wake());
+  app.addHook("onClose", async () => blockIndexer.stop());
   // Reads the to-dos of pages for "Tasks", as their content changes.
   const taskIndexer = createTaskIndexer(opts.db, app.log);
   app.addHook("onReady", async () => taskIndexer.wake());

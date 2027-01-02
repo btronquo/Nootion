@@ -414,7 +414,7 @@ export const en = {
   "block.simpleTableConfirm": "Turn “{title}” into a simple table?\n\nEach row becomes a line of the table, with the text of its cells. Views, filters, column types and the content of each row's page are lost.\n\nThe database goes to the trash, where you can restore it.",
   "block.simpleTableConfirmKeep": "Turn “{title}” into a simple table?\n\nEach row becomes a line of the table, with the text of its cells. This block's views and filters are lost.\n\nThe database itself stays where it is.",
   "block.simpleTableFailed": "The database could not be turned into a table:",
-  "blockRef.citedIn": { one: "Cited in {count} page", other: "Cited in {count} pages" },
+  "blockRef.citations": { one: "Cited once", other: "Cited {count} times" },
   "blockRef.in": "In “{page}”",
   "blockRef.kind.audio": "Audio",
   "blockRef.kind.database": "Database",

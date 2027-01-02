@@ -112,4 +112,73 @@ describe("blocks cited elsewhere", () => {
     const seen = (await alice.get(`/api/pages/${source}/block-references`)).json().blocks as Record<string, { title: string }[]>;
     expect(seen["blk-2"]!.map((p) => p.title)).toEqual(["Notes B"]);
   });
+
+  it("count each citation, with its rank in the page to go to it", async () => {
+    const source = await boris.createPage(ws, "Source");
+    const notes = await boris.createPage(ws, "Notes");
+    await write(source, [para("Idée", "blk-1")]);
+    const link = (t: string) => ({ type: "text", text: t, marks: [{ type: "link", attrs: { href: `http://localhost:3000/page/${source}#block-blk-1` } }] });
+    const bold = (t: string) => ({ ...link(t), marks: [...link(t).marks, { type: "bold" }] });
+    await write(notes, [
+      { type: "paragraph", content: [text("un "), ref("blk-1", source)] },
+      // A link over two pieces of text counts once.
+      { type: "paragraph", content: [link("deux "), bold("fois")] },
+      { type: "paragraph", content: [text("trois "), ref("blk-1", source)] },
+    ]);
+    const blocks = (await boris.get(`/api/pages/${source}/block-references`)).json().blocks as Record<
+      string,
+      { title: string; excerpt: string; index: number }[]
+    >;
+    expect(blocks["blk-1"]!.map((c) => [c.title, c.index, c.excerpt])).toEqual([
+      ["Notes", 0, "un"],
+      ["Notes", 1, "deux fois"],
+      ["Notes", 2, "trois"],
+    ]);
+    const { blockCitations, blockPlaces } = await import("../src/db/schema.js");
+    expect(app.db.select().from(blockCitations).all()).toEqual([{ pageId: notes, targetId: "blk-1", count: 3 }]);
+    expect(app.db.select().from(blockPlaces).all()).toEqual([{ blockId: "blk-1", pageId: source }]);
+    await write(notes, [para("plus rien")]);
+    expect((await boris.get(`/api/pages/${source}/block-references`)).json().blocks).toEqual({});
+  });
+});
+
+describe("old links to a moved block", () => {
+  const moveAway = async (from: string, to: string) => {
+    await boris.post(`/api/pages/${to}/content`, { content: { type: "doc", content: [para("Idée", "blk-m")] }, movedFrom: from });
+    await write(from, [para("vide")]);
+  };
+  const place = (c: Client, hint: string) => c.get(`/api/blocks/blk-m/place?page=${hint}`);
+
+  it("still lead to it when its first page is in the trash, or deleted for good", async () => {
+    const first = await boris.createPage(ws, "Première");
+    const now = await boris.createPage(ws, "Maintenant");
+    await write(first, [para("Idée", "blk-m")]);
+    await moveAway(first, now);
+    await boris.delete(`/api/pages/${first}`);
+    expect((await place(boris, first)).json()).toEqual({ pageId: now, blockId: "blk-m" });
+    const { pages } = await import("../src/db/schema.js");
+    const { eq } = await import("drizzle-orm");
+    app.db.delete(pages).where(eq(pages.id, first)).run();
+    expect((await place(boris, first)).json()).toEqual({ pageId: now, blockId: "blk-m" });
+  });
+
+  it("lead to it for someone who can't read its first page but can read the one it is in now", async () => {
+    const first = await boris.createPage(ws, "Privée");
+    const now = await boris.createPage(ws, "Partagée");
+    await write(first, [para("Idée", "blk-m")]);
+    await moveAway(first, now);
+    const alice = await inviteUser(app, boris, { name: "Alice", email: "alice@example.com", password: "motdepasse-alice" });
+    expect((await place(alice, first)).statusCode).toBe(404);
+    await boris.put(`/api/pages/${now}/shares`, { userId: await alice.id(), role: "viewer" });
+    expect((await place(alice, first)).json()).toEqual({ pageId: now, blockId: "blk-m" });
+    // Its preview too; its first page's title is never told.
+    expect((await alice.get(`/api/blocks/blk-m/preview?page=${first}`)).json().block.pageTitle).toBe("Partagée");
+  });
+
+  it("say nothing when the block itself is in the trash", async () => {
+    const first = await boris.createPage(ws, "A");
+    await write(first, [para("Idée", "blk-m")]);
+    await boris.delete(`/api/pages/${first}`);
+    expect((await place(boris, first)).statusCode).toBe(404);
+  });
 });

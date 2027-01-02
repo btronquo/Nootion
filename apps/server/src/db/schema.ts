@@ -1181,3 +1181,33 @@ export const blockRenames = sqliteTable(
 export const contentChores = sqliteTable("content_chores", {
   name: text("name").primaryKey(),
 });
+
+/** Which page holds each block that has an id (links to blocks find it here): filled from the content (block-links.ts). */
+export const blockPlaces = sqliteTable(
+  "block_places",
+  {
+    blockId: text("block_id").notNull(),
+    pageId: text("page_id")
+      .notNull()
+      .references(() => pages.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.blockId, t.pageId] }), index("block_places_page_idx").on(t.pageId)],
+);
+
+/** The blocks a page cites (references, and text links to "#block-…"), and how many times. */
+export const blockCitations = sqliteTable(
+  "block_citations",
+  {
+    pageId: text("page_id")
+      .notNull()
+      .references(() => pages.id, { onDelete: "cascade" }),
+    targetId: text("target_id").notNull(),
+    count: integer("count").notNull().default(1),
+  },
+  (t) => [primaryKey({ columns: [t.pageId, t.targetId] }), index("block_citations_target_idx").on(t.targetId)],
+);
+
+/** Pages whose blocks and citations to read again: filled by triggers, whatever wrote their content. */
+export const blockIndexStale = sqliteTable("block_index_stale", {
+  pageId: text("page_id").primaryKey(),
+});
