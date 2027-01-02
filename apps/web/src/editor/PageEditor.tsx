@@ -39,7 +39,7 @@ import { BlockSelection, BlockSelectionKeys, blockRange } from "./blockSelection
 import { SelectionSync } from "./selectionSync";
 import { MoveToPage } from "./moveToPage";
 import { BlockFlash, EditTracking, findBlockById, findTaskByRank, flashBlock } from "./blockAttrs";
-import { BlockReferenceBadges, setBlockReferenceCounts } from "./blockReferences";
+import { BlockReferenceBadges, citationAt, setBlockReferenceCounts } from "./blockReferences";
 import { BlockReferencesPopover } from "./BlockReferencesPopover";
 import { useIsTouch } from "../lib/mobile";
 import type { CommentThread } from "@nootion/shared";
@@ -334,7 +334,13 @@ function CollabEditor({
   useEffect(() => {
     const id = /^#block-([\w-]+)$/.exec(hash)?.[1];
     const task = /^#task-(\d+)$/.exec(hash)?.[1];
-    if (!editor || !synced || (!id && task === undefined)) return;
+    // A citation of a block ("#cite-<block>-<rank>"), from the list of pages citing it.
+    const cite = /^#cite-([\w-]+)-(\d+)$/.exec(hash);
+    if (!editor || !synced || (!id && task === undefined && !cite)) return;
+    if (cite) {
+      const at = citationAt(editor.state.doc, cite[1]!, Number(cite[2]));
+      return at === null ? undefined : flashBlock(editor, at);
+    }
     const pos = id ? findBlockById(editor.state.doc, id) : findTaskByRank(editor.state.doc, Number(task));
     if (pos !== null) return flashBlock(editor, pos);
     if (!id) return;
@@ -420,7 +426,7 @@ function CollabEditor({
         ) : null}
       </div>
       {citing && references.data?.[citing.blockId] && (
-        <BlockReferencesPopover anchor={citing.anchor} pages={references.data[citing.blockId]!} onClose={() => setCiting(null)} />
+        <BlockReferencesPopover anchor={citing.anchor} blockId={citing.blockId} citations={references.data[citing.blockId]!} onClose={() => setCiting(null)} />
       )}
       {/* On touch screens, formatting is in the bar above the keyboard, away from the system's selection menu. */}
       {editor && canEdit && !touch && (

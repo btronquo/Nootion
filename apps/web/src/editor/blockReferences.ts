@@ -113,8 +113,8 @@ function badges(state: EditorState, counts: Record<string, number>, open: (block
           button.className = `block-refs-badge${at.inline ? "" : " block-refs-badge-block"}`;
           button.contentEditable = "false";
           button.dataset.blockRefs = id;
-          button.title = t("blockRef.citedIn", { count });
-          button.setAttribute("aria-label", t("blockRef.citedIn", { count }));
+          button.title = t("blockRef.citations", { count });
+          button.setAttribute("aria-label", t("blockRef.citations", { count }));
           button.textContent = `↩ ${count}`;
           button.addEventListener("mousedown", (e) => e.preventDefault());
           button.addEventListener("click", (e) => {
@@ -169,4 +169,35 @@ export const BlockReferenceBadges = Extension.create<object, BlockReferenceStora
 /** Shows the counts of the page's blocks cited elsewhere. */
 export function setBlockReferenceCounts(view: EditorView, counts: Record<string, number>) {
   view.dispatch(view.state.tr.setMeta(blockReferencesKey, counts).setMeta("addToHistory", false));
+}
+
+const LINKED_BLOCK = /#block-([\w-]+)$/;
+
+/**
+ * Where the `rank`-th citation of a block is in the page (0 for the first): the position of the block of text holding
+ * it. Citations are counted as the server counts them (citationsIn): references, and links to the block, a link over
+ * several pieces of text counting once.
+ */
+export function citationAt(doc: PMNode, target: string, rank: number): number | null {
+  let seen = 0;
+  let found: number | null = null;
+  const walk = (node: PMNode, nodePos: number) => {
+    let previousLink: string | null = null;
+    node.forEach((child, offset) => {
+      if (found !== null) return;
+      const pos = nodePos + 1 + offset;
+      const isRef = child.type.name === "blockMention";
+      if (isRef && child.attrs.target === target && seen++ === rank) found = nodePos;
+      let link: string | null = null;
+      for (const m of child.marks) {
+        const id = m.type.name === "link" && typeof m.attrs.href === "string" ? LINKED_BLOCK.exec(m.attrs.href)?.[1] : undefined;
+        if (id) link = id;
+      }
+      if (found === null && link && link !== previousLink && link === target && seen++ === rank) found = nodePos;
+      previousLink = child.isText ? link : null;
+      if (found === null && !child.isText && !isRef) walk(child, pos);
+    });
+  };
+  walk(doc, -1);
+  return found !== null && found >= 0 ? found : null;
 }

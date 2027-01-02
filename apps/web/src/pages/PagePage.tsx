@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ChevronRight,
@@ -87,18 +87,37 @@ export function PagePage({ id: given }: { id?: string }) {
   const { id: param = "" } = useParams();
   const id = given ?? param;
   const page = usePage(id);
+  const { hash } = useLocation();
   if (page.isLoading) return <PageSkeleton />;
   if (page.isError || !page.data) {
-    return (
-      <div className="mx-auto max-w-3xl px-5 py-8 sm:px-8 sm:py-16 text-neutral-500">
-        <h1 className="text-xl font-semibold text-neutral-900 dark:text-neutral-100">{t("page.notFound")}</h1>
-        <p className="mt-2">{t("page.notFoundHelp")}</p>
-      </div>
-    );
+    // A link to a block of a page that is gone or closed to you: the block may be in a page you can read now.
+    if (/^#block-[\w-]+$/.test(hash)) return <BlockElsewhere pageId={id} blockId={hash.slice(7)} />;
+    return <PageNotFound />;
   }
   // The content of a synced block (a link to it, a reminder in it): shown in the page where it lives.
   if (page.data.kind === "block" && page.data.parentId) return <Navigate to={`/page/${page.data.parentId}`} replace />;
   return <PageView key={page.data.id} page={page.data} />;
+}
+
+function PageNotFound() {
+  return (
+    <div className="mx-auto max-w-3xl px-5 py-8 sm:px-8 sm:py-16 text-neutral-500">
+      <h1 className="text-xl font-semibold text-neutral-900 dark:text-neutral-100">{t("page.notFound")}</h1>
+      <p className="mt-2">{t("page.notFoundHelp")}</p>
+    </div>
+  );
+}
+
+/** Looks for the block of a link elsewhere (it moved to a page you can read): opens it there, or says the page is gone. */
+function BlockElsewhere({ pageId, blockId }: { pageId: string; blockId: string }) {
+  const place = useQuery({
+    queryKey: ["block-place", blockId, pageId],
+    queryFn: () => api<{ pageId: string; blockId: string }>(`/blocks/${encodeURIComponent(blockId)}/place?page=${encodeURIComponent(pageId)}`),
+    retry: false,
+  });
+  if (place.isLoading) return <PageSkeleton />;
+  if (place.data && place.data.pageId !== pageId) return <Navigate to={`/page/${place.data.pageId}#block-${place.data.blockId}`} replace />;
+  return <PageNotFound />;
 }
 
 /** "Good morning" to "Good evening", by the time of day. */
@@ -351,7 +370,9 @@ function PageView({ page }: { page: PageDetail }) {
         )}
         {page.kind === "database" && <DatabaseIntro page={page} canEdit={canEdit} onSave={(description) => save({ description })} />}
         {page.template && <TemplateBanner page={page} canEdit={canEdit} />}
-        {page.kind === "row" && page.parentId && <RowProperties databaseId={page.parentId} rowId={page.id} locked={page.locked} display={page.propertiesDisplay} />}
+        {page.kind === "row" && page.parentId && (
+          <RowProperties databaseId={page.parentId} rowId={page.id} locked={page.locked} display={page.propertiesDisplay} />
+        )}
         {offerTemplates && empty && <TemplatePicker page={page} />}
         {offerRowTemplates && empty && <RowTemplatePicker page={page} />}
         <div className="mt-4">
@@ -368,7 +389,16 @@ function PageView({ page }: { page: PageDetail }) {
                   draft && commentsOpen
                     ? [
                         ...(threads.data ?? []),
-                        { id: "draft", pageId: page.id, anchor: draft.anchor, quote: draft.quote, resolvedAt: null, resolvedByName: null, resolvedByAgent: null, comments: [] },
+                        {
+                          id: "draft",
+                          pageId: page.id,
+                          anchor: draft.anchor,
+                          quote: draft.quote,
+                          resolvedAt: null,
+                          resolvedByName: null,
+                          resolvedByAgent: null,
+                          comments: [],
+                        },
                       ]
                     : (threads.data ?? []),
                 active: commentsOpen ? (draft ? "draft" : activeThread) : null,
@@ -410,7 +440,10 @@ function PageView({ page }: { page: PageDetail }) {
             </label>
           )}
           {canWrite && page.kind === "row" && (
-            <label className="flex items-center justify-between gap-2 rounded px-2 py-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-800" data-page-properties-menu>
+            <label
+              className="flex items-center justify-between gap-2 rounded px-2 py-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              data-page-properties-menu
+            >
               <span className="flex items-center gap-2">
                 <ListCollapse size={15} className="text-neutral-500" /> {t("rowProps.pageSetting")}
               </span>

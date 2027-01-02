@@ -9,7 +9,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - References to blocks, and the pages that cite them (#149): a link to a block pasted on its own becomes a short
   preview of its text, kept up to date, that opens its page and shows it, wherever it moved since. A block cited
-  elsewhere shows a count after its text; a click lists the pages that cite it (text links to the block count too).
+  elsewhere shows how many times it is cited after its text; a click lists every citation with its line, and goes to
+  the line that cites it (text links to the block count too). Blocks and citations are kept in an index, so finding
+  them doesn't read every page.
   Only people who can read the block's page see its text: others, and public pages, don't, and a deleted block shows
   *Block not found*. The REST API lists a page's cited blocks (`GET /api/pages/:id/block-references`) and a reference's
   preview (`GET /api/blocks/:id/preview`). Apps older than this version are asked to reload before editing.
@@ -20,7 +22,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   when blocks are dropped on a link to a page. A link to a block that was deleted, or that you can't read, says it can't be found.
   Copies get blocks of their own: duplicating a page, using a template or sending content through the API no longer
   gives two blocks the same link. Copies made before get theirs once, when the server starts, and links already shared
-  to them still lead to them.
+  to them still lead to them. A link still leads to the block when the page it was made in is in the trash, deleted
+  for good, or closed to you, as long as you can read the page the block is in now.
 
 ### Changed
 

@@ -419,7 +419,7 @@ export const de: Catalogue = {
   "block.simpleTableConfirm": "„{title}“ in eine einfache Tabelle umwandeln?\n\nJede Zeile wird zu einer Tabellenzeile mit dem Text ihrer Zellen. Ansichten, Filter, Spaltentypen und der Inhalt der Seite jeder Zeile gehen verloren.\n\nDie Datenbank kommt in den Papierkorb, wo du sie wiederherstellen kannst.",
   "block.simpleTableConfirmKeep": "„{title}“ in eine einfache Tabelle umwandeln?\n\nJede Zeile wird zu einer Tabellenzeile mit dem Text ihrer Zellen. Die Ansichten und Filter dieses Blocks gehen verloren.\n\nDie Datenbank selbst bleibt erhalten.",
   "block.simpleTableFailed": "Die Datenbank konnte nicht in eine Tabelle umgewandelt werden:",
-  "blockRef.citedIn": { one: "Zitiert auf {count} Seite", other: "Zitiert auf {count} Seiten" },
+  "blockRef.citations": { one: "Einmal zitiert", other: "{count}-mal zitiert" },
   "blockRef.in": "In „{page}“",
   "blockRef.kind.audio": "Audio",
   "blockRef.kind.database": "Datenbank",

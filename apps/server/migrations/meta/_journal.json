@@ -491,6 +491,13 @@
       "when": 1798809150370,
       "tag": "0071_block_links",
       "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "6",
+      "when": 1798879788558,
+      "tag": "0072_block_index",
+      "breakpoints": true
     }
   ]
 }

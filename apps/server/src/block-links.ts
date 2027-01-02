@@ -3,7 +3,7 @@ import * as Y from "yjs";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { atLeast, type BlockPreview, type BlockReferences } from "@nootion/shared";
 import type { Db } from "./db/index.js";
-import { blockRenames, commentThreads, contentChores, databaseViews, pages } from "./db/schema.js";
+import { blockCitations, blockIndexStale, blockPlaces, blockRenames, commentThreads, contentChores, databaseViews, pages } from "./db/schema.js";
 import { CONTENT_FIELD, editContent, prosemirrorToText, readContent, type Collab, type ProseMirrorNode } from "./collab.js";
 import { toSummary } from "./pages.js";
 import { getPageRole } from "./permissions.js";
@@ -36,36 +36,30 @@ export const holdsBlock = (node: ProseMirrorNode | null | undefined, id: string)
 const SAFE_ID = /^[\w-]{1,100}$/;
 
 /**
- * Pages whose content holds one of the blocks, other than `except`: their stored content (a quick text search, then
- * checked), and the pages open in live editing, whose stored copy may be a few seconds old.
+ * Pages whose content holds one of the blocks, other than `except`: found in the index of blocks (block_places, brought
+ * up to date first), and the pages open in live editing, whose stored copy may be a few seconds old. Checked on their
+ * content as it is now.
  */
 function pagesHolding(db: Db, collab: Collab, ids: string[], except?: string): Map<string, Set<string>> {
   const found = new Map<string, Set<string>>();
   const wanted = ids.filter((id) => SAFE_ID.test(id));
   if (!wanted.length) return found;
-  const check = (pageId: string, content: ProseMirrorNode | null) => {
-    if (pageId === except || !content) return;
-    const held = blockIdsIn(content);
+  refreshBlockIndex(db);
+  const candidates = new Set<string>(collab.documents.keys());
+  for (let i = 0; i < wanted.length; i += 500) {
+    const rows = db
+      .select({ pageId: blockPlaces.pageId })
+      .from(blockPlaces)
+      .where(inArray(blockPlaces.blockId, wanted.slice(i, i + 500)))
+      .all();
+    for (const r of rows) candidates.add(r.pageId);
+  }
+  for (const pageId of candidates) {
+    if (pageId === except) continue;
+    const held = blockIdsIn(readContent(collab, db, pageId));
     const hits = wanted.filter((id) => held.has(id));
     if (hits.length) found.set(pageId, new Set(hits));
-    else found.delete(pageId);
-  };
-  // In batches: a long list of ids would make a long query.
-  for (let i = 0; i < wanted.length; i += 50) {
-    const batch = wanted.slice(i, i + 50);
-    const rows = db
-      .select({ id: pages.id, content: pages.contentJson })
-      .from(pages)
-      .where(
-        sql`(${sql.join(
-          batch.map((id) => sql`instr(${pages.contentJson}, ${`"blockId":"${id}"`}) > 0`),
-          sql` OR `,
-        )})`,
-      )
-      .all();
-    for (const r of rows) check(r.id, r.content as ProseMirrorNode | null);
   }
-  for (const pageId of collab.documents.keys()) check(pageId, readContent(collab, db, pageId));
   return found;
 }
 
@@ -242,71 +236,133 @@ export function blockPreview(db: Db, collab: Collab, userId: string, blockId: st
   };
 }
 
-/** The ids of the blocks a node refers to: references, and text links to "…#block-<id>". */
-function referredIn(node: ProseMirrorNode, out: Set<string>): Set<string> {
-  if (node.type === BLOCK_REFERENCE && typeof node.attrs?.target === "string") out.add(node.attrs.target);
-  for (const m of node.marks ?? []) {
-    const id = m.type === "link" && typeof m.attrs?.href === "string" ? /#block-([\w-]+)$/.exec(m.attrs.href)?.[1] : undefined;
-    if (id) out.add(id);
-  }
-  for (const c of node.content ?? []) referredIn(c, out);
+/** The block a link points at, when it is a link to a block ("…#block-<id>"). */
+const linkedBlock = (mark: { type: string; attrs?: Record<string, unknown> }) =>
+  mark.type === "link" && typeof mark.attrs?.href === "string" ? (/#block-([\w-]+)$/.exec(mark.attrs.href)?.[1] ?? null) : null;
+
+/**
+ * The citations of blocks in a page's content, in order: references, and text links to a block (a link over several
+ * pieces of text, some bold, counts once). Each with the block of text it is in. The editor counts them the same way
+ * (citationAt, in the app), to go to the n-th one.
+ */
+export function citationsIn(content: ProseMirrorNode | null | undefined): { target: string; block: ProseMirrorNode }[] {
+  const out: { target: string; block: ProseMirrorNode }[] = [];
+  const walk = (node: ProseMirrorNode) => {
+    let previousLink: string | null = null;
+    for (const c of node.content ?? []) {
+      const inline = c.type === "text" || c.type === BLOCK_REFERENCE;
+      if (c.type === BLOCK_REFERENCE && typeof c.attrs?.target === "string") out.push({ target: c.attrs.target, block: node });
+      let link: string | null = null;
+      for (const m of c.marks ?? []) link = linkedBlock(m) ?? link;
+      if (link && link !== previousLink) out.push({ target: link, block: node });
+      previousLink = c.type === "text" ? link : null;
+      if (!inline) walk(c);
+    }
+  };
+  if (content) walk(content);
   return out;
 }
 
-/** The text of the first block of text that refers to the block. */
-function excerptOf(node: ProseMirrorNode, id: string): string | null {
-  for (const child of node.content ?? []) {
-    if (!referredIn(child, new Set()).has(id)) continue;
-    const isText = (child.content ?? []).some((c) => c.type === "text" || c.type === BLOCK_REFERENCE);
-    if (isText || !child.content?.length) return short(prosemirrorToText(child), EXCERPT);
-    return excerptOf(child, id);
-  }
-  return null;
+/** Reads the blocks and citations of the pages changed since (block_index_stale), up to `max` pages. */
+export function refreshBlockIndex(db: Db, max = 500): number {
+  const client = db.$client;
+  const stale = client
+    .prepare(`SELECT s.page_id AS id, p.content_json AS json FROM block_index_stale s LEFT JOIN pages p ON p.id = s.page_id LIMIT ?`)
+    .all(max) as { id: string; json: string | null }[];
+  if (!stale.length) return 0;
+  db.transaction((tx) => {
+    for (const r of stale) {
+      let content: ProseMirrorNode | null = null;
+      try {
+        content = r.json ? (JSON.parse(r.json) as ProseMirrorNode) : null;
+      } catch {
+        content = null;
+      }
+      tx.delete(blockPlaces).where(eq(blockPlaces.pageId, r.id)).run();
+      tx.delete(blockCitations).where(eq(blockCitations.pageId, r.id)).run();
+      if (content) {
+        for (const blockId of blockIdsIn(content)) tx.insert(blockPlaces).values({ blockId, pageId: r.id }).onConflictDoNothing().run();
+        const counts = new Map<string, number>();
+        for (const c of citationsIn(content)) counts.set(c.target, (counts.get(c.target) ?? 0) + 1);
+        for (const [targetId, count] of counts) tx.insert(blockCitations).values({ pageId: r.id, targetId, count }).run();
+      }
+      tx.delete(blockIndexStale).where(eq(blockIndexStale.pageId, r.id)).run();
+    }
+  });
+  return stale.length;
+}
+
+/** Keeps the index of blocks up to date in the background (all existing pages after the upgrade, a batch at a time). */
+export function createBlockIndexer(db: Db, log?: { error: (obj: unknown, msg?: string) => void }) {
+  let timer: NodeJS.Timeout | null = null;
+  let stopped = false;
+  const run = () => {
+    timer = null;
+    if (stopped) return;
+    let more = false;
+    try {
+      more = refreshBlockIndex(db, 200) === 200;
+    } catch (err) {
+      log?.error({ err }, "block index");
+    }
+    timer = setTimeout(run, more ? 0 : 10_000);
+    timer.unref();
+  };
+  return {
+    wake() {
+      if (stopped) return;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(run, 0);
+      timer.unref();
+    },
+    stop() {
+      stopped = true;
+      if (timer) clearTimeout(timer);
+      timer = null;
+    },
+  };
 }
 
 /**
- * The blocks of a page cited elsewhere (by a reference, or a link to the block), with the pages that cite them,
- * readable by the user, most recently edited first. A citation in a synced block counts for the page it lives in.
+ * Every citation of the page's blocks (by a reference, or a link to the block), in pages readable by the user, most
+ * recently edited first, each with the line it is in and its rank among the page's citations of that block (to go to
+ * it). Found in the index of citations; a citation in a synced block counts for the page it lives in.
  */
 export function blockReferences(db: Db, collab: Collab, userId: string, pageId: string): BlockReferences {
   const own = [...blockIdsIn(readContent(collab, db, pageId))].filter((id) => SAFE_ID.test(id));
   const out: BlockReferences = {};
   if (!own.length) return out;
+  refreshBlockIndex(db);
   const wanted = new Set(own);
-  const candidates = new Map<string, ProseMirrorNode | null>();
-  for (let i = 0; i < own.length; i += 50) {
-    const batch = own.slice(i, i + 50);
+  const candidates = new Set<string>(collab.documents.keys());
+  for (let i = 0; i < own.length; i += 500) {
     const rows = db
-      .select({ id: pages.id, content: pages.contentJson })
-      .from(pages)
-      .where(
-        sql`(${sql.join(
-          batch.map((id) => sql`instr(${pages.contentJson}, ${id}) > 0`),
-          sql` OR `,
-        )})`,
-      )
+      .select({ pageId: blockCitations.pageId })
+      .from(blockCitations)
+      .where(inArray(blockCitations.targetId, own.slice(i, i + 500)))
       .all();
-    for (const r of rows) candidates.set(r.id, r.content as ProseMirrorNode | null);
+    for (const r of rows) candidates.add(r.pageId);
   }
-  for (const id of collab.documents.keys()) candidates.set(id, null);
-  const found: { page: typeof pages.$inferSelect; ids: string[]; content: ProseMirrorNode }[] = [];
-  for (const id of candidates.keys()) {
-    const content = collab.documents.has(id) ? readContent(collab, db, id) : candidates.get(id);
-    if (!content) continue;
-    const ids = [...referredIn(content, new Set())].filter((b) => wanted.has(b));
-    if (!ids.length) continue;
+  const found: { page: typeof pages.$inferSelect; synced: boolean; citations: { target: string; block: ProseMirrorNode }[] }[] = [];
+  for (const id of candidates) {
+    const citations = citationsIn(readContent(collab, db, id));
+    if (!citations.some((c) => wanted.has(c.target))) continue;
     if (!atLeast(getPageRole(db, userId, id), "viewer")) continue;
     let page = db.select().from(pages).where(eq(pages.id, id)).get();
-    if (page?.kind === "block" && page.parentId) page = db.select().from(pages).where(eq(pages.id, page.parentId)).get();
+    const synced = page?.kind === "block";
+    if (synced && page!.parentId) page = db.select().from(pages).where(eq(pages.id, page!.parentId)).get();
     if (!page || page.kind === "block" || !atLeast(getPageRole(db, userId, page.id), "viewer")) continue;
-    found.push({ page, ids, content });
+    found.push({ page, synced, citations });
   }
   found.sort((a, b) => (b.page.updatedAt?.getTime() ?? 0) - (a.page.updatedAt?.getTime() ?? 0));
   for (const f of found) {
-    for (const id of f.ids) {
-      const list = (out[id] ??= []);
-      if (list.some((p) => p.id === f.page.id)) continue;
-      list.push({ ...toSummary(f.page), excerpt: excerptOf(f.content, id) ?? "" });
+    const rank = new Map<string, number>();
+    for (const c of f.citations) {
+      const index = rank.get(c.target) ?? 0;
+      rank.set(c.target, index + 1);
+      if (!wanted.has(c.target)) continue;
+      // In a synced block, the page shows it in a block of its own: the page opens, without going to the line.
+      (out[c.target] ??= []).push({ ...toSummary(f.page), excerpt: short(prosemirrorToText(c.block), EXCERPT), index: f.synced ? null : index });
     }
   }
   return out;

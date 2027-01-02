@@ -417,7 +417,7 @@ export const es: Catalogue = {
   "block.simpleTableConfirm": "¿Convertir «{title}» en una tabla simple?\n\nCada fila se convierte en una línea de la tabla, con el texto de sus celdas. Se pierden las vistas, los filtros, los tipos de columna y el contenido de la página de cada fila.\n\nLa base de datos va a la papelera, desde donde puedes restaurarla.",
   "block.simpleTableConfirmKeep": "¿Convertir «{title}» en una tabla simple?\n\nCada fila se convierte en una línea de la tabla, con el texto de sus celdas. Se pierden las vistas y los filtros de este bloque.\n\nLa base de datos en sí se queda donde está.",
   "block.simpleTableFailed": "No se pudo convertir la base de datos en tabla:",
-  "blockRef.citedIn": { one: "Citado en {count} página", other: "Citado en {count} páginas" },
+  "blockRef.citations": { one: "Citado una vez", other: "Citado {count} veces" },
   "blockRef.in": "En «{page}»",
   "blockRef.kind.audio": "Audio",
   "blockRef.kind.database": "Base de datos",

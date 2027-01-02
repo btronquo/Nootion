@@ -368,8 +368,14 @@ export interface BlockPreview {
   type: string;
 }
 
-/** The blocks of a page cited elsewhere: for each block's id, the pages (readable by you) that refer to it. */
-export type BlockReferences = Record<string, Backlink[]>;
+/** A citation of a block: the page it is in, the line around it, and its rank among that page's citations of the block. */
+export interface BlockCitation extends Backlink {
+  /** To go to it ("#cite-<block>-<index>"); null when it is in a synced block, shown by the page in a block of its own. */
+  index: number | null;
+}
+
+/** The blocks of a page cited elsewhere: for each block's id, every citation of it, in pages readable by you. */
+export type BlockReferences = Record<string, BlockCitation[]>;
 
 /** A page icon can be an emoji, or an image uploaded by someone ("icon:<id>"). */
 export const CUSTOM_ICON_PREFIX = "icon:";
