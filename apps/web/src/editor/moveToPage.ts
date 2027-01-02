@@ -7,6 +7,9 @@ import { api } from "../lib/api";
 import { blockSelectionKey } from "./blockSelection";
 import { threadsWithin } from "../comments/highlights";
 import { COMMENTS_MOVED } from "../comments/queries";
+import { ySyncPluginKey } from "@tiptap/y-tiptap";
+import { randomId } from "../lib/browser";
+import { NOT_AN_EDIT } from "./blockAttrs";
 
 /**
  * Blocks dragged by their handle (one, or all the selected ones) and dropped on a link to a page: they move to the end
@@ -16,9 +19,22 @@ import { COMMENTS_MOVED } from "../comments/queries";
  * take them (no right to edit it, locked, a database).
  */
 
+/** A move that can be undone: until the page is edited here, the blocks can come back where they were. */
+export interface LastMove {
+  target: string;
+  /** The page they went to, as the person chose it. */
+  label: string;
+  /** The ids of the top blocks sent (see moveBlocksToPage), by which the page they went to gives them back. */
+  blockIds: string[];
+  threads: ReturnType<typeof movedThreads>;
+  /** Where they were (followed through the edits made meanwhile). */
+  pos: number;
+}
+
 /** The blocks being moved: where they are on the page (followed through the edits made meanwhile). */
 interface PluginState {
   moving: { from: number; to: number } | null;
+  last?: LastMove | null;
 }
 
 export const moveToPageKey = new PluginKey<PluginState>("moveToPage");
@@ -38,7 +54,9 @@ export function blocksToMove(doc: Node, from: number, to: number): Node[] | null
   let content = doc.slice(from, to).content;
   if (!content.childCount) return null;
   for (let depth = $from.depth; depth > 0 && !doc.type.validContent(content); depth--) {
-    content = Fragment.from($from.node(depth).copy(content));
+    // A list like theirs, not that list: its id stays with it (some of its items stay there).
+    const parent = $from.node(depth);
+    content = Fragment.from(parent.type.create("blockId" in parent.attrs ? { ...parent.attrs, blockId: null } : parent.attrs, content, parent.marks));
   }
   if (!doc.type.validContent(content)) return null;
   const nodes: Node[] = [];
@@ -59,9 +77,11 @@ export function linksTo(nodes: Node[], pageId: string): boolean {
 }
 
 /** Removes the moved blocks from the page; a list left empty goes with them. */
-export function removeMoved(state: EditorState, range: { from: number; to: number }) {
-  const tr = state.tr.deleteRange(range.from, range.to).setMeta(moveToPageKey, { moving: null });
-  return tr.setMeta("uiEvent", "drop");
+export function removeMoved(state: EditorState, range: { from: number; to: number }, last: Omit<LastMove, "pos"> | null = null) {
+  const tr = state.tr.deleteRange(range.from, range.to);
+  // Out of the history: undoing it alone would leave the blocks in both pages. undoMove brings them back.
+  tr.setMeta(moveToPageKey, { moving: null, last: last ? { ...last, pos: tr.mapping.map(range.from, -1) } : null });
+  return tr.setMeta("uiEvent", "drop").setMeta("addToHistory", false);
 }
 
 /** The link to a page under the pointer, in this editor. */
@@ -74,8 +94,19 @@ function linkAt(view: EditorView, target: EventTarget | null): HTMLElement | nul
  * Sends the blocks to the page, then takes them off this one (faded meanwhile); they stay if it can't take them.
  * They keep their ids (links to them follow them), and linked database views their views. Resolves whether they moved.
  */
-export function moveBlocksToPage(view: EditorView, drag: { target: string; from: number; to: number; nodes: Node[] }, sourcePageId: string): Promise<boolean> {
-  const content = drag.nodes.map((n) => n.toJSON());
+export function moveBlocksToPage(
+  view: EditorView,
+  drag: { target: string; from: number; to: number; nodes: Node[] },
+  sourcePageId: string,
+  label = "",
+): Promise<boolean> {
+  // Each top block sent has an id, by which the move can be undone (see LastMove).
+  const content = drag.nodes.map((n) => {
+    const json = n.toJSON() as { attrs?: Record<string, unknown> };
+    if (!json.attrs?.blockId) json.attrs = { ...json.attrs, blockId: randomId() };
+    return json;
+  });
+  const blockIds = content.map((n) => n.attrs!.blockId as string);
   const threads = movedThreads(view.state, drag);
   const tr = view.state.tr
     .setMeta(moveToPageKey, { moving: { from: drag.from, to: drag.to } })
@@ -92,12 +123,36 @@ export function moveBlocksToPage(view: EditorView, drag: { target: string; from:
       if (threads.length) window.dispatchEvent(new CustomEvent(COMMENTS_MOVED, { detail: [sourcePageId, drag.target] }));
       if (view.isDestroyed) return true;
       const moving = moveToPageKey.getState(view.state)?.moving;
-      view.dispatch(moving ? removeMoved(view.state, moving) : view.state.tr.setMeta(moveToPageKey, { moving: null }));
+      view.dispatch(
+        moving ? removeMoved(view.state, moving, { target: drag.target, label, blockIds, threads }) : view.state.tr.setMeta(moveToPageKey, { moving: null }),
+      );
       return true;
     })
     .catch((err: Error) => {
       if (!view.isDestroyed) view.dispatch(view.state.tr.setMeta(moveToPageKey, { moving: null }).setMeta("addToHistory", false));
       alert(`${t("block.moveToPageFailed")} ${err.message}`);
+      return false;
+    });
+}
+
+/**
+ * Brings the blocks of the last move back where they were, as they are now in the page they went to, with their
+ * comments. Resolves whether they came back.
+ */
+export function undoMove(view: EditorView, sourcePageId: string): Promise<boolean> {
+  const last = moveToPageKey.getState(view.state)?.last;
+  if (!last) return Promise.resolve(false);
+  view.dispatch(view.state.tr.setMeta(moveToPageKey, { moving: null, last: null }));
+  const $pos = view.state.doc.resolve(Math.min(last.pos, view.state.doc.content.size));
+  // Among the top blocks: after the one it is in (a list whose items moved).
+  const at = $pos.depth === 0 ? $pos.index(0) : $pos.index(0) + 1;
+  return api(`/pages/${sourcePageId}/undo-move`, { method: "POST", body: { from: last.target, blockIds: last.blockIds, at, threads: last.threads } })
+    .then(() => {
+      if (last.threads.length) window.dispatchEvent(new CustomEvent(COMMENTS_MOVED, { detail: [sourcePageId, last.target] }));
+      return true;
+    })
+    .catch((err: Error) => {
+      alert(`${t("block.undoMoveFailed")} ${err.message}`);
       return false;
     });
 }
@@ -127,7 +182,7 @@ export function movedThreads(state: EditorState, drag: { from: number; to: numbe
 
 /** Blocks dropped on a link: moved, and the link shows it took them. */
 function moveBlocks(view: EditorView, drag: { target: string; from: number; to: number; nodes: Node[] }, link: HTMLElement, sourcePageId: string) {
-  void moveBlocksToPage(view, drag, sourcePageId).then((moved) => {
+  void moveBlocksToPage(view, drag, sourcePageId, link.textContent?.trim() ?? "").then((moved) => {
     if (!moved || !link.isConnected) return;
     link.classList.add(DONE);
     window.setTimeout(() => link.classList.remove(DONE), 900);
@@ -168,19 +223,32 @@ export const MoveToPage = Extension.create<{ pageId: string | null }>({
       new Plugin<PluginState>({
         key: moveToPageKey,
         state: {
-          init: () => ({ moving: null }),
+          init: () => ({ moving: null, last: null }),
           apply(tr, value) {
             const meta = tr.getMeta(moveToPageKey) as PluginState | undefined;
             let moving = meta ? meta.moving : value.moving;
+            let last = meta && "last" in meta ? (meta.last ?? null) : (value.last ?? null);
             if (moving && tr.docChanged) {
               const from = tr.mapping.mapResult(moving.from, 1);
               const to = tr.mapping.mapResult(moving.to, -1);
               moving = from.deleted && to.deleted ? null : to.pos <= from.pos ? null : { from: from.pos, to: to.pos };
             }
-            return moving === value.moving ? value : { moving };
+            if (last && !meta && tr.docChanged) {
+              // Edited here since: the move is no longer the last thing done. Others' edits and ids don't count.
+              last = !tr.getMeta(NOT_AN_EDIT) && !tr.getMeta(ySyncPluginKey)?.isChangeOrigin ? null : { ...last, pos: tr.mapping.map(last.pos, -1) };
+            }
+            return moving === value.moving && last === (value.last ?? null) ? value : { moving, last };
           },
         },
         props: {
+          // Undo right after a move brings the blocks back (the move itself is out of the history).
+          handleKeyDown(view, event) {
+            const undo = (event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "z";
+            if (!undo || !moveToPageKey.getState(view.state)?.last) return false;
+            event.preventDefault();
+            void undoMove(view, pageId);
+            return true;
+          },
           decorations(state) {
             const moving = moveToPageKey.getState(state)?.moving;
             if (!moving) return null;

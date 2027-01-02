@@ -252,4 +252,46 @@ describe("comments on moved blocks", () => {
     const fragment = doc.getXmlFragment("default");
     expect(fragment.get(1)).toBe((start.type as InstanceType<typeof Y.XmlText>).parent);
   });
+
+  it("come back with the blocks when the move is undone, where the blocks were", async () => {
+    const { commentThreads } = await import("../src/db/schema.js");
+    const a = await boris.createPage(ws, "A");
+    const b = await boris.createPage(ws, "B");
+    await write(b, [para("Déjà là"), { type: "paragraph" }]);
+    await write(a, [para("avant"), para("Les abeilles dansent", "blk-u"), para("après")]);
+    const thread = (await boris.post(`/api/pages/${a}/comments`, { body: "Vraiment ?", anchor: { start: "AA==", end: "AA==" }, quote: "abeilles" })).json()
+      .thread;
+    const threads = [{ threadId: thread.id, start: { path: [0], offset: 4, inline: true }, end: { path: [0], offset: 12, inline: true } }];
+    const listItem = { type: "bulletList", attrs: { blockId: "blk-l" }, content: [{ type: "listItem", content: [para("un point")] }] };
+    await boris.post(`/api/pages/${b}/content`, {
+      content: { type: "doc", content: [para("Les abeilles dansent", "blk-u"), listItem] },
+      beforeBlankLine: true,
+      movedFrom: a,
+      threads,
+    });
+    await write(a, [para("avant"), para("après")]);
+    expect(app.db.select().from(commentThreads).where(eq(commentThreads.id, thread.id)).get()!.pageId).toBe(b);
+
+    const res = await boris.post(`/api/pages/${a}/undo-move`, { from: b, blockIds: ["blk-u", "blk-l"], at: 1, threads });
+    expect(res.statusCode, res.body).toBe(200);
+    const texts = (id: string) => (readContent(app.collab, app.db, id)?.content ?? []).map((n) => JSON.stringify(n).match(/"text":"([^"]*)"/)?.[1] ?? "");
+    expect(texts(a)).toEqual(["avant", "Les abeilles dansent", "un point", "après"]);
+    expect(texts(b)).toEqual(["Déjà là", ""]);
+    expect(ids(a)).toEqual(["blk-u", "blk-l"]);
+    expect(app.db.select().from(commentThreads).where(eq(commentThreads.id, thread.id)).get()!.pageId).toBe(a);
+    expect((await place(boris, "blk-u", b)).json()).toEqual({ pageId: a, blockId: "blk-u" });
+
+    // Once undone, there is nothing left to take back.
+    expect((await boris.post(`/api/pages/${a}/undo-move`, { from: b, blockIds: ["blk-u", "blk-l"], at: 1 })).statusCode).toBe(409);
+  });
+
+  it("undoing a move takes the right to edit both pages", async () => {
+    const a = await boris.createPage(ws, "A");
+    await write(a, [para("x", "blk-v")]);
+    const alice = await inviteUser(app, boris, { name: "Alice", email: "alice@example.com", password: "motdepasse-alice" });
+    const mine = await alice.createPage(await alice.personalWorkspace(), "À moi");
+    await boris.put(`/api/pages/${a}/shares`, { userId: await alice.id(), role: "viewer" });
+    expect((await alice.post(`/api/pages/${mine}/undo-move`, { from: a, blockIds: ["blk-v"], at: 0 })).statusCode).toBe(404);
+    expect(ids(a)).toEqual(["blk-v"]);
+  });
 });

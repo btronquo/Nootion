@@ -15,11 +15,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   Only people who can read the block's page see its text: others, and public pages, don't, and a deleted block shows
   *Block not found*. The REST API lists a page's cited blocks (`GET /api/pages/:id/block-references`) and a reference's
   preview (`GET /api/blocks/:id/preview`). Apps older than this version are asked to reload before editing.
+  Type `((` and words of a block (or */Block reference*) to find it in the pages you can read and cite it; *Copy
+  reference* in a block's menu pastes a reference even over selected text. A page reads all its references in one
+  request. Citations in a synced block lead to their line in it. The API finds blocks and gives them an id
+  (`GET /api/blocks/search`, `POST /api/blocks/anchor`), and AI agents cite them (`find_blocks`,
+  `add_block_reference`); Markdown writes a reference as `[↗ text](…#block-<id>)` and reads it back. The block routes
+  are open to API tokens.
 - Links to blocks follow them (#149): a block moved to another page keeps its identity, so a link to it (*Copy link*
   in its menu), even shared before the move, leads to its new page and shows it. *Move to…* in the menu of a block, or
   of the selected blocks, sends them to any page found by its title, in this space or another; linked database views
   keep their own views on the way, and comments on their text go with them (replies and resolved ones included), as
-  when blocks are dropped on a link to a page. A link to a block that was deleted, or that you can't read, says it can't be found.
+  when blocks are dropped on a link to a page. *Undo*, in the bar that says where they went, or Ctrl+Z before the
+  page is edited again, brings them back where they were, with their comments, and leaves no copy behind. A link to a block that was deleted, or that you can't read, says it can't be found.
   Copies get blocks of their own: duplicating a page, using a template, sending content through the API (new database
   rows included) or putting back a version or a block from the history no longer gives two blocks the same link: a
   block moved since stays the one links lead to. Copies made before get theirs once, when the server starts, and links already shared

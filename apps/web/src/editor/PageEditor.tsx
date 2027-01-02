@@ -21,6 +21,7 @@ import { baseExtensions } from "./extensions";
 import { LinkPreview } from "./LinkPreview";
 import { typedLinkAddress } from "./linkTargets";
 import { createSuggestionExtension } from "./suggestion";
+import { blockRefItems } from "./blockRefSearch";
 import { mentionItems, slashItems, type CommandContext } from "./commands";
 import { insertFiles } from "./upload";
 import { usePlugins } from "../plugins/registry";
@@ -37,9 +38,9 @@ import { BlockHandle } from "./BlockHandle";
 import { BlockShortcuts } from "./blockActions";
 import { BlockSelection, BlockSelectionKeys, blockRange } from "./blockSelection";
 import { SelectionSync } from "./selectionSync";
-import { MoveToPage } from "./moveToPage";
+import { MoveToPage, moveToPageKey, undoMove, type LastMove } from "./moveToPage";
 import { BlockFlash, EditTracking, findBlockById, findTaskByRank, flashBlock } from "./blockAttrs";
-import { BlockReferenceBadges, citationAt, setBlockReferenceCounts } from "./blockReferences";
+import { BlockReferenceBadges, citationAt, citeInSynced, setBlockReferenceCounts } from "./blockReferences";
 import { BlockReferencesPopover } from "./BlockReferencesPopover";
 import { useIsTouch } from "../lib/mobile";
 import type { CommentThread } from "@nootion/shared";
@@ -262,6 +263,7 @@ function CollabEditor({
         CollaborationCaret.configure({ provider, user: { name: user?.name ?? "?", color: colorFor(user?.id ?? "") } }),
         createSuggestionExtension("slashCommands", "/", slashItems(ctx), t("editor.noCommand")),
         createSuggestionExtension("pageMentions", "@", mentionItems(ctx), t("editor.noPage")),
+        createSuggestionExtension("blockRefs", "((", blockRefItems(ctx.pageId), t("blockRef.noneFound")),
         CommentHighlights.configure({ onOpen: (id) => commentsRef.current?.onOpen(id) }),
         SelectionPanels,
         BlockShortcuts,
@@ -335,8 +337,21 @@ function CollabEditor({
     const id = /^#block-([\w-]+)$/.exec(hash)?.[1];
     const task = /^#task-(\d+)$/.exec(hash)?.[1];
     // A citation of a block ("#cite-<block>-<rank>"), from the list of pages citing it.
-    const cite = /^#cite-([\w-]+)-(\d+)$/.exec(hash);
+    // In a synced block the page shows: "~<synced block>" after it, the rank being in that block's content.
+    const cite = /^#cite-([\w-]+)-(\d+)(?:~([\w-]+))?$/.exec(hash);
     if (!editor || !synced || (!id && task === undefined && !cite)) return;
+    if (cite?.[3]) {
+      let holder: number | null = null;
+      editor.state.doc.descendants((n, pos) => {
+        if (holder === null && n.type.name === "syncedBlock" && n.attrs.sourceId === cite[3]) holder = pos;
+        return holder === null;
+      });
+      if (holder === null) return;
+      citeInSynced(cite[3], cite[1]!, Number(cite[2]));
+      const el = editor.view.nodeDOM(holder);
+      if (el instanceof HTMLElement) el.scrollIntoView({ block: "center", behavior: "smooth" });
+      return;
+    }
     if (cite) {
       const at = citationAt(editor.state.doc, cite[1]!, Number(cite[2]));
       return at === null ? undefined : flashBlock(editor, at);
@@ -372,6 +387,33 @@ function CollabEditor({
     if (!editor) return;
     editor.storage.blockReferenceBadges.open = (blockId: string, anchor: HTMLElement) => setCiting({ blockId, anchor });
   }, [editor]);
+
+  // The page's references to blocks are read again every little while, all at once (one request: blockPreviews.ts).
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void qc.invalidateQueries({ queryKey: ["block-preview"], refetchType: "active" });
+    }, 30_000);
+    return () => window.clearInterval(timer);
+  }, [qc]);
+
+  // Blocks just moved to another page: they can come back (the button, or undo before editing the page again).
+  const [lastMove, setLastMove] = useState<LastMove | null>(null);
+  useEffect(() => {
+    if (!editor) return;
+    const follow = () => {
+      const last = moveToPageKey.getState(editor.state)?.last ?? null;
+      setLastMove((was) => (was && last && was.blockIds === last.blockIds ? was : last));
+    };
+    editor.on("transaction", follow);
+    return () => {
+      editor.off("transaction", follow);
+    };
+  }, [editor]);
+  useEffect(() => {
+    if (!lastMove) return;
+    const timer = window.setTimeout(() => setLastMove(null), 10000);
+    return () => window.clearTimeout(timer);
+  }, [lastMove]);
 
   useEffect(() => {
     if (!missingBlock) return;
@@ -425,6 +467,26 @@ function CollabEditor({
           <span>{t("editor.saving")}</span>
         ) : null}
       </div>
+      {lastMove && editor && (
+        <div
+          role="status"
+          data-block-moved=""
+          className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white shadow-lg dark:bg-neutral-100 dark:text-neutral-900"
+        >
+          <span className="max-w-xs truncate">{lastMove.label ? t("block.movedTo", { page: lastMove.label }) : t("block.moved")}</span>
+          <button
+            type="button"
+            data-undo-move=""
+            className="font-medium text-blue-300 hover:underline dark:text-blue-700"
+            onClick={() => {
+              setLastMove(null);
+              void undoMove(editor.view, page.id);
+            }}
+          >
+            {t("block.undoMove")}
+          </button>
+        </div>
+      )}
       {citing && references.data?.[citing.blockId] && (
         <BlockReferencesPopover anchor={citing.anchor} blockId={citing.blockId} citations={references.data[citing.blockId]!} onClose={() => setCiting(null)} />
       )}

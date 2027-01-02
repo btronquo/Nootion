@@ -61,6 +61,7 @@ Agents that only know OAuth connect as Claude does above.
 | `create_page` | A new page, with its content in Markdown (callouts, toggles and highlights included) or as the editor's JSON (`content`), as `append_to_page`, `replace_page_content` and `add_database_row` also take it. |
 | `capture_to_inbox` | Drops a quick note in your inbox, to file later. |
 | `append_to_page`, `replace_page_content` | Adds to a page, or rewrites it (the previous content stays in its history). |
+| `find_blocks`, `add_block_reference` | Finds blocks by words of their text, then adds at the end of a page a reference to one: it shows the block's text as it is now and follows it when it moves. References can also be written in the editor's JSON (`blockMention`) or in Markdown (`[↗ text](…/page/<page>#block-<block>)`). |
 | `attach_file` | Adds a file to a page or database row (an image, a screenshot, a PDF, a sound, any document), sent in base64 or as a `data:` URL, and shows it at the end of the page; or only uploads it (`show: false`) and returns its `url` and the Markdown (`![name](url)` or `[name](url)`) to place it with the writing tools. The server's upload size limit applies (`MAX_UPLOAD_MB`). |
 | `update_page`, `move_page`, `trash_page` | Renames or changes its settings (full width, font, a database's description), moves, or moves to the trash (from which you can restore it). |
 | `list_trash`, `restore_page` | What is in a space's trash, and takes a page, database or row out of it with its subpages, so that an agent can undo a `trash_page`. |

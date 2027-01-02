@@ -181,7 +181,24 @@ function imageLayout(attrs: Record<string, unknown>) {
 
 /** Blocks of Markdown: headings, paragraphs, lists and to-do lists, quotes, code, tables, images, dividers. */
 export function parseMarkdown(markdown: string, options?: MarkdownInOptions): ProseMirrorNode {
-  return { type: "doc", content: parseBlocks(markdown.replace(/\r\n?/g, "\n").split("\n"), opts(options)) };
+  return blockReferences({ type: "doc", content: parseBlocks(markdown.replace(/\r\n?/g, "\n").split("\n"), opts(options)) });
+}
+
+const BLOCK_LINK = /\/page\/([\w-]{1,100})#block-([\w-]{1,100})$/;
+
+/**
+ * References to blocks, as Markdown writes them ("[↗ text](…/page/<page>#block-<block>)", see markdown.ts): a link to
+ * a block whose text starts with "↗" becomes a reference again. Other links to blocks stay links.
+ */
+function blockReferences(node: ProseMirrorNode): ProseMirrorNode {
+  if (!node.content) return node;
+  const content = node.content.map((c) => {
+    if (c.type !== "text" || !c.text?.startsWith("↗")) return blockReferences(c);
+    const href = c.marks?.find((m) => m.type === "link")?.attrs?.href;
+    const m = typeof href === "string" ? BLOCK_LINK.exec(href) : null;
+    return m ? { type: "blockMention", attrs: { target: m[2]!, pageId: m[1]! } } : c;
+  });
+  return { ...node, content };
 }
 
 /** Emoji of Obsidian's (and GitHub's) callout types. */

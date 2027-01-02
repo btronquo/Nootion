@@ -22,6 +22,9 @@ import { schemaKey, useContentGuard, type ContentGuard } from "./contentGuard";
 import { Popover } from "../database/Popover";
 import { baseExtensions } from "./extensions";
 import { createSuggestionExtension } from "./suggestion";
+import { blockRefItems } from "./blockRefSearch";
+import { BlockFlash, flashBlock } from "./blockAttrs";
+import { CITE_IN_SYNCED, pendingCitationIn } from "./blockReferences";
 import { mentionItems, slashItems, type CommandContext } from "./commands";
 import { BlockShortcuts } from "./blockActions";
 import { insertFiles } from "./upload";
@@ -262,7 +265,9 @@ function InnerEditor({
         CollaborationCaret.configure({ provider, user: { name: user?.name ?? "?", color: colorFor(user?.id ?? "") } }),
         createSuggestionExtension("slashCommands", "/", slashItems(ctx, NOT_INSIDE), t("editor.noCommand")),
         createSuggestionExtension("pageMentions", "@", mentionItems(ctx), t("editor.noPage")),
+        createSuggestionExtension("blockRefs", "((", blockRefItems(ctx.pageId), t("blockRef.noneFound")),
         BlockShortcuts,
+        BlockFlash,
       ],
       editorProps: {
         attributes: { class: "nootion-content synced-block-content", "aria-label": t("synced.name") },
@@ -283,6 +288,30 @@ function InnerEditor({
   useEffect(() => {
     editor?.setEditable(editable && !outdated);
   }, [editor, editable, outdated]);
+  // A citation in this block, asked for by the page's address: gone to once the content is in.
+  useEffect(() => {
+    if (!editor) return;
+    let timer = 0;
+    let tries = 0;
+    const go = () => {
+      window.clearTimeout(timer);
+      if (editor.isDestroyed) return;
+      const pos = pendingCitationIn(id, editor.state.doc);
+      if (pos !== null) flashBlock(editor, pos);
+      else if (tries++ < 30) timer = window.setTimeout(go, 300);
+    };
+    const onAsk = (e: Event) => {
+      if ((e as CustomEvent<string>).detail !== id) return;
+      tries = 0;
+      go();
+    };
+    go();
+    window.addEventListener(CITE_IN_SYNCED, onAsk);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener(CITE_IN_SYNCED, onAsk);
+    };
+  }, [editor, id]);
   // "Synced in 3 pages" follows: someone may have pasted it elsewhere.
   useEffect(() => {
     const refresh = () => void qc.invalidateQueries({ queryKey: syncedKey(id) });

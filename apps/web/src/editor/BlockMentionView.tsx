@@ -1,8 +1,8 @@
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { t, type BlockPreview, type MessageKey } from "@nootion/shared";
-import { api } from "../lib/api";
+import { t, type MessageKey } from "@nootion/shared";
+import { loadBlockPreview } from "./blockPreviews";
 import { pageTitle } from "../lib/tree";
 
 /** Kinds of blocks without text, named instead. */
@@ -28,11 +28,11 @@ export function BlockMentionView({ node, selected }: NodeViewProps) {
   const pageId = node.attrs.pageId as string | null;
   const preview = useQuery({
     queryKey: blockPreviewKey(blockId ?? "", pageId),
-    queryFn: async () =>
-      (await api<{ block: BlockPreview }>(`/blocks/${encodeURIComponent(blockId!)}/preview${pageId ? `?page=${encodeURIComponent(pageId)}` : ""}`)).block,
+    // Asked with the page's other references, in one request (see blockPreviews.ts); read again with them every little
+    // while (the page's editor says when: see refreshBlockPreviews).
+    queryFn: () => loadBlockPreview(blockId!, pageId),
     enabled: !!blockId,
     staleTime: 10_000,
-    refetchInterval: 30_000,
     refetchOnWindowFocus: true,
     retry: false,
   });

@@ -14,6 +14,7 @@ import {
   Minus,
   Paperclip,
   Quote,
+  TextQuote,
   Table,
   Text,
   Lightbulb,
@@ -277,6 +278,7 @@ export function slashItems(ctx: CommandContext, omit: ReadonlySet<string> = new 
       "widget carrousel diaporama slideshow gallery images",
     ),
     item("Link to page", t("command.link"), <Link2 size={16} />, (e, r) => del(e, r).insertContent("@").run(), "mention"),
+    item("Block reference", t("command.blockRef"), <TextQuote size={16} />, (e, r) => del(e, r).insertContent("((").run(), "reference cite citation block embed (("),
     // Other places to pick files from (cloud drives…), from plugins (before their blocks: "/nextcloud" picks files, "/nextcloud link" a link block).
     ...fileSources().map((source) =>
       item(

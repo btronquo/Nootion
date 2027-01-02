@@ -13,6 +13,7 @@ import {
   filterKind,
   hasOptions,
   uniqueIdText,
+  type BlockSearchResult,
   type CellValue,
   type CommentThread,
   type DatabaseProperty,
@@ -40,6 +41,7 @@ attach_file adds a file (a screenshot, a PDF, a sound…) to a page, shown at it
 To undo a mistake: list_trash and restore_page bring back a page moved to the trash; list_page_history, read_page with a versionId and restore_page_version put back an earlier version of a page (the current one stays in its history).
 Reshape a database with add_column and update_column (renaming a column or adding options keeps every value), and its views with create_view, update_view and delete_view; get_database shows both. duplicate_row copies a row, move_database_row reorders rows.
 Deleting a column (delete_column), changing its type or removing options (update_column) can erase cell values for good: the tool then refuses and says how many would be lost. Ask your user before calling it again with confirm: true; never confirm on your own.
+Cite a block of another page with find_blocks then add_block_reference: the reference shows the block's text as it is now.
 People review pages with comments: list_comments reads them, add_comment comments or replies (marked as written by you, not by your user). Resolve a comment with resolve_comment only when your user asks you to: otherwise reply to say what you changed and leave it to them.`;
 
 /** An error to show the agent: what the API answered. */
@@ -783,6 +785,57 @@ function buildServer(call: Call, scope: TokenScope): McpServer {
     async ({ pageId, markdown: md, content: doc }) => {
       await call("POST", `/pages/${encodeURIComponent(pageId)}/content`, contentBody(md, doc));
       return json({ ok: true });
+    },
+  );
+
+  tool(
+    "find_blocks",
+    {
+      title: "Find blocks",
+      description:
+        "Finds blocks (paragraphs, headings, list items, to-dos…) by words of their text, in the pages this connection can read, to cite them with add_block_reference. " +
+        "Without a query, lists the blocks of pageId. Each has its page, its text, its blockId (null when it has none yet: add_block_reference gives it one) and its path in the page.",
+      inputSchema: {
+        query: z.string().max(200).optional().describe("Words of the block's text; every word must appear, the last one may be unfinished."),
+        pageId: id("page").optional().describe("Without a query, the page whose blocks to list; with one, searched first."),
+      },
+      annotations: read,
+    },
+    async ({ query, pageId }) => {
+      const params = new URLSearchParams({ limit: "30" });
+      if (query) params.set("q", query);
+      if (pageId) params.set("page", pageId);
+      const { blocks } = await call<{ blocks: BlockSearchResult[] }>("GET", `/blocks/search?${params}`);
+      return json(blocks);
+    },
+  );
+
+  tool(
+    "add_block_reference",
+    {
+      title: "Cite a block",
+      description:
+        "Adds, at the end of a page, a reference to a block found with find_blocks: it shows the block's text as it is now and leads to it, even after it moves to another page, and the block counts the citation. " +
+        'To place references yourself, write them in the editor\'s JSON as {"type": "blockMention", "attrs": {"target": "<blockId>", "pageId": "<the block\'s page>"}}, or in Markdown as [↗ text](<app url>/page/<the block\'s page>#block-<blockId>).',
+      inputSchema: {
+        pageId: id("page").describe("The page to add the reference to."),
+        blockPageId: id("page").describe("The page the block is in (pageId in find_blocks)."),
+        blockId: z.string().max(100).optional().describe("The block's id, when find_blocks gave one."),
+        path: z.array(z.number().int().min(0)).max(60).optional().describe("Else: its path, from find_blocks."),
+        type: z.string().max(100).optional().describe("With path: its type, from find_blocks."),
+        text: z.string().max(2000).optional().describe("Text before the reference, on the same line."),
+      },
+      annotations: write,
+    },
+    async ({ pageId, blockPageId, blockId, path, type, text }) => {
+      let target = blockId;
+      if (!target) {
+        if (!path?.length || !type) throw new ApiError("Give the block's blockId, or its path and type from find_blocks.");
+        target = (await call<{ blockId: string }>("POST", "/blocks/anchor", { pageId: blockPageId, path, type })).blockId;
+      }
+      const line = [...(text ? [{ type: "text", text: `${text.trimEnd()} ` }] : []), { type: "blockMention", attrs: { target, pageId: blockPageId } }];
+      await call("POST", `/pages/${encodeURIComponent(pageId)}/content`, { content: { type: "doc", content: [{ type: "paragraph", content: line }] } });
+      return json({ ok: true, blockId: target });
     },
   );
 
