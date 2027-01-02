@@ -23,6 +23,7 @@ import {
   Heading4,
   Lightbulb,
   Link,
+  TextQuote,
   List,
   ListOrdered,
   MessageSquare,
@@ -61,6 +62,7 @@ import {
   type TurnInto,
 } from "./blockActions";
 import { canColor, ensureBlockId, lastEdit, setBlockColor, type BlockColor } from "./blockAttrs";
+import { copyBlockReference } from "./blockReferences";
 import { setTaskRepeat, taskRepeatLabel } from "./taskRepeat";
 import { TaskRepeatDialog } from "./TaskRepeatDialog";
 import { canTurnIntoSynced, copySyncedBlock, turnIntoSynced, unsyncBlock } from "./syncedBlock";
@@ -375,6 +377,7 @@ function BlockMenu({
   const [sub, setSub] = useState<Sub | null>(null);
   const [active, setActive] = useState(0);
   const [copied, setCopied] = useState(false);
+  const [refCopied, setRefCopied] = useState(false);
   const search = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const id = requestAnimationFrame(() => search.current?.focus({ preventScroll: true }));
@@ -558,6 +561,22 @@ function BlockMenu({
             });
           },
         },
+        {
+          id: "reference",
+          label: refCopied ? t("block.referenceCopied") : t("block.copyReference"),
+          icon: refCopied ? <Check size={16} /> : <TextQuote size={16} />,
+          keywords: "reference cite citation embed",
+          run: () => {
+            if (!stillThere(editor, block)) return onClose();
+            const id = ensureBlockId(editor, own.pos);
+            if (!id) return onClose();
+            void copyBlockReference(pageId, id).then((ok) => {
+              if (!ok) return onClose();
+              setRefCopied(true);
+              window.setTimeout(onClose, 700);
+            });
+          },
+        },
         ...(block.node.type.name === "syncedBlock" && block.node.attrs.sourceId
           ? [
               { id: "synced-copy", label: t("synced.copy"), icon: <Copy size={16} />, run: act(() => copySyncedBlock(editor, block.pos)) },
@@ -654,7 +673,7 @@ function BlockMenu({
       return q.split(/\s+/).every((w) => label.includes(w));
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, sub, block, copied]);
+  }, [query, sub, block, copied, refCopied]);
   const index = Math.min(active, Math.max(0, shown.length - 1));
   const edit = group ? null : lastEdit(own.node);
 

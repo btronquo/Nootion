@@ -51,7 +51,7 @@ import { copyTree } from "../templates.js";
 import { isSyncedSpace, moveSubtreeToSpace, subtreeIds } from "../spaces-move.js";
 import { syncReminders } from "../reminders.js";
 import { listBacklinks } from "../backlinks.js";
-import { dropCopiedBlockIds, moveBlockViews, movedAnchors, moveThreads } from "../block-links.js";
+import { dropCopiedBlockIds, moveBlockViews, movedAnchors, moveThreads, takeBackBlocks } from "../block-links.js";
 import { getSnapshot, listVersions, recordAgentVersion, recordSnapshot } from "../history.js";
 import { currentTokenScope } from "../api-tokens.js";
 import { applyBlockPlan, planBlockRestore, type BlockPlan } from "../block-restore.js";
@@ -96,6 +96,18 @@ const contentBody = z
       .optional(),
   })
   .passthrough();
+
+const movedPoint = z.object({ path: z.array(z.number().int().min(0)).max(60), offset: z.number().int().min(0), inline: z.boolean() });
+const undoMoveBody = z.object({
+  // The page the blocks were moved to, and their ids there (the top blocks sent, in order).
+  from: z.string().max(100),
+  blockIds: z.array(z.string().min(1).max(100)).min(1).max(5000),
+  at: z.number().int().min(0),
+  threads: z
+    .array(z.object({ threadId: z.string().max(100), start: movedPoint, end: movedPoint }))
+    .max(1000)
+    .optional(),
+});
 
 /** A page, as the activity log names it. */
 const pageTarget = (p: { id: string; title: string }) => ({ type: "page" as const, id: p.id, label: p.title });
@@ -206,6 +218,35 @@ export const pageRoutes: FastifyPluginAsync = async (app) => {
     }
     recordAgentVersion(db, page.id, readContent(app.collab, db, page.id), user.id);
     db.update(pages).set({ updatedAt: new Date(), updatedBy: user.id }).where(eq(pages.id, page.id)).run();
+    return { ok: true };
+  });
+
+  // Undoes a move of blocks to another page (POST content with movedFrom): they leave that page, as they are now, and
+  // come back here at `at` (among the page's blocks), with their comments and linked views.
+  app.post<{ Params: { id: string } }>("/:id/undo-move", async (req) => {
+    const user = requireUser(req);
+    const { page } = requirePageRole(db, user.id, req.params.id, "editor");
+    if (page.kind === "database") throw new HttpError(400, "not_a_page", t("error.notAPage"));
+    assertUnlocked(page);
+    const { from, blockIds, at, threads } = parseBody(undoMoveBody, req.body ?? {});
+    const { page: other } = requirePageRole(db, user.id, from, "editor");
+    assertUnlocked(other);
+    const nodes = await takeBackBlocks(app.collab, db, other.id, blockIds);
+    if (!nodes) throw new HttpError(409, "blocks_changed", t("error.movedBlocksGone"));
+    let anchors = new Map<string, { start: string; end: string }>();
+    await appendContent(app.collab, db, page.id, nodes, {
+      at,
+      added: (fragment, index) => {
+        if (threads?.length) anchors = movedAnchors(fragment, index, threads);
+      },
+    });
+    moveBlockViews(db, nodes, other.id, page.id);
+    moveThreads(db, anchors, other.id, page.id);
+    const now = new Date();
+    for (const id of [page.id, other.id]) {
+      recordAgentVersion(db, id, readContent(app.collab, db, id), user.id);
+      db.update(pages).set({ updatedAt: now, updatedBy: user.id }).where(eq(pages.id, id)).run();
+    }
     return { ok: true };
   });
 

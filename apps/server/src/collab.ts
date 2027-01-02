@@ -289,6 +289,8 @@ export async function appendContent(
   nodes: ProseMirrorNode[],
   opts: {
     beforeBlankLine?: boolean;
+    /** Where among the page's blocks they go (its end when more than it has). Else at the end. */
+    at?: number;
     /** Called with the blocks added, in the same change (where they are in the page's Yjs document). */
     added?: (fragment: Y.XmlFragment, index: number, doc: Y.Doc) => void;
   } = {},
@@ -296,8 +298,8 @@ export async function appendContent(
   await editContent(collab, db, pageId, (d) =>
     d.transact(() => {
       const fragment = d.getXmlFragment(CONTENT_FIELD);
-      let at = fragment.length;
-      if (opts.beforeBlankLine && fragment.length && nodes.length) {
+      let at = opts.at === undefined ? fragment.length : Math.max(0, Math.min(opts.at, fragment.length));
+      if (opts.at === undefined && opts.beforeBlankLine && fragment.length && nodes.length) {
         const last = fragment.get(fragment.length - 1);
         const blankLast = last instanceof Y.XmlElement && last.nodeName === "paragraph" && last.length === 0;
         if (blankLast && fragment.length === 1) {

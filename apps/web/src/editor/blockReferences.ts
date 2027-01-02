@@ -5,6 +5,7 @@ import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import { t } from "@nootion/shared";
 import { BlockMentionView } from "./BlockMentionView";
+import { copyRich } from "../lib/browser";
 
 /**
  * References to blocks: a link to a block ("Copy link" in its menu) pasted on its own becomes a short preview of the
@@ -19,6 +20,13 @@ export function blockLinkOf(text: string, origin: string): { pageId: string; blo
   if (!url || /\s/.test(url) || !url.startsWith(`${origin}/`)) return null;
   const m = /^\/page\/([\w-]+)\/?#block-([\w-]+)$/.exec(url.slice(origin.length));
   return m ? { pageId: m[1]!, blockId: m[2]! } : null;
+}
+
+/** Copies a reference to the block: pasted in a page, a reference (even over selected text); elsewhere, its link. */
+export function copyBlockReference(pageId: string, blockId: string): Promise<boolean> {
+  const url = `${window.location.origin}/page/${pageId}#block-${blockId}`;
+  const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  return copyRich(url, `<a data-block-ref="${esc(blockId)}" data-page="${esc(pageId)}" href="${esc(url)}">${esc(url)}</a>`);
 }
 
 export const BlockMention = Node.create<{ live: boolean; hrefFor: (pageId: string) => string }>({
@@ -61,7 +69,10 @@ export const BlockMention = Node.create<{ live: boolean; hrefFor: (pageId: strin
         key: new PluginKey("blockMentionPaste"),
         props: {
           handlePaste(view, event) {
-            if (!view.editable || !view.state.selection.empty || event.clipboardData?.files.length) return false;
+            if (!view.editable || event.clipboardData?.files.length) return false;
+            // Over selected text, a link to a block links the text; a reference copied as one stays one.
+            const copiedAsReference = /data-block-ref=/.test(event.clipboardData?.getData("text/html") ?? "");
+            if (!view.state.selection.empty && !copiedAsReference) return false;
             const link = blockLinkOf(event.clipboardData?.getData("text/plain") ?? "", window.location.origin);
             if (!link) return false;
             const tr = view.state.tr.replaceSelectionWith(type.create({ target: link.blockId, pageId: link.pageId }), false).insertText(" ");
@@ -200,4 +211,29 @@ export function citationAt(doc: PMNode, target: string, rank: number): number | 
   };
   walk(doc, -1);
   return found !== null && found >= 0 ? found : null;
+}
+
+/**
+ * A citation to go to in a synced block of the page ("#cite-<block>-<rank>~<synced>"): the synced block's own editor
+ * goes to it once its content is in (see goToPendingCitation).
+ */
+const pendingCitations = new Map<string, { target: string; rank: number; at: number }>();
+export const CITE_IN_SYNCED = "nt-cite-in-synced";
+
+export function citeInSynced(synced: string, target: string, rank: number) {
+  pendingCitations.set(synced, { target, rank, at: Date.now() });
+  window.dispatchEvent(new CustomEvent(CITE_IN_SYNCED, { detail: synced }));
+}
+
+/** The citation asked for in this synced block, if any (for a few seconds): its position in `doc`, once there. */
+export function pendingCitationIn(synced: string, doc: PMNode): number | null {
+  const p = pendingCitations.get(synced);
+  if (!p) return null;
+  if (Date.now() - p.at > 15_000) {
+    pendingCitations.delete(synced);
+    return null;
+  }
+  const pos = citationAt(doc, p.target, p.rank);
+  if (pos !== null) pendingCitations.delete(synced);
+  return pos;
 }

@@ -12,6 +12,22 @@ export function randomId(): string {
 }
 
 /** Copies a text to the clipboard; resolves false when the browser refuses. */
+/** Puts text and its HTML on the clipboard (pasted here, the HTML; elsewhere, one or the other). */
+export async function copyRich(text: string, html: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard && typeof ClipboardItem !== "undefined") {
+      await navigator.clipboard.write([
+        new ClipboardItem({ "text/plain": new Blob([text], { type: "text/plain" }), "text/html": new Blob([html], { type: "text/html" }) }),
+      ]);
+      return true;
+    }
+  } catch {
+    // Text alone, below.
+  }
+  // Without the HTML, a link to a block pasted on its own still becomes a reference.
+  return copyText(text);
+}
+
 export async function copyText(text: string): Promise<boolean> {
   try {
     if (navigator.clipboard) {

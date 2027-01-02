@@ -368,10 +368,28 @@ export interface BlockPreview {
   type: string;
 }
 
+/** A block found by its words, to make a reference to it ("((" in the editor, or the API). */
+export interface BlockSearchResult {
+  pageId: string;
+  pageTitle: string;
+  pageIcon: string | null;
+  /** The block's id; null when it has none yet (made by POST /api/blocks/anchor, with the path). */
+  blockId: string | null;
+  /** Where the block is in the page's content: the index at each level. */
+  path: number[];
+  text: string;
+  type: string;
+}
+
 /** A citation of a block: the page it is in, the line around it, and its rank among that page's citations of the block. */
 export interface BlockCitation extends Backlink {
-  /** To go to it ("#cite-<block>-<index>"); null when it is in a synced block, shown by the page in a block of its own. */
+  /** To go to it ("#cite-<block>-<index>"): its rank among the citations of the block in the page's content. */
   index: number | null;
+  /**
+   * When it is in a synced block the page shows: that block's id (its `sourceId`); the rank is in its content
+   * ("#cite-<block>-<index>~<synced>").
+   */
+  synced?: string;
 }
 
 /** The blocks of a page cited elsewhere: for each block's id, every citation of it, in pages readable by you. */

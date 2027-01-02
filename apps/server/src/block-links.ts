@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import * as Y from "yjs";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { atLeast, type BlockPreview, type BlockReferences } from "@nootion/shared";
+import { atLeast, type BlockPreview, type BlockReferences, type BlockSearchResult } from "@nootion/shared";
 import type { Db } from "./db/index.js";
 import { blockCitations, blockIndexStale, blockPlaces, blockRenames, commentThreads, contentChores, databaseViews, pages } from "./db/schema.js";
-import { CONTENT_FIELD, editContent, prosemirrorToText, readContent, type Collab, type ProseMirrorNode } from "./collab.js";
+import { CONTENT_FIELD, editContent, prosemirrorToText, readContent, yDocToProsemirrorJSON, type Collab, type ProseMirrorNode } from "./collab.js";
 import { toSummary } from "./pages.js";
 import { getPageRole } from "./permissions.js";
 
@@ -345,13 +345,13 @@ export function blockReferences(db: Db, collab: Collab, userId: string, pageId: 
       .all();
     for (const r of rows) candidates.add(r.pageId);
   }
-  const found: { page: typeof pages.$inferSelect; synced: boolean; citations: { target: string; block: ProseMirrorNode }[] }[] = [];
+  const found: { page: typeof pages.$inferSelect; synced: string | null; citations: { target: string; block: ProseMirrorNode }[] }[] = [];
   for (const id of candidates) {
     const citations = citationsIn(readContent(collab, db, id));
     if (!citations.some((c) => wanted.has(c.target))) continue;
     if (!atLeast(getPageRole(db, userId, id), "viewer")) continue;
     let page = db.select().from(pages).where(eq(pages.id, id)).get();
-    const synced = page?.kind === "block";
+    const synced = page?.kind === "block" ? page.id : null;
     if (synced && page!.parentId) page = db.select().from(pages).where(eq(pages.id, page!.parentId)).get();
     if (!page || page.kind === "block" || !atLeast(getPageRole(db, userId, page.id), "viewer")) continue;
     found.push({ page, synced, citations });
@@ -363,8 +363,13 @@ export function blockReferences(db: Db, collab: Collab, userId: string, pageId: 
       const index = rank.get(c.target) ?? 0;
       rank.set(c.target, index + 1);
       if (!wanted.has(c.target)) continue;
-      // In a synced block, the page shows it in a block of its own: the page opens, without going to the line.
-      (out[c.target] ??= []).push({ ...toSummary(f.page), excerpt: short(prosemirrorToText(c.block), EXCERPT), index: f.synced ? null : index });
+      // In a synced block, its rank is in the synced block's content, which the page shows in a block of its own.
+      (out[c.target] ??= []).push({
+        ...toSummary(f.page),
+        excerpt: short(prosemirrorToText(c.block), EXCERPT),
+        index,
+        ...(f.synced ? { synced: f.synced } : {}),
+      });
     }
   }
   return out;
@@ -442,4 +447,127 @@ export function moveThreads(db: Db, anchors: Map<string, { start: string; end: s
       .where(and(eq(commentThreads.id, id), eq(commentThreads.pageId, from)))
       .run();
   }
+}
+
+/**
+ * Takes blocks moved to a page back off it, to undo the move: the run of its top blocks with these ids, in this order
+ * (the blocks as they are now, edited since or not). Returns them, or null when they aren't all there any more.
+ */
+export async function takeBackBlocks(collab: Collab, db: Db, pageId: string, ids: string[]): Promise<ProseMirrorNode[] | null> {
+  const find = (content: ProseMirrorNode[]) => {
+    for (let i = content.length - ids.length; i >= 0; i--) {
+      if (ids.every((id, k) => content[i + k]?.attrs?.blockId === id)) return i;
+    }
+    return -1;
+  };
+  if (!ids.length || find(readContent(collab, db, pageId)?.content ?? []) < 0) return null;
+  let taken: ProseMirrorNode[] | null = null;
+  await editContent(collab, db, pageId, (doc) => {
+    // Found again in the change: someone may have edited the page meanwhile.
+    const content = yDocToProsemirrorJSON(doc).content ?? [];
+    const at = find(content);
+    if (at < 0) return;
+    taken = content.slice(at, at + ids.length);
+    doc.getXmlFragment(CONTENT_FIELD).delete(at, ids.length);
+  });
+  return taken;
+}
+
+const LISTS = new Set(["bulletList", "orderedList", "taskList"]);
+const GROUPS = new Set(["columnList", "columns", "column"]);
+const fold = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+/**
+ * The blocks of a page that can be linked to, as the block's menu offers: the page's blocks, each item of a list (and
+ * of the lists in it), the blocks of columns. With where each is in the content.
+ */
+export function linkableBlocks(content: ProseMirrorNode | null | undefined): { node: ProseMirrorNode; path: number[] }[] {
+  const out: { node: ProseMirrorNode; path: number[] }[] = [];
+  const walk = (nodes: ProseMirrorNode[], path: number[]) =>
+    nodes.forEach((node, i) => {
+      const at = [...path, i];
+      if (LISTS.has(node.type)) walk(node.content ?? [], at);
+      else if (GROUPS.has(node.type)) walk(node.content ?? [], at);
+      else {
+        out.push({ node, path: at });
+        // The lists inside an item: their items too.
+        if (node.type === "listItem" || node.type === "taskItem")
+          (node.content ?? []).forEach((c, k) => LISTS.has(c.type) && walk(c.content ?? [], [...at, k]));
+      }
+    });
+  walk(content?.content ?? [], []);
+  return out;
+}
+
+/** An item's own text: its first line, not the items under it. */
+const ownText = (node: ProseMirrorNode) =>
+  node.type === "listItem" || node.type === "taskItem" ? (node.content?.[0] ? prosemirrorToText(node.content[0]) : "") : prosemirrorToText(node);
+
+/**
+ * Blocks whose text has all the words, in the pages the user can read (found by the search index first), best pages
+ * first. Without words: the blocks of `page`. Blocks without an id are left out where the user can't give them one.
+ */
+export function searchBlocks(db: Db, collab: Collab, userId: string, q: string, opts: { page?: string | null; limit?: number } = {}): BlockSearchResult[] {
+  const limit = opts.limit ?? 20;
+  const words = fold(q)
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
+    .slice(0, 12);
+  let candidates: string[];
+  if (words.length) {
+    const query = words.map((w, i) => `"${w}"${i === words.length - 1 ? "*" : ""}`).join(" ");
+    candidates = (
+      db.$client
+        .prepare(
+          `SELECT f.page_id AS id FROM pages_fts f JOIN pages p ON p.id = f.page_id
+            WHERE pages_fts MATCH ? AND p.deleted_at IS NULL AND p.template = 0 AND p.kind IN ('page', 'row')
+            ORDER BY bm25(pages_fts, 0, 8, 1, 2) LIMIT 60`,
+        )
+        .all(query) as { id: string }[]
+    ).map((r) => r.id);
+    if (opts.page && !candidates.includes(opts.page)) candidates.unshift(opts.page);
+  } else candidates = opts.page ? [opts.page] : [];
+  const out: BlockSearchResult[] = [];
+  for (const pageId of candidates) {
+    const role = getPageRole(db, userId, pageId);
+    if (!atLeast(role, "viewer")) continue;
+    const page = db.select({ title: pages.title, icon: pages.icon, kind: pages.kind }).from(pages).where(eq(pages.id, pageId)).get();
+    if (!page || page.kind === "database") continue;
+    for (const { node, path } of linkableBlocks(readContent(collab, db, pageId))) {
+      const blockId = typeof node.attrs?.blockId === "string" ? node.attrs.blockId : null;
+      if (!blockId && !atLeast(role, "editor")) continue;
+      const text = ownText(node);
+      if (!text.trim() && words.length) continue;
+      const folded = fold(text);
+      if (!words.every((w) => folded.includes(w))) continue;
+      out.push({ pageId, pageTitle: page.title, pageIcon: page.icon, blockId, path, text: short(text, PREVIEW), type: node.type });
+      if (out.length >= limit) return out;
+    }
+  }
+  return out;
+}
+
+/**
+ * Gives the block at `path` of the page an id, for a reference to it, and returns it (its own when it has one). Null
+ * when there is no block of that kind there any more. Not an edit of the page: nothing shows.
+ */
+export async function anchorBlock(collab: Collab, db: Db, pageId: string, path: number[], type: string): Promise<string | null> {
+  let id: string | null = null;
+  await editContent(collab, db, pageId, (doc) => {
+    let el: Y.XmlFragment | Y.XmlElement = doc.getXmlFragment(CONTENT_FIELD);
+    for (const i of path) {
+      const child: unknown = i < el.length ? el.get(i) : null;
+      if (!(child instanceof Y.XmlElement)) return;
+      el = child;
+    }
+    if (!(el instanceof Y.XmlElement) || el.nodeName !== type) return;
+    const own = el.getAttribute("blockId");
+    id = typeof own === "string" && own ? own : randomUUID();
+    if (id !== own) el.setAttribute("blockId", id);
+  });
+  return id;
 }

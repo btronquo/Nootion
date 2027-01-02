@@ -32,6 +32,9 @@ Everything Nootion does today, by theme. Each guide of the documentation goes in
 - **Real-time collaboration**: several people edit the same page at once; comments on a passage or on the whole page,
   with replies, and @mentions that notify.
 - **Synced blocks**: the same content in several pages, edited from any of them.
+- **Block references**: cite a block of another page (type `((` and its words), kept up to date and followed when it
+  moves; each cited block counts its citations and leads to them. **Move blocks** to another page, links and comments
+  included, and undo it. See [References to blocks](../../docs/EDITOR.md#references-to-blocks).
 - **Four levels of headings**, and **several blocks changed at once**: select them, then turn them all into headings,
   a list, quotes or code from the menu of their handle. See [Selecting several blocks](../../docs/EDITOR.md#selecting-several-blocks).
 - **Equations** in LaTeX, in a line or as a block, and **Mermaid diagrams** drawn as you type.

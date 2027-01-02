@@ -65,6 +65,9 @@ that page. They keep their identity: a link to one of them (*Copy link*), shared
 and shows it for a moment. Comments on their text go with them, replies and resolved ones included: they are then
 seen by the people who can read that page.
 
+A bar at the bottom of the page says where they went, with *Undo*: it brings them back where they were, as they are now
+in the other page, with their comments. Undo (Ctrl+Z, ⌘Z) does the same until you edit the page again.
+
 ![Move to a page: a search of the space's pages, with the chosen block highlighted behind](screenshots/block-move-to.png)
 
 Drag one block, or the selected blocks, by their handle onto a link to another page (a subpage's entry, for one): the
@@ -121,13 +124,20 @@ inside the copy lead to the copy.
 ### References to blocks
 
 Paste a link to a block (*Copy link* in its menu) on its own, with no text selected, and it becomes a **reference**: a
-short pill with the start of the block's text, kept up to date when the block changes (it is read again every half
+short pill with the start of the block's text, kept up to date when the block changes (the page reads all its references again, in one go, every half
 minute, and when you come back to the tab). Rest the mouse on it to see its page; a click opens that page and shows
 the block, even if it moved to another page since. With text selected, the pasted link goes on the text, as any link.
+*Copy reference*, in the same menu, always pastes a reference, even over selected text (elsewhere, it pastes the link).
+
+Or type `((` and words of a block's text (or */Block reference*): the blocks that have them, in the pages you can read,
+are listed with their page, those of this page first. Pick one to put a reference to it there.
+
+![Typing (( and words lists the blocks that have them](screenshots/block-reference-search.png)
 
 A block cited elsewhere shows a small count after its text (↩ 2), one for each citation: a click lists them, with
 their page and the line around, and a click on one opens that page on the line that cites it. Text links to the block
-count too. Nothing shows on the other blocks.
+count too, and so do citations in a synced block: the page opens on the line, inside the synced block. Nothing shows
+on the other blocks.
 
 A reference shows the block only to people who can read the page it is in: anyone else, and a block deleted, sees
 *Block not found*. Public pages show *Referenced block* without its text, and Markdown exports a link to the block.

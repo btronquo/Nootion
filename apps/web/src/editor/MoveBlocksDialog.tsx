@@ -52,13 +52,13 @@ export function MoveBlocksDialog({
     return (list.data ?? []).filter((p) => p.id !== pageId && p.kind === "page" && pageTitle(p.title).toLocaleLowerCase().includes(q)).slice(0, 50);
   }, [list.data, pageId, query]);
 
-  const move = (target: string) => {
+  const move = (target: string, label: string) => {
     const { from, to } = where.current;
     const nodes = blocksToMove(editor.state.doc, from, to);
     // A line holding the link to the page it would go to would then lead to itself.
     if (!nodes || linksTo(nodes, target)) return onClose();
     onClose();
-    void moveBlocksToPage(editor.view, { target, from, to, nodes }, pageId);
+    void moveBlocksToPage(editor.view, { target, from, to, nodes }, pageId, label);
   };
 
   const row = "flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-neutral-100 dark:hover:bg-neutral-800";
@@ -83,7 +83,7 @@ export function MoveBlocksDialog({
         onKeyDown={(e) => {
           if (e.key === "Enter" && choices[0]) {
             e.preventDefault();
-            move(choices[0].id);
+            move(choices[0].id, pageTitle(choices[0].title));
           }
         }}
         placeholder={t("page.moveSearch")}
@@ -92,7 +92,7 @@ export function MoveBlocksDialog({
       />
       <div className="max-h-72 overflow-y-auto" data-move-block-choices>
         {choices.map((p) => (
-          <button key={p.id} type="button" className={row} onClick={() => move(p.id)}>
+          <button key={p.id} type="button" className={row} onClick={() => move(p.id, pageTitle(p.title))}>
             <span className="w-4 shrink-0 text-center">
               {pageIcon(p.icon) ??
                 (p.kind === "database" ? (

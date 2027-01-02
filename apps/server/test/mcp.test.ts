@@ -120,6 +120,25 @@ describe("MCP server", () => {
     expect(none.error).toBe(true);
   });
 
+  it("finds blocks and cites them, as references that show the block's text (#149)", async () => {
+    const client = await connect(await token([personal], false));
+    const source = (await call(client, "create_page", { spaceId: personal, title: "Recherche", markdown: "Les abeilles dansent.\n\n- Les fourmis marchent" })).json();
+    const notes = (await call(client, "create_page", { spaceId: personal, title: "Notes" })).json();
+    const found = (await call(client, "find_blocks", { query: "fourmis" })).json();
+    expect(found).toEqual([expect.objectContaining({ pageId: source.id, text: "Les fourmis marchent", blockId: null, path: [1, 0], type: "listItem" })]);
+    const cited = await call(client, "add_block_reference", { pageId: notes.id, blockPageId: source.id, path: found[0].path, type: found[0].type, text: "Voir" });
+    expect(cited.error, cited.text).toBe(false);
+    const { blockId } = cited.json();
+    const doc = (await boris.get(`/api/pages/${notes.id}/content`)).json().content;
+    expect(JSON.stringify(doc)).toContain(`{"type":"blockMention","attrs":{"target":"${blockId}","pageId":"${source.id}"}}`);
+    expect((await boris.get(`/api/blocks/${blockId}/preview?page=${source.id}`)).json().block.text).toBe("Les fourmis marchent");
+    // Cited again by its id, now that it has one; in Markdown, a reference is a link whose text starts with "↗".
+    expect((await call(client, "find_blocks", { query: "fourmis" })).json()[0].blockId).toBe(blockId);
+    await call(client, "append_to_page", { pageId: notes.id, markdown: `[↗ fourmis](http://localhost:3000/page/${source.id}#block-${blockId})` });
+    const refs = (await boris.get(`/api/pages/${source.id}/block-references`)).json().blocks[blockId];
+    expect(refs.reduce((n: number, c: { count?: number }) => n + (c.count ?? 1), 0) >= 2 || refs.length >= 2).toBe(true);
+  });
+
   it("creates, fills and queries databases by column and option names", async () => {
     const client = await connect(await token([personal], false));
     const db = (

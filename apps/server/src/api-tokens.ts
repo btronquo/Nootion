@@ -113,7 +113,10 @@ const ALLOWED: [methods: string, path: RegExp][] = [
   ["GET PATCH DELETE", /^\/api\/pages\/(?!shared$)[^/]+$/],
   ["GET PUT POST", /^\/api\/pages\/[^/]+\/content$/],
   ["POST", /^\/api\/pages\/[^/]+\/(move|restore|apply-template)$/],
-  ["GET", /^\/api\/pages\/[^/]+\/(backlinks|history(\/[^/]+)?)$/],
+  ["GET", /^\/api\/pages\/[^/]+\/(backlinks|block-references|history(\/[^/]+)?)$/],
+  // Links to blocks and references to them (routes/blocks.ts).
+  ["GET", /^\/api\/blocks\/(search|[^/]+\/(place|preview))$/],
+  ["POST", /^\/api\/blocks\/(previews|anchor)$/],
   ["GET POST", /^\/api\/pages\/[^/]+\/comments$/],
   ["POST", /^\/api\/comments\/threads\/[^/]+\/(replies|resolve)$/],
   // A comment by its id; "notifications" (the user's own, from every space) stays out of a token's reach.
@@ -129,7 +132,7 @@ const ALLOWED: [methods: string, path: RegExp][] = [
   ["GET POST PUT PATCH DELETE", /^\/api\/databases\/[^/]+(\/.*)?$/],
 ];
 // Reading with a request body: allowed to read-only tokens.
-const READS = [/^\/api\/databases\/[^/]+\/query$/];
+const READS = [/^\/api\/databases\/[^/]+\/query$/, /^\/api\/blocks\/previews$/];
 
 /** Why a token can't make this request, or null when it can. */
 export function tokenRefusal(scope: TokenScope, method: string, url: string): "not_allowed" | "read_only" | null {

@@ -23,8 +23,8 @@ export function BlockReferencesPopover({
         <p className="px-2 py-1 text-xs font-medium text-neutral-500">{t("blockRef.citations", { count: citations.length })}</p>
         {citations.map((p, i) => (
           <Link
-            key={`${p.id}-${p.index ?? i}`}
-            to={`/page/${p.id}${p.index === null ? "" : `#cite-${blockId}-${p.index}`}`}
+            key={`${p.id}-${p.synced ?? ""}-${p.index ?? i}`}
+            to={`/page/${p.id}${p.index === null ? "" : `#cite-${blockId}-${p.index}${p.synced ? `~${p.synced}` : ""}`}`}
             onClick={onClose}
             className="block rounded px-2 py-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-800"
           >
