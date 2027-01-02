@@ -346,7 +346,9 @@ export const pageRoutes: FastifyPluginAsync = async (app) => {
     if (!snapshot) throw notFound();
     const current = db.select({ content: pages.contentJson }).from(pages).where(eq(pages.id, page.id)).get();
     if (current?.content) recordSnapshot(db, page.id, { content: current.content as ProseMirrorNode, force: true });
-    await writeContent(app.collab, db, page.id, snapshot.content as ProseMirrorNode);
+    // Blocks moved to another page since that version stay where they are now, with their links: those put back
+    // are copies of them.
+    await writeContent(app.collab, db, page.id, dropCopiedBlockIds(db, app.collab, snapshot.content as ProseMirrorNode, page.id));
     db.update(pages).set({ title: snapshot.title, updatedAt: new Date(), updatedBy: user.id }).where(eq(pages.id, page.id)).run();
     // Restored by an app or agent with a token: marked with its name, as the versions it writes are.
     const agent = currentTokenScope()?.name;
@@ -373,7 +375,9 @@ export const pageRoutes: FastifyPluginAsync = async (app) => {
     const later = input.replaces ? getSnapshot(db, page.id, input.replaces.versionId) : null;
     if (input.replaces && !later) throw notFound();
     const before = readContent(app.collab, db, page.id);
-    const first = planBlockRestore(before, snapshot.content as ProseMirrorNode, input.path);
+    // A block moved to another page since keeps its id there: the one put back is a copy.
+    const old = dropCopiedBlockIds(db, app.collab, snapshot.content as ProseMirrorNode, page.id);
+    const first = planBlockRestore(before, old, input.path);
     if (!first) throw notFound();
     if (first.kind === "already") return { result: "already" };
     recordSnapshot(db, page.id, { content: before, force: true });
@@ -382,7 +386,7 @@ export const pageRoutes: FastifyPluginAsync = async (app) => {
       // Worked out on the document being edited, so that what was typed meanwhile is taken into account.
       plan = planBlockRestore(
         yDocToProsemirrorJSON(d),
-        snapshot.content as ProseMirrorNode,
+        old,
         input.path,
         later ? { doc: later.content as ProseMirrorNode, path: input.replaces!.path } : undefined,
       );

@@ -42,6 +42,54 @@ describe("links to blocks", () => {
     expect((await place(boris, "nothing", a)).statusCode).toBe(404);
   });
 
+  it("find a block moved into a page open in live editing, before that page is stored", async () => {
+    const a = await boris.createPage(ws, "Notes");
+    const b = await boris.createPage(ws, "Ouverte");
+    await write(a, [para("Idée", "blk-live"), para("Autre")]);
+    // Someone has the page open: what is sent to it is stored a few seconds later.
+    const connection = await app.collab.openDirectConnection(b);
+    try {
+      const moved = await boris.post(`/api/pages/${b}/content`, { content: { type: "doc", content: [para("Idée", "blk-live")] }, movedFrom: a });
+      expect(moved.statusCode, moved.body).toBe(200);
+      app.db.update(pages).set({ contentJson: { type: "doc", content: [para("Autre")] } }).where(eq(pages.id, a)).run();
+      expect((await place(boris, "blk-live", a)).json()).toEqual({ pageId: b, blockId: "blk-live" });
+    } finally {
+      await connection.disconnect();
+    }
+  });
+
+  it("a version put back doesn't take the id of a block moved since: links still lead to where it is", async () => {
+    const a = await boris.createPage(ws, "Notes");
+    const b = await boris.createPage(ws, "Archive");
+    await write(a, [para("Idée", "blk-h"), para("Autre", "blk-o")]);
+    const { recordSnapshot } = await import("../src/history.js");
+    recordSnapshot(app.db, a, { content: readContent(app.collab, app.db, a), now: new Date(Date.now() - 3600_000), force: true });
+    await boris.post(`/api/pages/${b}/content`, { content: { type: "doc", content: [para("Idée", "blk-h")] }, movedFrom: a });
+    await write(a, [para("Autre", "blk-o")]);
+    recordSnapshot(app.db, a, { content: readContent(app.collab, app.db, a), now: new Date(Date.now() - 1000), force: true });
+    const versions = (await boris.get(`/api/pages/${a}/history`)).json().versions as { id: string }[];
+    const older = versions[versions.length - 1]!.id;
+
+    expect((await boris.post(`/api/pages/${a}/history/${older}/restore-block`, { path: [0] })).json()).toEqual({ result: "inserted" });
+    expect(ids(a)).toEqual(["blk-o"]);
+    expect((await boris.post(`/api/pages/${a}/history/${older}/restore`, {})).statusCode).toBe(200);
+    expect(ids(a)).toEqual(["blk-o"]);
+    expect(ids(b)).toEqual(["blk-h"]);
+    expect((await place(boris, "blk-h", a)).json()).toEqual({ pageId: b, blockId: "blk-h" });
+  });
+
+  it("rows created with content through the API: blocks with the id of a block elsewhere are copies", async () => {
+    const a = await boris.createPage(ws, "A");
+    await write(a, [para("x", "blk-r")]);
+    const data = (await boris.post("/api/databases", { workspaceId: ws, parentId: null, title: "Tâches" })).json();
+    const databaseId = (data.database ?? data.page ?? data).id as string;
+    const res = await boris.post(`/api/databases/${databaseId}/rows`, { values: {}, content: { type: "doc", content: [para("x", "blk-r")] } });
+    expect(res.statusCode, res.body).toBeLessThan(300);
+    const row = (res.json().row ?? res.json()).id as string;
+    expect(ids(row)).toEqual([]);
+    expect((await place(boris, "blk-r", row)).json()).toEqual({ pageId: a, blockId: "blk-r" });
+  });
+
   it("tell nothing to someone who can't read the page the block is in", async () => {
     const shared = await boris.createPage(ws, "Partagée");
     const secret = await boris.createPage(ws, "Secrète");

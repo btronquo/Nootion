@@ -20,8 +20,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   of the selected blocks, sends them to any page found by its title, in this space or another; linked database views
   keep their own views on the way, and comments on their text go with them (replies and resolved ones included), as
   when blocks are dropped on a link to a page. A link to a block that was deleted, or that you can't read, says it can't be found.
-  Copies get blocks of their own: duplicating a page, using a template or sending content through the API no longer
-  gives two blocks the same link. Copies made before get theirs once, when the server starts, and links already shared
+  Copies get blocks of their own: duplicating a page, using a template, sending content through the API (new database
+  rows included) or putting back a version or a block from the history no longer gives two blocks the same link: a
+  block moved since stays the one links lead to. Copies made before get theirs once, when the server starts, and links already shared
   to them still lead to them. A link still leads to the block when the page it was made in is in the trash, deleted
   for good, or closed to you, as long as you can read the page the block is in now.
 

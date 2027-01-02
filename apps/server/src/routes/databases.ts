@@ -72,6 +72,7 @@ import { IMPORT_MAX_ROWS, parseCsv, planImport } from "../import.js";
 import { t } from "@nootion/shared";
 import { fromAutomation, rowSnapshot } from "../automations.js";
 import { assertUnlocked } from "../locks.js";
+import { dropCopiedBlockIds } from "../block-links.js";
 import { checkRoleLinks, keepOneParent, roleTwin, setStructure, shiftDependents } from "../subitems.js";
 
 /** Content-Disposition header of a download, with a non-ASCII-safe file name. */
@@ -671,7 +672,8 @@ export const databaseRoutes: FastifyPluginAsync = async (app) => {
     if (input.after !== undefined) db.transaction((tx) => placeRow(tx, database.id, id, input.after ?? null));
     assignUniqueIds(db, database.id);
     if (doc) {
-      await writeContent(app.collab, db, id, doc);
+      // Blocks given with the id of a block elsewhere are copies: links to that block still lead to it.
+      await writeContent(app.collab, db, id, dropCopiedBlockIds(db, app.collab, doc, id));
       recordAgentVersion(db, id, readContent(app.collab, db, id), user.id);
     }
     if (!fromAutomation(req)) {

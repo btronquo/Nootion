@@ -37,15 +37,16 @@ const SAFE_ID = /^[\w-]{1,100}$/;
 
 /**
  * Pages whose content holds one of the blocks, other than `except`: found in the index of blocks (block_places, brought
- * up to date first), and the pages open in live editing, whose stored copy may be a few seconds old. Checked on their
- * content as it is now.
+ * up to date first), and checked on their content as it is now. Only those pages are read: not every page open in live
+ * editing, which would be many on a busy server, for each reference shown. What someone is typing is in the index
+ * once stored (a few seconds); blocks sent through the API, moved ones included, at once.
  */
 function pagesHolding(db: Db, collab: Collab, ids: string[], except?: string): Map<string, Set<string>> {
   const found = new Map<string, Set<string>>();
   const wanted = ids.filter((id) => SAFE_ID.test(id));
   if (!wanted.length) return found;
   refreshBlockIndex(db);
-  const candidates = new Set<string>(collab.documents.keys());
+  const candidates = new Set<string>();
   for (let i = 0; i < wanted.length; i += 500) {
     const rows = db
       .select({ pageId: blockPlaces.pageId })
@@ -334,7 +335,8 @@ export function blockReferences(db: Db, collab: Collab, userId: string, pageId: 
   if (!own.length) return out;
   refreshBlockIndex(db);
   const wanted = new Set(own);
-  const candidates = new Set<string>(collab.documents.keys());
+  // Pages citing them, as stored: a citation being typed shows once the page is saved (a few seconds).
+  const candidates = new Set<string>();
   for (let i = 0; i < own.length; i += 500) {
     const rows = db
       .select({ pageId: blockCitations.pageId })
